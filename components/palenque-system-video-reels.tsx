@@ -307,7 +307,7 @@ function SystemVideoLandscapeCard({
           muted
           loop
           playsInline
-          preload="metadata"
+          preload="none"
           onLoadedMetadata={(e) => {
             if (isHovering && e.currentTarget.currentTime < 2) {
               try {

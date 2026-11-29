@@ -920,6 +920,12 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
         )}
       </div>
 
+      {/* Sección Estratégica: ¿Quiénes Somos? · Reel de 9 Videos del Sistema (debajo de Mis Reservas y Estancias) */}
+      <div className="px-4 mt-6 w-full max-w-3xl mx-auto">
+        <h3 className="text-sm font-semibold text-muted-foreground mb-3">QUIÉNES SOMOS</h3>
+        <QuienesSomosProfileReelSection />
+      </div>
+
       {/* Contact Info */}
       <div className="px-4 mt-6 w-full max-w-3xl mx-auto">
         <h3 className="text-sm font-semibold text-muted-foreground mb-3">INFORMACION DE CONTACTO</h3>
@@ -969,12 +975,6 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
             )
           })}
         </div>
-      </div>
-
-      {/* Sección Estratégica: ¿Quiénes Somos? · Reel de 9 Videos del Sistema */}
-      <div className="px-4 mt-6 w-full max-w-3xl mx-auto">
-        <h3 className="text-sm font-semibold text-muted-foreground mb-3">QUIÉNES SOMOS</h3>
-        <QuienesSomosProfileReelSection />
       </div>
 
       {/* Logout Button */}

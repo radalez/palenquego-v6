@@ -896,19 +896,102 @@ function FeedIntentSurveyCard({
 
 function StoresReelStrip({
   businesses,
+  slotIndex = 0,
+  seed = 1,
+  preferredCategories = [],
+  likedCategories = [],
   onOpenStore,
   onViewAllStores,
 }: {
   businesses: any[]
+  slotIndex?: number
+  seed?: number
+  preferredCategories?: string[]
+  likedCategories?: string[]
   onOpenStore: (id: number) => void
   onViewAllStores: () => void
 }) {
   const trackRef = useRef<HTMLDivElement | null>(null)
-  if (!businesses || businesses.length === 0) return null
+  const [localShuffle, setLocalShuffle] = useState(0)
+  const [visitedIds, setVisitedIds] = useState<number[]>([])
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    try {
+      const raw = localStorage.getItem("palenque_visited_stores_v1")
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (Array.isArray(parsed)) setVisitedIds(parsed)
+      }
+    } catch {
+      // ignore
+    }
+  }, [])
+
+  const dynamicSlice = useMemo(() => {
+    if (!businesses || businesses.length === 0) return []
+    const visitedSet = new Set<number>(visitedIds)
+    const prefKeywords = [...preferredCategories, ...likedCategories]
+      .filter((c) => c && c !== "all" && c !== "flash")
+      .map((c) => c.toLowerCase())
+
+    const hashScore = (id: number) =>
+      (((id * 2654435761 + (seed + localShuffle * 97) * 40503) >>> 0) % 10000) / 10000
+
+    const scored = businesses.map((biz) => {
+      const isVisited = visitedSet.has(Number(biz.id))
+      const text = `${biz.category || ""} ${biz.name || ""} ${biz.description || ""}`.toLowerCase()
+      const matchesPref =
+        prefKeywords.length > 0 && prefKeywords.some((kw) => text.includes(kw))
+      const hasCustomMedia =
+        Boolean(biz.logo && !String(biz.logo).includes("slide_3_tours_costa")) ||
+        Boolean(biz.coverImage && !String(biz.coverImage).includes("slide_3_tours_costa"))
+
+      // Priorizar negocios NO vistos aún + afines a preferencias + variación aleatoria por semilla
+      const priority =
+        (isVisited ? 0 : 100) +
+        (matchesPref ? 35 : 0) +
+        (hasCustomMedia ? 10 : 0) +
+        hashScore(Number(biz.id || 1)) * 25
+
+      return { biz, priority }
+    })
+
+    scored.sort((a, b) => b.priority - a.priority)
+    const ordered = scored.map((x) => x.biz)
+    const windowSize = Math.min(8, ordered.length)
+    const startOffset = ((slotIndex + localShuffle) * windowSize) % ordered.length
+
+    const picked: any[] = []
+    for (let i = 0; i < windowSize; i++) {
+      picked.push(ordered[(startOffset + i) % ordered.length])
+    }
+    return picked
+  }, [businesses, visitedIds, preferredCategories, likedCategories, seed, slotIndex, localShuffle])
+
+  if (!dynamicSlice.length) return null
 
   const scrollTrack = (dir: "left" | "right") => {
     trackRef.current?.scrollBy({ left: dir === "left" ? -260 : 260, behavior: "smooth" })
   }
+
+  const handleSelectStore = (bizId: number) => {
+    try {
+      const next = Array.from(new Set([...visitedIds, Number(bizId)])).slice(-80)
+      setVisitedIds(next)
+      localStorage.setItem("palenque_visited_stores_v1", JSON.stringify(next))
+    } catch {
+      // ignore
+    }
+    onOpenStore(bizId)
+  }
+
+  const headings = [
+    "Descubre comercios aliados para tu próxima salida",
+    "Negocios locales recomendados por explorar",
+    "Nuevas tiendas y anfitriones en la red PalenqueGo",
+  ]
+  const activeHeading = headings[(slotIndex + localShuffle) % headings.length]
 
   return (
     <div className="bg-card border border-[#aeb6a1]/70 rounded-3xl p-4 sm:p-5 shadow-2xs space-y-3.5">
@@ -919,14 +1002,26 @@ function StoresReelStrip({
           </div>
           <div className="min-w-0">
             <p className="text-[10px] font-black uppercase tracking-wider text-[#105238]/80 dark:text-[#8ee01a]">
-              REEL DE COMERCIOS · TIENDAS DESTACADAS
+              REEL DE COMERCIOS · DESCUBRIMIENTO DINÁMICO
             </p>
             <h4 className="text-sm sm:text-base font-extrabold text-foreground truncate">
-              Conoce los negocios aliados de PalenqueGo
+              {activeHeading}
             </h4>
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setLocalShuffle((s) => s + 1)
+              trackRef.current?.scrollTo({ left: 0, behavior: "smooth" })
+            }}
+            title="Mostrar otros negocios"
+            className="w-7 h-7 rounded-full bg-[#eaf0e2] hover:bg-[#dce6cf] text-[#105238] flex items-center justify-center shadow-2xs transition-all cursor-pointer"
+            aria-label="Mostrar otros negocios"
+          >
+            <Shuffle className="w-3.5 h-3.5" />
+          </button>
           <button
             type="button"
             onClick={() => scrollTrack("left")}
@@ -952,14 +1047,17 @@ function StoresReelStrip({
       </div>
 
       <div ref={trackRef} className="flex items-stretch gap-3 overflow-x-auto scrollbar-hide snap-x py-1">
-        {businesses.slice(0, 10).map((biz) => {
+        {dynamicSlice.map((biz) => {
           const cover = getProxyImage(biz.coverImage || biz.banner || biz.logo || "") || DEFAULT_STORE_COVER
           const logo = getProxyImage(biz.logo || "") || DEFAULT_STORE_COVER
+          const rawLoc = String(biz.location || "").trim()
+          const cleanLoc =
+            !rawLoc || /^-?\d+(\.\d+)?,\s*-?\d+/.test(rawLoc) ? "El Salvador" : rawLoc
           return (
             <button
               key={biz.id}
               type="button"
-              onClick={() => onOpenStore(biz.id)}
+              onClick={() => handleSelectStore(biz.id)}
               className="w-[205px] sm:w-[218px] h-[285px] shrink-0 snap-start rounded-2xl overflow-hidden relative group border border-[#105238]/20 shadow-sm flex flex-col justify-between p-3.5 text-left cursor-pointer"
             >
               <img
@@ -993,7 +1091,7 @@ function StoresReelStrip({
                   />
                   <div className="min-w-0">
                     <h5 className="text-sm font-black text-white leading-tight truncate">{biz.name}</h5>
-                    <p className="text-[10px] text-white/80 truncate">{biz.location || "El Salvador"}</p>
+                    <p className="text-[10px] text-white/80 truncate">{cleanLoc}</p>
                   </div>
                 </div>
                 {biz.description && (
@@ -2987,13 +3085,15 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
   }, [filteredServices, feedSeed, preferredCategories, effectiveSearchQuery, selectedCategory])
 
   const { seenIds: seenSystemVideoIds } = useSeenSystemVideos()
-  const unwatchedSystemVideoGroups = useMemo(
-    () =>
-      SYSTEM_VIDEO_REEL_GROUPS.filter((g) =>
-        g.videos.some((v) => !seenSystemVideoIds.includes(v.id)),
-      ),
-    [seenSystemVideoIds],
-  )
+  const orderedSystemVideoGroups = useMemo(() => {
+    const unwatched = SYSTEM_VIDEO_REEL_GROUPS.filter((g) =>
+      g.videos.some((v) => !seenSystemVideoIds.includes(v.id)),
+    )
+    const watched = SYSTEM_VIDEO_REEL_GROUPS.filter((g) =>
+      g.videos.every((v) => seenSystemVideoIds.includes(v.id)),
+    )
+    return [...unwatched, ...watched]
+  }, [seenSystemVideoIds])
 
   const discoveryCategories = useMemo(
     () => categories.filter((c) => c.id !== "all" && c.id !== "flash"),
@@ -5790,7 +5890,8 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
                     {/* Spaced & Randomized Smart In-Feed Interleaving ("de vez en cuando, no siempre y aleatorios"):
                         Triggers every 6 posts with a seed-based offset so it feels organic and never repetitive */}
                     {((serviceIdx + 1 + (feedSeed % 2)) % 6 === 0) && (() => {
-                      const carouselSlot = Math.floor((serviceIdx + 1 + (feedSeed % 2)) / 6) - 1
+                      const localSlot = Math.floor((serviceIdx + 1 + (feedSeed % 2)) / 6) - 1
+                      const carouselSlot = (batchNumber - 1) * 2 + localSlot
                       const hasUserLikedAny =
                         userFavorites.length > 0 ||
                         Object.values(serviceReactions).some((r) => Boolean(r?.userReaction))
@@ -5875,6 +5976,28 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
                       // 2 -> CategoryCarouselStrip (Otra categoría complementaria)
                       // 3 -> PersonalizedTasteReelStrip / TravelerDestinationSurveyCard (si dio Like y no ha reservado)
                       // 4 -> RoutesCarouselStrip (Rutas & Destinos Go)
+                      // Slot 1: Garantizar que el usuario vea nuestras presentaciones en video (3x3) en la primera página del feed
+                      if (carouselSlot === 1 && orderedSystemVideoGroups.length > 0) {
+                        const firstVidGroup =
+                          orderedSystemVideoGroups[feedSeed % orderedSystemVideoGroups.length]
+                        if (firstVidGroup) {
+                          return <SystemVideoFeedReelStrip group={firstVidGroup} />
+                        }
+                      }
+
+                      const likedCatList = (() => {
+                        const likedSet = new Set<number>(
+                          userFavorites.map((f: any) => (typeof f === "number" ? f : f.serviceId)),
+                        )
+                        const cats = new Set<string>()
+                        for (const s of candidatePool) {
+                          if ((likedSet.has(s.id) || serviceReactions[s.id]?.userReaction) && s.category) {
+                            cats.add(s.category)
+                          }
+                        }
+                        return Array.from(cats)
+                      })()
+
                       const kindPool: Array<
                         | "APP_REEL"
                         | "SYSTEM_VIDEO_REEL"
@@ -5883,21 +6006,21 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
                         | "TASTE_REEL"
                         | "ROUTES_REEL"
                       > = [
-                        ...(unwatchedSystemVideoGroups.length > 0 ? (["SYSTEM_VIDEO_REEL"] as const) : []),
                         "STORES_REEL",
                         "CATEGORY_REEL",
                         "APP_REEL",
+                        ...(orderedSystemVideoGroups.length > 0 ? (["SYSTEM_VIDEO_REEL"] as const) : []),
                         ...(isTravelerWithLikesNoBooking || hasSubmittedTravelerCraving ? (["TASTE_REEL"] as const) : []),
                         ...(routes.length > 0 ? (["ROUTES_REEL"] as const) : []),
                       ]
                       const chosenKind =
                         kindPool[(carouselSlot + (feedSeed % kindPool.length)) % kindPool.length]
 
-                      if (chosenKind === "SYSTEM_VIDEO_REEL" && unwatchedSystemVideoGroups.length > 0) {
+                      if (chosenKind === "SYSTEM_VIDEO_REEL" && orderedSystemVideoGroups.length > 0) {
                         const groupIdx =
-                          (carouselSlot + (batchNumber - 1) + (feedSeed % 3)) %
-                          unwatchedSystemVideoGroups.length
-                        const targetGroup = unwatchedSystemVideoGroups[groupIdx]
+                          (Math.floor(carouselSlot / 2) + (feedSeed % 3)) %
+                          orderedSystemVideoGroups.length
+                        const targetGroup = orderedSystemVideoGroups[groupIdx]
                         return targetGroup ? <SystemVideoFeedReelStrip group={targetGroup} /> : null
                       }
 
@@ -5905,6 +6028,10 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
                         return (
                           <StoresReelStrip
                             businesses={businesses}
+                            slotIndex={carouselSlot}
+                            seed={feedSeed}
+                            preferredCategories={preferredCategories}
+                            likedCategories={likedCatList}
                             onOpenStore={(bizId) => router.push(`/b/${bizId}`)}
                             onViewAllStores={() => onNavigate?.("businesses")}
                           />
