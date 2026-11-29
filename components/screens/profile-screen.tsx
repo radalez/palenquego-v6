@@ -41,6 +41,7 @@ import { useToast } from "@/hooks/use-toast"
 import { Badge } from "@/components/ui/badge"
 import { useAppStore, API_BASE, getProxyImage, type Booking } from "@/lib/store"
 import { cn } from "@/lib/utils"
+import { QuienesSomosProfileReelSection } from "@/components/palenque-system-video-reels"
 
 interface ProfileScreenProps {
   onNavigateToBilling: () => void
@@ -968,6 +969,12 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
             )
           })}
         </div>
+      </div>
+
+      {/* Sección Estratégica: ¿Quiénes Somos? · Reel de 9 Videos del Sistema */}
+      <div className="px-4 mt-6 w-full max-w-3xl mx-auto">
+        <h3 className="text-sm font-semibold text-muted-foreground mb-3">QUIÉNES SOMOS</h3>
+        <QuienesSomosProfileReelSection />
       </div>
 
       {/* Logout Button */}

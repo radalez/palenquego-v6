@@ -70,6 +70,11 @@ import {
   getYouTubeId,
   type MomentoGoItem,
 } from "@/components/momentos-go-section"
+import {
+  SystemVideoFeedReelStrip,
+  SYSTEM_VIDEO_REEL_GROUPS,
+  useSeenSystemVideos,
+} from "@/components/palenque-system-video-reels"
 
 function FlashCountdown({ fechaFin }: { fechaFin: string }) {
   const [timeLeft, setTimeLeft] = useState<string>("")
@@ -2981,6 +2986,15 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
     return result
   }, [filteredServices, feedSeed, preferredCategories, effectiveSearchQuery, selectedCategory])
 
+  const { seenIds: seenSystemVideoIds } = useSeenSystemVideos()
+  const unwatchedSystemVideoGroups = useMemo(
+    () =>
+      SYSTEM_VIDEO_REEL_GROUPS.filter((g) =>
+        g.videos.some((v) => !seenSystemVideoIds.includes(v.id)),
+      ),
+    [seenSystemVideoIds],
+  )
+
   const discoveryCategories = useMemo(
     () => categories.filter((c) => c.id !== "all" && c.id !== "flash"),
     [],
@@ -5861,7 +5875,15 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
                       // 2 -> CategoryCarouselStrip (Otra categoría complementaria)
                       // 3 -> PersonalizedTasteReelStrip / TravelerDestinationSurveyCard (si dio Like y no ha reservado)
                       // 4 -> RoutesCarouselStrip (Rutas & Destinos Go)
-                      const kindPool: Array<"APP_REEL" | "STORES_REEL" | "CATEGORY_REEL" | "TASTE_REEL" | "ROUTES_REEL"> = [
+                      const kindPool: Array<
+                        | "APP_REEL"
+                        | "SYSTEM_VIDEO_REEL"
+                        | "STORES_REEL"
+                        | "CATEGORY_REEL"
+                        | "TASTE_REEL"
+                        | "ROUTES_REEL"
+                      > = [
+                        ...(unwatchedSystemVideoGroups.length > 0 ? (["SYSTEM_VIDEO_REEL"] as const) : []),
                         "STORES_REEL",
                         "CATEGORY_REEL",
                         "APP_REEL",
@@ -5870,6 +5892,14 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
                       ]
                       const chosenKind =
                         kindPool[(carouselSlot + (feedSeed % kindPool.length)) % kindPool.length]
+
+                      if (chosenKind === "SYSTEM_VIDEO_REEL" && unwatchedSystemVideoGroups.length > 0) {
+                        const groupIdx =
+                          (carouselSlot + (batchNumber - 1) + (feedSeed % 3)) %
+                          unwatchedSystemVideoGroups.length
+                        const targetGroup = unwatchedSystemVideoGroups[groupIdx]
+                        return targetGroup ? <SystemVideoFeedReelStrip group={targetGroup} /> : null
+                      }
 
                       if (chosenKind === "STORES_REEL" && businesses.length > 0) {
                         return (
