@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { MobileNav } from "@/components/mobile-nav"
 import { SidebarMenu } from "@/components/sidebar-menu"
 import { MarketplaceScreen } from "@/components/screens/marketplace-screen"
@@ -67,7 +67,14 @@ type ActiveTab =
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("marketplace")
+  const previousTabBeforeGoRef = useRef<ActiveTab>("marketplace")
   const [isHydrated, setIsHydrated] = useState(false)
+
+  useEffect(() => {
+    if (activeTab !== "rutas") {
+      previousTabBeforeGoRef.current = activeTab
+    }
+  }, [activeTab])
 
   const isAuthenticated = useAppStore((state) => state.isAuthenticated)
   const hasCompletedOnboarding = useAppStore((state) => state.hasCompletedOnboarding)
@@ -260,6 +267,7 @@ export default function Home() {
   }
 
   const isMapExplorer = activeTab === "map-explorer"
+  const isSwipeGo = activeTab === "rutas"
 
   const isMainTab =
     activeTab === "map-explorer" ||
@@ -273,8 +281,8 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background flex w-full overflow-hidden">
-      {/* Desktop Sidebar */}
-      {!isDesktopSidebarCollapsed && (
+      {/* Desktop Sidebar (se oculta en modo escritorio dentro de Go / rutas, que usa su propio panel lateral estilo Tinder) */}
+      {!isSwipeGo && !isDesktopSidebarCollapsed && (
         <div className="hidden lg:block h-screen flex-shrink-0 relative z-20 transition-all duration-300">
           <DesktopSidebar 
             activeTab={activeTab} 
@@ -288,7 +296,7 @@ export default function Home() {
       )}
 
       {/* Barra Flotante de Iconos en Escritorio cuando el menú lateral está colapsado / al hacer scroll */}
-      {isDesktopSidebarCollapsed && (
+      {!isSwipeGo && isDesktopSidebarCollapsed && (
         <DesktopFloatingIconRail
           activeTab={activeTab}
           onNavigate={(tab) => setActiveTab(tab as ActiveTab)}
@@ -297,7 +305,7 @@ export default function Home() {
       )}
 
       {/* Main Content Area */}
-      <main className={`explore-main-shell flex-1 flex flex-col relative h-screen overflow-hidden w-full ${isMapExplorer ? 'max-w-none' : 'lg:max-w-none max-w-md'} ${isDesktopSidebarCollapsed ? 'lg:pl-16' : ''} mx-auto shadow-2xl lg:shadow-none bg-background transition-all duration-200`}>
+      <main className={`explore-main-shell flex-1 flex flex-col relative h-screen overflow-hidden w-full ${isMapExplorer || isSwipeGo ? 'max-w-none' : 'lg:max-w-none max-w-md'} ${!isSwipeGo && isDesktopSidebarCollapsed ? 'lg:pl-16' : ''} mx-auto shadow-2xl lg:shadow-none bg-background transition-all duration-200`}>
         <InstallPWABanner />
 
         {/* Widget GPS flotante para choferes (solo cuando NO están en su panel) */}
@@ -308,7 +316,7 @@ export default function Home() {
         </div>
 
         {/* Screen Content */}
-        <div id="main-scroll-container" className={`flex-1 ${isMapExplorer ? 'h-full overflow-hidden' : 'overflow-y-auto custom-scrollbar pb-16 lg:pb-0'}`}>
+        <div id="main-scroll-container" className={`flex-1 ${isMapExplorer ? 'h-full overflow-hidden' : isSwipeGo ? 'h-full overflow-y-auto lg:overflow-hidden custom-scrollbar pb-16 lg:pb-0' : 'overflow-y-auto custom-scrollbar pb-16 lg:pb-0'}`}>
         {(activeTab === "marketplace" || activeTab === "servicios") && (
           <MarketplaceScreen
             onNavigate={(tab) => setActiveTab(tab as ActiveTab)}
@@ -321,7 +329,12 @@ export default function Home() {
         {activeTab === "safeflow" && <SafeFlowScreen onNavigate={(tab) => setActiveTab(tab as ActiveTab)} />}
         
         {/* Nueva vista Tinder-Style para "Go" (rutas) */}
-        {activeTab === "rutas" && <SwipeGoScreen onNavigate={(tab) => setActiveTab(tab as ActiveTab)} />}
+        {activeTab === "rutas" && (
+          <SwipeGoScreen
+            onNavigate={(tab) => setActiveTab(tab as ActiveTab)}
+            onBack={() => setActiveTab(previousTabBeforeGoRef.current || "marketplace")}
+          />
+        )}
 
         {/* Vista Exploración Mapa Rutas */}
         {activeTab === "map-explorer" && (

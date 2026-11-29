@@ -3,12 +3,38 @@
 import { useState, useEffect, useMemo, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { motion, useMotionValue, useTransform, AnimatePresence } from "framer-motion"
-import { 
-  X, Heart, Info, MapPin, Users, HelpCircle, 
-  ChevronLeft, ChevronRight, Share2, 
-  RotateCcw, Compass, Check, SlidersHorizontal, Settings,
-  Flame, Bed, Waves, Utensils, Coffee, TreePine, Ticket, Bus, Play,
-  Search, Navigation, Car, History
+import {
+  X,
+  Heart,
+  Info,
+  MapPin,
+  Users,
+  HelpCircle,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
+  Compass,
+  Check,
+  SlidersHorizontal,
+  Settings,
+  Flame,
+  Bed,
+  Waves,
+  Utensils,
+  Coffee,
+  TreePine,
+  Ticket,
+  Bus,
+  Play,
+  Search,
+  Navigation,
+  Car,
+  History,
+  Bell,
+  User,
+  LogOut,
+  Layers,
+  ArrowUpRight,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn, formatImageUrl, getRouteImageUrl, handleImageFallback } from "@/lib/utils"
@@ -18,18 +44,19 @@ import { CreatePoolModal } from "@/components/create-pool-modal"
 
 interface SwipeGoScreenProps {
   onNavigate?: (tab: string) => void
+  onBack?: () => void
 }
 
 export const OFFICIAL_CATEGORIES = [
-  { id: "all", label: "Todo", icon: Flame, iconColor: "text-amber-500" },
-  { id: "hotel", label: "Hoteles", icon: Bed, iconColor: "text-indigo-600" },
-  { id: "playa", label: "Playa", icon: Waves, iconColor: "text-cyan-600" },
-  { id: "surf", label: "Surf", icon: Waves, iconColor: "text-blue-600" },
-  { id: "food", label: "Gastronomía", icon: Utensils, iconColor: "text-orange-600" },
-  { id: "cafe", label: "Café", icon: Coffee, iconColor: "text-amber-700" },
-  { id: "eco", label: "Ecoturismo", icon: TreePine, iconColor: "text-emerald-600" },
-  { id: "aventura", label: "Aventura", icon: Ticket, iconColor: "text-teal-600" },
-  { id: "transporte", label: "Rutas & Transporte", icon: Bus, iconColor: "text-emerald-700" },
+  { id: "all", label: "Todo", icon: Flame, iconColor: "text-[#105238]" },
+  { id: "hotel", label: "Hoteles", icon: Bed, iconColor: "text-[#105238]" },
+  { id: "playa", label: "Playa", icon: Waves, iconColor: "text-[#105238]" },
+  { id: "surf", label: "Surf", icon: Waves, iconColor: "text-[#105238]" },
+  { id: "food", label: "Gastronomía", icon: Utensils, iconColor: "text-[#105238]" },
+  { id: "cafe", label: "Café", icon: Coffee, iconColor: "text-[#105238]" },
+  { id: "eco", label: "Ecoturismo", icon: TreePine, iconColor: "text-[#105238]" },
+  { id: "aventura", label: "Aventura", icon: Ticket, iconColor: "text-[#105238]" },
+  { id: "transporte", label: "Rutas & Transporte", icon: Bus, iconColor: "text-[#105238]" },
 ]
 
 export function normalizeCategoryKey(cat: string): string {
@@ -78,25 +105,25 @@ export function matchesCategory(service: Service, selectedCategory: string): boo
 }
 
 export function getRouteContext(routeName: string = ""): {
-  isPlaya: boolean;
-  isMontana: boolean;
-  isPueblo: boolean;
-  isCiudad: boolean;
-  keywords: string[];
+  isPlaya: boolean
+  isMontana: boolean
+  isPueblo: boolean
+  isCiudad: boolean
+  keywords: string[]
 } {
-  const text = routeName.toLowerCase();
-  const isPlaya = /playa|costa|tunco|sunzal|libertad|zonte|majahual|cuco|taquillo|balsamo|san diego|costa del sol|surf|102/.test(text);
-  const isMontana = /monta[ñn]a|volc[aá]n|cr[aá]ter|crater|flores|cerro|ilamatepec|izalco|apaneca|ataco|juayua|senderismo|pinar/.test(text);
-  const isPueblo = /suchitoto|colonial|centro hist[oó]rico|joya de ceren|ruinas|pueblo/.test(text);
-  const isCiudad = /san salvador|santa tecla|metrocentro|escal[oó]n|zona rosa|antiguo cuscatl[aá]n|aeropuerto|urbano/.test(text);
+  const text = routeName.toLowerCase()
+  const isPlaya = /playa|costa|tunco|sunzal|libertad|zonte|majahual|cuco|taquillo|balsamo|san diego|costa del sol|surf|102/.test(text)
+  const isMontana = /monta[ñn]a|volc[aá]n|cr[aá]ter|crater|flores|cerro|ilamatepec|izalco|apaneca|ataco|juayua|senderismo|pinar/.test(text)
+  const isPueblo = /suchitoto|colonial|centro hist[oó]rico|joya de ceren|ruinas|pueblo/.test(text)
+  const isCiudad = /san salvador|santa tecla|metrocentro|escal[oó]n|zona rosa|antiguo cuscatl[aá]n|aeropuerto|urbano/.test(text)
 
-  const keywords: string[] = [];
-  if (isPlaya) keywords.push("playa", "costa", "tunco", "sunzal", "libertad", "surf", "zonte");
-  if (isMontana) keywords.push("montaña", "volcan", "volcán", "flores", "apaneca", "ataco", "cráter", "crater", "caminata");
-  if (isPueblo) keywords.push("suchitoto", "pueblo", "historia", "colonial");
-  if (isCiudad) keywords.push("san salvador", "ciudad", "centro", "tecla");
+  const keywords: string[] = []
+  if (isPlaya) keywords.push("playa", "costa", "tunco", "sunzal", "libertad", "surf", "zonte")
+  if (isMontana) keywords.push("montaña", "volcan", "volcán", "flores", "apaneca", "ataco", "cráter", "crater", "caminata")
+  if (isPueblo) keywords.push("suchitoto", "pueblo", "historia", "colonial")
+  if (isCiudad) keywords.push("san salvador", "ciudad", "centro", "tecla")
 
-  return { isPlaya, isMontana, isPueblo, isCiudad, keywords };
+  return { isPlaya, isMontana, isPueblo, isCiudad, keywords }
 }
 
 const PRICE_OPTIONS: { id: "ALL" | "ECO" | "MID" | "PREMIUM"; label: string; desc: string }[] = [
@@ -106,16 +133,19 @@ const PRICE_OPTIONS: { id: "ALL" | "ECO" | "MID" | "PREMIUM"; label: string; des
   { id: "PREMIUM", label: "Premium / Tours", desc: "Más de $25" },
 ]
 
-export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
+export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
   const router = useRouter()
   const [deckSeed, setDeckSeed] = useState(1)
-  const { 
-    services, 
-    pools, 
-    addSwipeLike, 
-    registerPoolInterest, 
-    accessToken, 
-    fetchServices, 
+  const [desktopSidebarTab, setDesktopSidebarTab] = useState<"likes" | "config">("likes")
+  const [isProfilePopoverOpen, setIsProfilePopoverOpen] = useState(false)
+
+  const {
+    services,
+    pools,
+    addSwipeLike,
+    registerPoolInterest,
+    accessToken,
+    fetchServices,
     fetchPools,
     registeredPoolInterests = [],
     fetchMyPoolInterests,
@@ -128,6 +158,10 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
     resetMapInteraction,
     userIntentions,
     favorites = [],
+    userFavorites = [],
+    currentUser,
+    unreadNotificationsCount = 0,
+    logout,
   } = useAppStore()
 
   // Maintain deck state — con servicios y experiencias del mapa
@@ -181,24 +215,24 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
     }
     return "ALL"
   })
- 
+
   // Cargar servicios, pools y rutas del API al montar
   useEffect(() => {
     fetchServices()
     fetchPools()
     fetchMyPoolInterests()
     if (fetchRoutes) fetchRoutes()
-  }, [fetchServices, fetchPools, fetchRoutes])
+  }, [fetchServices, fetchPools, fetchRoutes, fetchMyPoolInterests])
 
   // Integrar servicios reales + tours y rutas del mapa para jugar en Go
   const allPlayableItems: Service[] = useMemo(() => {
     const routeServices: Service[] = (routes || [])
-      .filter((r) => r.route_type === 'TOUR' || r.price_one_way)
+      .filter((r) => r.route_type === "TOUR" || r.price_one_way)
       .map((r) => ({
         id: 100000 + r.id,
         name: r.name,
-        category: r.category?.name || (r.route_type === 'TOUR' ? 'Tours & Experiencias' : 'Rutas Interurbanas'),
-        location: 'El Salvador',
+        category: r.category?.name || (r.route_type === "TOUR" ? "Tours & Experiencias" : "Rutas Interurbanas"),
+        location: "El Salvador",
         price: Number(r.price_one_way) || 20,
         image: getRouteImageUrl(r),
         rating: 4.9,
@@ -207,17 +241,31 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
         spotsLeft: 14,
         poolDiscount: (r as any).descuento_pool || 20,
         description: (r as any).descripcion || r.name,
-        features: ['Transporte Seguro', 'Grupo Pool', 'Ruta Verificada'],
+        features: ["Transporte Seguro", "Grupo Pool", "Ruta Verificada"],
       } as Service))
 
     return [...services, ...routeServices]
   }, [services, routes])
 
-  // Detectar al inicio si tiene interacción previa en el mapa o abrir el cuestionario "¿Qué te gustaría?"
+  // Lista visual de experiencias con Like para el panel estilo Tinder en Escritorio
+  const likedServicesForSidebar = useMemo(() => {
+    const likedIds = new Set<number>()
+    for (const fav of userFavorites || []) {
+      const id = typeof fav === "number" ? fav : Number((fav as any)?.serviceId || (fav as any)?.id)
+      if (!isNaN(id) && id > 0) likedIds.add(id)
+    }
+    for (const id of favorites || []) {
+      if (typeof id === "number") likedIds.add(id)
+    }
+    return allPlayableItems.filter((s) => likedIds.has(s.id))
+  }, [userFavorites, favorites, allPlayableItems])
+
+  // Detectar al inicio si tiene interacción previa en el mapa o abrir el cuestionario (en escritorio abrimos el tab Configurar sin modal invasivo)
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const isConfirmed = localStorage.getItem("palenque_go_preferences_confirmed") === "true" ||
-                          Boolean(localStorage.getItem("palenque_go_selected_category"))
+      const isConfirmed =
+        localStorage.getItem("palenque_go_preferences_confirmed") === "true" ||
+        Boolean(localStorage.getItem("palenque_go_selected_category"))
       if (isConfirmed) {
         setHasConfirmedPreference(true)
         const savedIdx = localStorage.getItem("palenque_go_card_index")
@@ -225,6 +273,11 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
           const num = parseInt(savedIdx, 10)
           if (!isNaN(num)) setCurrentIndex(num)
         }
+        return
+      }
+      if (window.innerWidth >= 1024) {
+        setDesktopSidebarTab("config")
+        setHasConfirmedPreference(true)
         return
       }
     }
@@ -244,7 +297,6 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
   const [routeTypeFilter, setRouteTypeFilter] = useState<"ALL" | "INTERURBANO" | "URBANO" | "TOUR">("ALL")
   const [recentMapRoutes, setRecentMapRoutes] = useState<string[]>([])
 
-  // Cargar rutas exploradas recientemente desde localStorage / mapa
   useEffect(() => {
     if (typeof window !== "undefined") {
       try {
@@ -254,25 +306,25 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
           arr.unshift(lastMapDestination)
         }
         setRecentMapRoutes(arr.slice(0, 6))
-      } catch (e) {}
+      } catch {}
     }
   }, [lastMapDestination])
 
-  // Filtrado reactivo de rutas según término de búsqueda y modalidad (Urbana, Interurbana, Turística)
   const filteredRoutes = useMemo(() => {
     const list = routes || []
     return list.filter((r) => {
-      // 1. Filtro por tipo/modalidad
       if (routeTypeFilter !== "ALL") {
         if (routeTypeFilter === "TOUR") {
-          const isTour = r.route_type === "TOUR" || (r.category?.name || "").toLowerCase().includes("tour") || (r.name || "").toLowerCase().includes("tour")
+          const isTour =
+            r.route_type === "TOUR" ||
+            (r.category?.name || "").toLowerCase().includes("tour") ||
+            (r.name || "").toLowerCase().includes("tour")
           if (!isTour) return false
         } else if (r.route_type !== routeTypeFilter) {
           return false
         }
       }
 
-      // 2. Filtro por texto de búsqueda
       if (routeSearchTerm.trim()) {
         const term = routeSearchTerm.toLowerCase().trim()
         const nameMatch = (r.name || "").toLowerCase().includes(term)
@@ -285,13 +337,10 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
     })
   }, [routes, routeTypeFilter, routeSearchTerm])
 
-  // Generar mazo dinámico según modo: "Para ti" (afinidades personales y de mapa) o "Todos" (catálogo completo)
+  // Generar mazo dinámico según modo: "Para ti" o "Todos"
   const dynamicDeck = useMemo(() => {
     let list = [...allPlayableItems]
 
-    // ==========================================
-    // MODO "TODOS": Explorar todo el catálogo libremente
-    // ==========================================
     if (deckFilter === "ALL") {
       if (selectedPriceRange === "ECO") {
         list = list.filter((s) => (s.price || 0) <= 5)
@@ -301,7 +350,6 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
         list = list.filter((s) => (s.price || 0) > 25)
       }
 
-      // Barajado dinámico para exploración amplia de todo El Salvador
       const scoredAll = list.map((s) => {
         let score = (s.rating || 4) * 5
         const hashKey = `${s.id}-${s.name}-${deckSeed}`
@@ -318,16 +366,13 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
       return scoredAll.map((item) => item.service)
     }
 
-    // ==========================================
-    // MODO "PARA TI" (Personalizado & Afinidad del Mapa)
-    // ==========================================
+    const effectiveCategory =
+      selectedPrefCategory !== "all"
+        ? selectedPrefCategory
+        : lastMapCategory
+          ? normalizeCategoryKey(lastMapCategory)
+          : "all"
 
-    // 1. Determinar categoría objetivo (de preferencia o del mapa)
-    const effectiveCategory = selectedPrefCategory !== "all" 
-      ? selectedPrefCategory 
-      : (lastMapCategory ? normalizeCategoryKey(lastMapCategory) : "all")
-
-    // Filtrar de forma ESTRICTA si hay categoría elegida (ej. "hotel", "playa", etc.)
     if (effectiveCategory && effectiveCategory !== "all") {
       const categoryMatches = list.filter((s) => matchesCategory(s, effectiveCategory))
       if (categoryMatches.length > 0) {
@@ -335,7 +380,6 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
       }
     }
 
-    // 2. Filtrar por rango de precio de manera ESTRICTA
     if (selectedPriceRange === "ECO") {
       list = list.filter((s) => (s.price || 0) <= 5)
     } else if (selectedPriceRange === "MID") {
@@ -344,11 +388,9 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
       list = list.filter((s) => (s.price || 0) > 25)
     }
 
-    // 3. Ruta contextual seleccionada
     const hasRouteSelected = selectedPrefRoute && selectedPrefRoute !== "ALL"
     const rCtx = hasRouteSelected ? getRouteContext(selectedPrefRoute) : null
 
-    // Si la ruta seleccionada es playera (ej. Ruta 102 al Tunco, Costa del Bálsamo):
     if (rCtx?.isPlaya) {
       const beachMatches = list.filter((s) => {
         const sLoc = (s.location || "").toLowerCase()
@@ -356,10 +398,19 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
         const sName = (s.name || "").toLowerCase()
         const sDesc = (s.description || (s as any).descripcion || "").toLowerCase()
         return (
-          sLoc.includes("playa") || sLoc.includes("tunco") || sLoc.includes("sunzal") || 
-          sLoc.includes("libertad") || sLoc.includes("costa") || sLoc.includes("zonte") ||
-          sCat.includes("surf") || sCat.includes("playa") || sName.includes("surf") || 
-          sName.includes("playa") || sName.includes("tunco") || sDesc.includes("playa") || sDesc.includes("surf")
+          sLoc.includes("playa") ||
+          sLoc.includes("tunco") ||
+          sLoc.includes("sunzal") ||
+          sLoc.includes("libertad") ||
+          sLoc.includes("costa") ||
+          sLoc.includes("zonte") ||
+          sCat.includes("surf") ||
+          sCat.includes("playa") ||
+          sName.includes("surf") ||
+          sName.includes("playa") ||
+          sName.includes("tunco") ||
+          sDesc.includes("playa") ||
+          sDesc.includes("surf")
         )
       })
       if (beachMatches.length > 0) list = beachMatches
@@ -370,21 +421,29 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
         const sName = (s.name || "").toLowerCase()
         const sDesc = (s.description || (s as any).descripcion || "").toLowerCase()
         return (
-          sLoc.includes("montaña") || sLoc.includes("volcan") || sLoc.includes("volcán") || 
-          sLoc.includes("flores") || sLoc.includes("ataco") || sLoc.includes("apaneca") ||
-          sCat.includes("eco") || sCat.includes("aventura") || sDesc.includes("montaña") || sDesc.includes("volcan")
+          sLoc.includes("montaña") ||
+          sLoc.includes("volcan") ||
+          sLoc.includes("volcán") ||
+          sLoc.includes("flores") ||
+          sLoc.includes("ataco") ||
+          sLoc.includes("apaneca") ||
+          sCat.includes("eco") ||
+          sCat.includes("aventura") ||
+          sDesc.includes("montaña") ||
+          sDesc.includes("volcan")
         )
       })
       if (mountainMatches.length > 0) list = mountainMatches
     } else if (hasRouteSelected) {
       const target = selectedPrefRoute.toLowerCase()
-      const directMatches = list.filter((s) => {
-        return (s.name || "").toLowerCase().includes(target) || (s.location || "").toLowerCase().includes(target)
-      })
+      const directMatches = list.filter(
+        (s) =>
+          (s.name || "").toLowerCase().includes(target) ||
+          (s.location || "").toLowerCase().includes(target),
+      )
       if (directMatches.length > 0) list = directMatches
     }
 
-    // 4. Si el usuario está en "all" y tiene interacción previa en el mapa (destino o supercategoría)
     if (effectiveCategory === "all" && (lastMapSuperCategory || lastMapDestination)) {
       const superCat = (lastMapSuperCategory || "").toLowerCase()
       const dest = (lastMapDestination || "").toLowerCase()
@@ -408,7 +467,6 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
       }
     }
 
-    // 5. Algoritmo de puntuación de afinidad para "Para ti":
     const scoredList = list.map((s) => {
       let score = 0
       const sName = (s.name || "").toLowerCase()
@@ -416,7 +474,6 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
       const sCat = (s.category || "").toLowerCase()
       const sDesc = (s.description || (s as any).descripcion || "").toLowerCase()
 
-      // Prioridad máxima: lo que el usuario exploró en el mapa recientemente
       if (lastMapDestination) {
         const dest = lastMapDestination.toLowerCase()
         if (sLoc.includes(dest) || sName.includes(dest) || sDesc.includes(dest)) score += 300
@@ -426,20 +483,15 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
         if (sCat.includes(cat) || sName.includes(cat) || sDesc.includes(cat)) score += 200
       }
 
-      // Afinidad con ruta
       if (hasRouteSelected) {
         if (sName.includes(selectedPrefRoute.toLowerCase()) || sLoc.includes(selectedPrefRoute.toLowerCase())) score += 200
         if (rCtx?.isPlaya && (sLoc.includes("playa") || sLoc.includes("tunco") || sCat.includes("surf"))) score += 180
         if (rCtx?.isMontana && (sLoc.includes("montaña") || sLoc.includes("volcan"))) score += 180
       }
 
-      // Favoritos y likes previos
       if (favorites.includes(s.id)) score += 100
-
-      // Rating
       score += (s.rating || 4) * 5
 
-      // Entropía de sesión con deckSeed para variación aleatoria reactiva
       const hashKey = `${s.id}-${s.name}-${deckSeed}`
       let hash = 0
       for (let i = 0; i < hashKey.length; i++) {
@@ -453,9 +505,19 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
 
     scoredList.sort((a, b) => b.score - a.score)
     return scoredList.map((item) => item.service)
-  }, [allPlayableItems, lastMapCategory, lastMapSuperCategory, lastMapDestination, deckFilter, selectedPrefCategory, selectedPrefRoute, selectedPriceRange, favorites, deckSeed])
+  }, [
+    allPlayableItems,
+    lastMapCategory,
+    lastMapSuperCategory,
+    lastMapDestination,
+    deckFilter,
+    selectedPrefCategory,
+    selectedPrefRoute,
+    selectedPriceRange,
+    favorites,
+    deckSeed,
+  ])
 
-  // Cargar servicios en el deck cuando se calcule o cambie el mazo dinámico
   useEffect(() => {
     if (dynamicDeck.length > 0) {
       setDeck(dynamicDeck)
@@ -476,7 +538,6 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
     }
   }, [dynamicDeck])
 
-  // Aplicar preferencias del cuestionario y grabar en el mapa / store
   const handleApplyPreferences = () => {
     setShowPreferenceModal(false)
     setHasConfirmedPreference(true)
@@ -493,14 +554,12 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
       localStorage.setItem("palenque_go_card_index", "0")
     }
 
-    // Grabar interacción en el store y localStorage
-    const activeCat = OFFICIAL_CATEGORIES.find(c => c.id === selectedPrefCategory)
+    const activeCat = OFFICIAL_CATEGORIES.find((c) => c.id === selectedPrefCategory)
     const catToSave = selectedPrefCategory !== "all" && activeCat ? activeCat.label : null
     const routeToSave = selectedPrefRoute !== "ALL" ? selectedPrefRoute : null
     setLastMapInteraction(catToSave, null, routeToSave)
   }
 
-  // Alternar entre modo personalizado ("Para ti") y catálogo amplio ("Todos")
   const handleToggleDeckFilter = (mode: "MAP_MATCH" | "ALL") => {
     setDeckFilter(mode)
     setDeckSeed((prev) => prev + 1)
@@ -511,7 +570,6 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
     }
   }
 
-  // Reiniciar preferencias a cero y reabrir el selector con nuevo orden dinámico
   const handleResetPreferences = () => {
     setDeckSeed((prev) => prev + 1)
     resetMapInteraction()
@@ -524,7 +582,11 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
     setCurrentIndex(0)
     setHasConfirmedPreference(false)
     setShowPriorInteractionPrompt(false)
-    setShowPreferenceModal(true)
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      setShowPreferenceModal(true)
+    } else {
+      setDesktopSidebarTab("config")
+    }
     if (typeof window !== "undefined") {
       localStorage.removeItem("palenque_go_preferences_confirmed")
       localStorage.removeItem("palenque_go_selected_category")
@@ -538,37 +600,31 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
   // Swipe logic
   const handleSwipe = (direction: "left" | "right") => {
     if (currentIndex >= deck.length) return
-    
+
     const currentService = deck[currentIndex]
-    
+
     if (direction === "right") {
-      console.log(`Liked ${currentService.name} (service ID: ${currentService.id}) - registrando en favoritos`)
       addSwipeLike(currentService.id)
-      
-      const token = accessToken || localStorage.getItem('access_token')
+
+      const token = accessToken || localStorage.getItem("access_token")
       fetch(`/api-proxy/catalog/${currentService.id}/swipe/`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify({ es_like: true })
-      }).then(r => {
-        if (!r.ok) console.warn(`Swipe backend error: ${r.status}`)
-        else console.log(`✅ Swipe like registrado en backend para servicio ${currentService.id}`)
-      }).catch(e => console.error("Swipe fetch error:", e))
+        body: JSON.stringify({ es_like: true }),
+      }).catch(() => {})
     } else {
-      const token = accessToken || localStorage.getItem('access_token')
+      const token = accessToken || localStorage.getItem("access_token")
       fetch(`/api-proxy/catalog/${currentService.id}/swipe/`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify({ es_like: false })
-      }).then(r => {
-        if (!r.ok) console.warn(`Swipe backend error: ${r.status}`)
-      }).catch(e => console.error("Swipe fetch error:", e))
+        body: JSON.stringify({ es_like: false }),
+      }).catch(() => {})
     }
 
     setTimeout(() => {
@@ -580,50 +636,721 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
     }, 200)
   }
 
-  // Evitar parpadeo falso de "No hay servicios" mientras se cargan los servicios iniciales del catálogo
+  // Atajos de teclado en escritorio (como en Tinder Web: ← Pasar, → Like, ↑ Detalle)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (typeof window === "undefined" || window.innerWidth < 1024) return
+      const tag = (e.target as HTMLElement)?.tagName
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return
+      if (showPreferenceModal || showPoolInfoModal || poolModalService) return
+      if (currentIndex >= deck.length) return
+
+      if (e.key === "ArrowLeft") {
+        e.preventDefault()
+        handleSwipe("left")
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault()
+        handleSwipe("right")
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault()
+        sessionStorage.setItem("palenque_return_tab", "rutas")
+        router.push(`/s/${deck[currentIndex].id}?from=rutas`)
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [currentIndex, deck, showPreferenceModal, showPoolInfoModal, poolModalService])
+
+  const getAvatarUrl = (url: string | null | undefined) => {
+    if (!url || url.length < 2) return null
+    if (url.startsWith("http")) return url
+    if (url.startsWith("/")) return `https://palenquego.com${url}`
+    return `https://palenquego.com/${url}`
+  }
+
+  const avatarUrl = getAvatarUrl(currentUser?.avatar)
+  const totalLikesCount = Math.max(userFavorites?.length || 0, likedServicesForSidebar.length)
+
+  const activeFilterSummary = (() => {
+    if (deckFilter === "ALL") {
+      return "Explorando todo el catálogo"
+    }
+    const activeCat = OFFICIAL_CATEGORIES.find((c) => c.id === selectedPrefCategory)
+    const catLabel = selectedPrefCategory !== "all" && activeCat ? activeCat.label : null
+    if (catLabel || selectedPrefRoute !== "ALL" || selectedPriceRange !== "ALL") {
+      const parts = []
+      if (catLabel) parts.push(catLabel)
+      if (selectedPrefRoute !== "ALL") parts.push(selectedPrefRoute)
+      if (selectedPriceRange !== "ALL") {
+        parts.push(selectedPriceRange === "ECO" ? "<$5" : selectedPriceRange === "MID" ? "$5-$25" : ">$25")
+      }
+      return `Para ti: ${parts.join(" · ")}`
+    }
+    if (lastMapCategory || lastMapDestination) {
+      return `Para ti: ${lastMapCategory || lastMapDestination}`
+    }
+    return "Para ti: Recomendado"
+  })()
+
+  // Renderizador reutilizable del formulario de Configuración (usado en el tab izquierdo de Escritorio y en el Modal Móvil)
+  const renderPreferencesControls = (isSidebarMode: boolean) => (
+    <div className={cn("space-y-4", isSidebarMode ? "text-xs" : "")}>
+      {/* Selector rápido Para ti / Todos en el panel lateral */}
+      {isSidebarMode && (
+        <div className="p-1 bg-[#f0f2f5] rounded-2xl grid grid-cols-2 gap-1">
+          <button
+            type="button"
+            onClick={() => handleToggleDeckFilter("MAP_MATCH")}
+            className={cn(
+              "py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer",
+              deckFilter === "MAP_MATCH"
+                ? "bg-[#105238] text-[#8ee01a] shadow-2xs"
+                : "text-slate-600 hover:text-slate-900",
+            )}
+          >
+            Para ti
+          </button>
+          <button
+            type="button"
+            onClick={() => handleToggleDeckFilter("ALL")}
+            className={cn(
+              "py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer",
+              deckFilter === "ALL"
+                ? "bg-[#105238] text-[#8ee01a] shadow-2xs"
+                : "text-slate-600 hover:text-slate-900",
+            )}
+          >
+            Todos ({allPlayableItems.length})
+          </button>
+        </div>
+      )}
+
+      {/* Paso 1: Categorías */}
+      <div>
+        <label className="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider block mb-2">
+          1. Categoría o experiencia
+        </label>
+        <div
+          className={cn(
+            "grid gap-2",
+            isSidebarMode
+              ? "grid-cols-2"
+              : "grid-cols-2 sm:grid-cols-3 max-h-[290px] overflow-y-auto pr-1 custom-scrollbar",
+          )}
+        >
+          {OFFICIAL_CATEGORIES.map((cat) => {
+            const isSelected = selectedPrefCategory === cat.id
+            const IconComp = cat.icon
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => {
+                  setSelectedPrefCategory(cat.id)
+                  if (isSidebarMode) {
+                    setDeckFilter("MAP_MATCH")
+                    setCurrentIndex(0)
+                  }
+                  if (typeof window !== "undefined") {
+                    localStorage.setItem("palenque_go_selected_category", cat.id)
+                    if (isSidebarMode) localStorage.setItem("palenque_go_card_index", "0")
+                  }
+                }}
+                className={cn(
+                  "p-2.5 rounded-2xl border text-left transition-all active:scale-95 flex items-center gap-2.5 relative overflow-hidden group cursor-pointer",
+                  isSelected
+                    ? "bg-[#eaf0e2] border-[#105238] shadow-2xs"
+                    : "bg-white border-slate-200 hover:border-[#105238]/40 hover:bg-slate-50/80",
+                )}
+              >
+                <div
+                  className={cn(
+                    "w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105",
+                    isSelected ? "bg-[#105238] text-[#8ee01a]" : "bg-[#f0f2f5] text-[#105238]",
+                  )}
+                >
+                  <IconComp className="w-4 h-4" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <span
+                    className={cn(
+                      "text-xs font-extrabold block leading-tight truncate",
+                      isSelected ? "text-[#105238]" : "text-slate-800",
+                    )}
+                  >
+                    {cat.label}
+                  </span>
+                  <span className="text-[10px] text-slate-500 font-medium block">
+                    {isSelected ? "Activo" : "Explorar"}
+                  </span>
+                </div>
+                {isSelected && (
+                  <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[#105238] text-[#8ee01a] flex items-center justify-center">
+                    <Check className="w-2.5 h-2.5 stroke-[3]" />
+                  </div>
+                )}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Paso 2: Rutas & Destinos */}
+      <div>
+        <div className="flex items-center justify-between mb-2">
+          <label className="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider block">
+            2. Ruta o destino
+          </label>
+          {selectedPrefRoute !== "ALL" && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedPrefRoute("ALL")
+                if (typeof window !== "undefined") {
+                  localStorage.setItem("palenque_go_selected_route", "ALL")
+                }
+              }}
+              className="text-[11px] font-bold text-[#105238] hover:underline cursor-pointer"
+            >
+              Quitar ruta
+            </button>
+          )}
+        </div>
+
+        {recentMapRoutes.length > 0 && (
+          <div className="mb-2.5 p-2.5 bg-[#eaf0e2]/70 border border-[#91c44a]/40 rounded-2xl">
+            <span className="text-[11px] font-bold text-[#105238] flex items-center gap-1.5 mb-1.5">
+              <History className="w-3.5 h-3.5 text-[#105238] shrink-0" />
+              <span>Tus rutas exploradas:</span>
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {recentMapRoutes.map((routeName) => {
+                const isSelected = selectedPrefRoute === routeName
+                return (
+                  <button
+                    key={`recent-${routeName}`}
+                    type="button"
+                    onClick={() => {
+                      setSelectedPrefRoute(routeName)
+                      if (isSidebarMode) setDeckFilter("MAP_MATCH")
+                      if (typeof window !== "undefined") {
+                        localStorage.setItem("palenque_go_selected_route", routeName)
+                      }
+                    }}
+                    className={cn(
+                      "px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1 border cursor-pointer",
+                      isSelected
+                        ? "bg-[#105238] text-[#8ee01a] border-[#105238]"
+                        : "bg-white text-[#105238] border-[#105238]/20 hover:bg-[#eaf0e2]",
+                    )}
+                  >
+                    {isSelected ? (
+                      <Check className="w-3 h-3 shrink-0" />
+                    ) : (
+                      <MapPin className="w-3 h-3 shrink-0" />
+                    )}
+                    <span className="truncate max-w-[160px]">{routeName}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        <div className="flex items-center gap-1.5 mb-2 overflow-x-auto pb-1 scrollbar-hide">
+          {[
+            { id: "ALL", label: "Todas", icon: Navigation },
+            { id: "INTERURBANO", label: "Interurbanas", icon: Bus },
+            { id: "URBANO", label: "Urbanas", icon: Car },
+            { id: "TOUR", label: "Tours & Playas", icon: Compass },
+          ].map((mode) => {
+            const isSelected = routeTypeFilter === mode.id
+            const IconComp = mode.icon
+            return (
+              <button
+                key={mode.id}
+                type="button"
+                onClick={() => setRouteTypeFilter(mode.id as any)}
+                className={cn(
+                  "px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all shrink-0 flex items-center gap-1 border cursor-pointer",
+                  isSelected
+                    ? "bg-[#105238] text-white border-[#105238]"
+                    : "bg-[#f0f2f5] text-slate-700 border-transparent hover:bg-slate-200/80",
+                )}
+              >
+                <IconComp className="w-3 h-3" />
+                <span>{mode.label}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="relative mb-2">
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={routeSearchTerm}
+            onChange={(e) => setRouteSearchTerm(e.target.value)}
+            placeholder="Buscar ruta o destino... ej. Tunco, Suchitoto"
+            className="w-full pl-8 pr-7 py-2 text-xs rounded-xl bg-[#f0f2f5] border border-transparent focus:bg-white focus:outline-none focus:border-[#105238]/40 font-medium text-slate-800 placeholder:text-slate-500 transition-all"
+          />
+          {routeSearchTerm && (
+            <button
+              type="button"
+              onClick={() => setRouteSearchTerm("")}
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-slate-400 hover:text-slate-600 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1.5 bg-slate-50 rounded-2xl border border-slate-200/70 custom-scrollbar">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedPrefRoute("ALL")
+              if (typeof window !== "undefined") {
+                localStorage.setItem("palenque_go_selected_route", "ALL")
+              }
+            }}
+            className={cn(
+              "px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1.5 border cursor-pointer",
+              selectedPrefRoute === "ALL"
+                ? "bg-[#105238] text-[#8ee01a] border-[#105238]"
+                : "bg-white text-slate-700 border-slate-200 hover:border-[#105238]/40",
+            )}
+          >
+            {selectedPrefRoute === "ALL" ? (
+              <Check className="w-3 h-3 shrink-0" />
+            ) : (
+              <Navigation className="w-3 h-3 text-slate-400 shrink-0" />
+            )}
+            <span>Cualquier ruta (Todas)</span>
+          </button>
+
+          {filteredRoutes.slice(0, 25).map((r) => {
+            const isSelected = selectedPrefRoute === r.name
+            return (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => {
+                  setSelectedPrefRoute(r.name)
+                  if (isSidebarMode) setDeckFilter("MAP_MATCH")
+                  if (typeof window !== "undefined") {
+                    localStorage.setItem("palenque_go_selected_route", r.name)
+                  }
+                }}
+                className={cn(
+                  "px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all text-left truncate max-w-full flex items-center gap-1.5 border cursor-pointer",
+                  isSelected
+                    ? "bg-[#105238] text-[#8ee01a] font-bold border-[#105238]"
+                    : "bg-white text-slate-700 border-slate-200 hover:border-[#105238]/40",
+                )}
+              >
+                {isSelected ? (
+                  <Check className="w-3 h-3 shrink-0" />
+                ) : (
+                  <MapPin className="w-3 h-3 shrink-0 text-[#105238]" />
+                )}
+                <span className="truncate">{r.name}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Paso 3: Presupuesto */}
+      <div>
+        <label className="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider block mb-2">
+          3. Presupuesto estimado
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          {PRICE_OPTIONS.map((p) => {
+            const isSelected = selectedPriceRange === p.id
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => {
+                  setSelectedPriceRange(p.id)
+                  if (typeof window !== "undefined") {
+                    localStorage.setItem("palenque_go_selected_price", p.id)
+                  }
+                }}
+                className={cn(
+                  "p-2.5 rounded-2xl text-left border transition-all flex flex-col justify-between cursor-pointer",
+                  isSelected
+                    ? "bg-[#eaf0e2] border-[#105238] shadow-2xs"
+                    : "bg-white border-slate-200 hover:border-[#105238]/40",
+                )}
+              >
+                <div className="flex items-center justify-between w-full mb-0.5">
+                  <span className={cn("text-xs font-extrabold", isSelected ? "text-[#105238]" : "text-slate-800")}>
+                    {p.label}
+                  </span>
+                  {isSelected && <Check className="w-3.5 h-3.5 text-[#105238]" />}
+                </div>
+                <span className="text-[10px] text-slate-500 line-clamp-1">{p.desc}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Acciones */}
+      <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={handleResetPreferences}
+          className="rounded-2xl border-slate-200 text-slate-600 hover:bg-slate-50 text-xs px-3 font-bold cursor-pointer"
+        >
+          <RotateCcw className="w-3.5 h-3.5 mr-1" />
+          Reiniciar
+        </Button>
+        <Button
+          type="button"
+          onClick={handleApplyPreferences}
+          className="flex-1 bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-extrabold rounded-2xl py-2.5 text-xs shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <Play className="w-3.5 h-3.5 fill-current" />
+          <span>{isSidebarMode ? "Actualizar mazo" : "¡Empezar a explorar en Go!"}</span>
+        </Button>
+      </div>
+    </div>
+  )
+
+  // PANEL LATERAL IZQUIERDO ESTILO TINDER (SOLO EN ESCRITORIO lg+)
+  const renderDesktopTinderSidebar = () => (
+    <aside className="hidden lg:flex lg:flex-col w-[350px] xl:w-[378px] h-screen shrink-0 bg-white border-r border-slate-200/90 z-30 select-none">
+      {/* Franja Superior Corporativa (Flecha Atrás + Avatar "Tú" + Corazón Likes + Campanita + Perfil) */}
+      <div className="bg-[#105238] px-3.5 py-3 flex items-center justify-between gap-2 text-white shrink-0 relative">
+        <div className="flex items-center gap-2 min-w-0">
+          {/* Botón Circular Echar Atrás (solo ícono, devuelve a donde estaba anteriormente) */}
+          <button
+            type="button"
+            onClick={() => (onBack ? onBack() : onNavigate?.("marketplace"))}
+            title="Volver a la sección anterior"
+            aria-label="Volver"
+            className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 flex items-center justify-center text-white transition-all cursor-pointer shrink-0 border border-white/15"
+          >
+            <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
+          </button>
+
+          {/* Avatar + Nombre ("Tú" estilo Tinder) */}
+          <button
+            type="button"
+            onClick={() => onNavigate?.("profile")}
+            className="flex items-center gap-2 py-1 pr-2.5 pl-1 rounded-full hover:bg-white/10 transition-colors cursor-pointer min-w-0"
+            title="Ir a Mi Perfil"
+          >
+            <div className="w-8 h-8 rounded-full bg-white/20 border border-[#8ee01a]/70 overflow-hidden flex items-center justify-center text-xs font-black uppercase shrink-0">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt={currentUser?.name || "Perfil"} className="w-full h-full object-cover" />
+              ) : (
+                <span>{currentUser?.name?.[0] || "U"}</span>
+              )}
+            </div>
+            <span className="text-xs font-extrabold text-white truncate max-w-[92px]">
+              {currentUser?.name ? currentUser.name.split(" ")[0] : "Tú"}
+            </span>
+          </button>
+        </div>
+
+        {/* Acciones rápidas trasladadas desde la barra superior: Likes, Notificaciones, Mapa y Menú Perfil */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => onNavigate?.("map-explorer")}
+            title="Explorar Mapa en Vivo"
+            className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors cursor-pointer border border-white/15"
+          >
+            <Compass className="w-4 h-4 text-[#8ee01a]" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate?.("favoritos")}
+            title="Ver todos Mis Likes"
+            className="relative h-9 px-2.5 rounded-full bg-white/10 hover:bg-white/20 flex items-center gap-1 text-white transition-colors cursor-pointer border border-white/15"
+          >
+            <Heart className="w-4 h-4 fill-white text-white" />
+            <span className="text-xs font-black">{totalLikesCount}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate?.("notificaciones")}
+            title="Centro de Notificaciones"
+            className="relative w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors cursor-pointer border border-white/15"
+          >
+            <Bell className="w-4 h-4" />
+            {unreadNotificationsCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#8ee01a] text-[#105238] text-[10px] font-black flex items-center justify-center ring-2 ring-[#105238]">
+                {unreadNotificationsCount > 9 ? "9+" : unreadNotificationsCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsProfilePopoverOpen((v) => !v)}
+            title="Opciones de cuenta"
+            className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors cursor-pointer border border-white/15"
+          >
+            <User className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Popover compacto de Mi Perfil */}
+        {isProfilePopoverOpen && (
+          <div className="absolute right-3 top-14 w-52 bg-white text-slate-900 rounded-2xl shadow-xl border border-slate-200 overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150">
+            <div className="px-3.5 py-2.5 bg-[#eaf0e2]/70 border-b border-slate-200/70">
+              <p className="text-xs font-extrabold text-[#105238] truncate">{currentUser?.name || "Usuario"}</p>
+              <p className="text-[10px] text-slate-500 truncate">{currentUser?.email}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setIsProfilePopoverOpen(false)
+                onNavigate?.("profile")
+              }}
+              className="w-full px-3.5 py-2.5 text-left text-xs font-bold hover:bg-slate-100 flex items-center gap-2 cursor-pointer"
+            >
+              <Settings className="w-3.5 h-3.5 text-[#105238]" />
+              <span>Mi Perfil</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsProfilePopoverOpen(false)
+                onNavigate?.("planes")
+              }}
+              className="w-full px-3.5 py-2.5 text-left text-xs font-bold hover:bg-slate-100 flex items-center gap-2 cursor-pointer"
+            >
+              <Layers className="w-3.5 h-3.5 text-[#105238]" />
+              <span>Planes y Membresías</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsProfilePopoverOpen(false)
+                logout()
+              }}
+              className="w-full px-3.5 py-2.5 text-left text-xs font-bold hover:bg-slate-100 text-slate-700 border-t border-slate-100 flex items-center gap-2 cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Cerrar Sesión</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Pestañas estilo Tinder: Mis Likes | Configurar */}
+      <div className="px-4 pt-2.5 border-b border-slate-200/80 flex items-center gap-5 shrink-0 bg-white">
+        <button
+          type="button"
+          onClick={() => setDesktopSidebarTab("likes")}
+          className={cn(
+            "pb-2.5 text-xs font-extrabold relative transition-colors cursor-pointer flex items-center gap-1.5",
+            desktopSidebarTab === "likes"
+              ? "text-[#105238]"
+              : "text-slate-500 hover:text-slate-800",
+          )}
+        >
+          <span>Mis Likes</span>
+          <span
+            className={cn(
+              "px-1.5 py-0.5 rounded-full text-[10px] font-black",
+              desktopSidebarTab === "likes"
+                ? "bg-[#eaf0e2] text-[#105238]"
+                : "bg-slate-100 text-slate-600",
+            )}
+          >
+            {totalLikesCount}
+          </span>
+          {desktopSidebarTab === "likes" && (
+            <span className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-[#105238]" />
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setDesktopSidebarTab("config")}
+          className={cn(
+            "pb-2.5 text-xs font-extrabold relative transition-colors cursor-pointer flex items-center gap-1.5",
+            desktopSidebarTab === "config"
+              ? "text-[#105238]"
+              : "text-slate-500 hover:text-slate-800",
+          )}
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5" />
+          <span>Configurar Mazo</span>
+          {desktopSidebarTab === "config" && (
+            <span className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-[#105238]" />
+          )}
+        </button>
+      </div>
+
+      {/* Contenido desplazable de la pestaña activa */}
+      <div className="flex-1 overflow-y-auto p-3.5 custom-scrollbar">
+        {desktopSidebarTab === "likes" ? (
+          <div className="space-y-3">
+            {/* Filtro rápido Para ti / Todos arriba también en Mis Likes */}
+            <div className="flex items-center justify-between gap-2 bg-[#f5f7f4] border border-slate-200/80 rounded-2xl p-2">
+              <span className="text-[11px] font-bold text-slate-700 truncate pl-1.5">
+                {activeFilterSummary}
+              </span>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleToggleDeckFilter("MAP_MATCH")}
+                  className={cn(
+                    "px-2.5 py-1 rounded-xl text-[11px] font-extrabold cursor-pointer transition-colors",
+                    deckFilter === "MAP_MATCH"
+                      ? "bg-[#105238] text-[#8ee01a]"
+                      : "bg-white text-slate-600 hover:text-slate-900",
+                  )}
+                >
+                  Para ti
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleDeckFilter("ALL")}
+                  className={cn(
+                    "px-2.5 py-1 rounded-xl text-[11px] font-extrabold cursor-pointer transition-colors",
+                    deckFilter === "ALL"
+                      ? "bg-[#105238] text-[#8ee01a]"
+                      : "bg-white text-slate-600 hover:text-slate-900",
+                  )}
+                >
+                  Todos
+                </button>
+              </div>
+            </div>
+
+            {likedServicesForSidebar.length > 0 ? (
+              <div className="grid grid-cols-2 gap-2.5">
+                {/* Primera tarjeta resumen estilo Tinder Gold/Verde PalenqueGo */}
+                <button
+                  type="button"
+                  onClick={() => onNavigate?.("favoritos")}
+                  className="aspect-[3/4] rounded-2xl p-3 bg-gradient-to-br from-[#105238] to-[#082c1d] border-2 border-[#8ee01a] text-white flex flex-col items-center justify-center gap-2 shadow-sm hover:scale-[1.02] transition-transform cursor-pointer text-center"
+                >
+                  <div className="w-11 h-11 rounded-full bg-[#8ee01a] text-[#105238] font-black text-sm flex items-center justify-center shadow-md">
+                    {totalLikesCount}
+                  </div>
+                  <div>
+                    <p className="text-xs font-black text-white">Tus Likes</p>
+                    <p className="text-[10px] text-[#eaf0e2]/85 mt-0.5">Ver colección completa</p>
+                  </div>
+                </button>
+
+                {likedServicesForSidebar.slice(0, 15).map((item) => (
+                  <button
+                    key={`liked-${item.id}`}
+                    type="button"
+                    onClick={() => {
+                      sessionStorage.setItem("palenque_return_tab", "rutas")
+                      router.push(`/s/${item.id}?from=rutas`)
+                    }}
+                    className="aspect-[3/4] rounded-2xl overflow-hidden relative group border border-slate-200 shadow-2xs cursor-pointer text-left"
+                  >
+                    <img
+                      src={formatImageUrl(item.image || "/placeholder.svg")}
+                      alt={item.name}
+                      onError={handleImageFallback}
+                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                    <span className="absolute top-2 right-2 bg-[#105238]/90 text-[#8ee01a] text-[10px] font-black px-2 py-0.5 rounded-full">
+                      ${item.price}
+                    </span>
+                    <div className="absolute bottom-2.5 left-2.5 right-2.5">
+                      <p className="text-xs font-extrabold text-white leading-tight line-clamp-2">
+                        {item.name}
+                      </p>
+                      <p className="text-[10px] text-white/75 truncate mt-0.5">{item.location}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center space-y-2 mt-2">
+                <div className="w-11 h-11 rounded-full bg-[#eaf0e2] text-[#105238] flex items-center justify-center mx-auto">
+                  <Heart className="w-5 h-5" />
+                </div>
+                <p className="text-xs font-extrabold text-slate-800">
+                  Tus experiencias favoritas aparecerán aquí
+                </p>
+                <p className="text-[11px] text-slate-500 leading-relaxed">
+                  Desliza a la derecha o toca el corazón en cualquier tarjeta de Go para guardarla en tu radar.
+                </p>
+              </div>
+            )}
+          </div>
+        ) : (
+          renderPreferencesControls(true)
+        )}
+      </div>
+    </aside>
+  )
+
+  // Estado de carga inicial
   if (services.length === 0 && (!routes || routes.length === 0)) {
     return (
-      <div className="flex flex-col h-full bg-[#f8f9fa]">
-        <HeaderWithMenu title="Go" onNavigate={onNavigate} />
+      <div className="flex flex-col lg:flex-row h-full lg:h-screen bg-[#f4f6f3]">
+        {renderDesktopTinderSidebar()}
+        <div className="lg:hidden">
+          <HeaderWithMenu title="Go" onNavigate={onNavigate} />
+        </div>
         <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-3">
-          <div className="w-10 h-10 rounded-full border-4 border-emerald-600 border-t-transparent animate-spin" />
-          <p className="text-sm font-semibold text-gray-600">Cargando experiencias en El Salvador...</p>
+          <div className="w-10 h-10 rounded-full border-4 border-[#105238] border-t-transparent animate-spin" />
+          <p className="text-sm font-semibold text-slate-600">Cargando experiencias en El Salvador...</p>
         </div>
       </div>
     )
   }
 
+  // Estado de fin del mazo / sin resultados
   if (currentIndex >= deck.length || deck.length === 0) {
     return (
-      <div className="flex flex-col h-full bg-background">
-        <HeaderWithMenu title="Palenque Go" onNavigate={onNavigate} />
+      <div className="flex flex-col lg:flex-row h-full lg:h-screen bg-[#f4f6f3]">
+        {renderDesktopTinderSidebar()}
+        <div className="lg:hidden">
+          <HeaderWithMenu title="Palenque Go" onNavigate={onNavigate} />
+        </div>
         <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
-          <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mb-2 text-emerald-700">
+          <div className="w-20 h-20 bg-[#eaf0e2] rounded-full flex items-center justify-center mb-2 text-[#105238]">
             <Compass className="w-10 h-10" />
           </div>
           <h2 className="text-2xl font-bold text-foreground">
             {deck.length === 0 ? "No hay servicios con estos filtros" : "¡Has visto todo en esta selección!"}
           </h2>
           <p className="text-muted-foreground text-sm max-w-xs">
-            {deck.length === 0 
-              ? "Prueba cambiando de categoría, ruta o rango de precios para ver más opciones disponibles."
-              : deckFilter === "MAP_MATCH" && (lastMapCategory || selectedPrefCategory !== "ALL")
-              ? `Has explorado los servicios relacionados a ${selectedPrefCategory !== "ALL" ? selectedPrefCategory : lastMapCategory}. Puedes cambiar a "Todos" o reiniciar tus preferencias.`
-              : "Vuelve más tarde para descubrir nuevos servicios, o revisa tus favoritos."}
+            {deck.length === 0
+              ? "Prueba cambiando de categoría, ruta o rango de precios en el panel izquierdo para ver más opciones."
+              : "Puedes cambiar a Todos, elegir otra categoría en Configurar Mazo o volver a recorrer la selección."}
           </p>
           <div className="flex flex-wrap justify-center gap-2 mt-4">
-            <Button 
+            <Button
               onClick={handleResetPreferences}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl flex items-center gap-1.5"
+              className="bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-bold rounded-2xl flex items-center gap-1.5 cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
               <span>Reiniciar y Elegir Nuevos Filtros</span>
             </Button>
             {deckFilter === "MAP_MATCH" && (
-              <Button variant="outline" onClick={() => setDeckFilter("ALL")}>Ver Todos los Servicios</Button>
+              <Button variant="outline" onClick={() => setDeckFilter("ALL")} className="cursor-pointer">
+                Ver Todos los Servicios
+              </Button>
             )}
             {deck.length > 0 && (
-              <Button variant="ghost" onClick={() => setCurrentIndex(0)}>Volver a ver</Button>
+              <Button variant="ghost" onClick={() => setCurrentIndex(0)} className="cursor-pointer">
+                Volver a ver
+              </Button>
             )}
           </div>
         </div>
@@ -632,100 +1359,140 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
   }
 
   return (
-    <div className="flex flex-col h-full bg-[#f8f9fa] overflow-hidden relative">
-      <HeaderWithMenu title="Go" onNavigate={onNavigate} />
+    <div className="flex flex-col lg:flex-row h-full lg:h-screen bg-[#f4f6f3] overflow-hidden relative">
+      {/* 1. PANEL LATERAL IZQUIERDO ESTILO TINDER (SOLO ESCRITORIO lg+) */}
+      {renderDesktopTinderSidebar()}
 
-      {/* Barra de Filtros Activos, Afinidades y Botón de Reiniciar — CON AIRE Y ESPACIO */}
-      <div className="px-4 pt-4 pb-3 flex items-center justify-between z-20 shrink-0 gap-2.5 mb-1.5 bg-white/70 backdrop-blur-xs border-b border-gray-100">
-        <div className="flex items-center gap-1.5 bg-emerald-50/95 border border-emerald-200 px-3 py-1.5 rounded-full text-xs text-emerald-950 font-semibold shadow-2xs min-w-0">
-          <Compass className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-          <span className="truncate">
-            {(() => {
-              if (deckFilter === "ALL") {
-                return "Explorando todo el catálogo"
-              }
-              const activeCat = OFFICIAL_CATEGORIES.find(c => c.id === selectedPrefCategory)
-              const catLabel = selectedPrefCategory !== "all" && activeCat ? activeCat.label : null
-              if (catLabel || selectedPrefRoute !== "ALL" || selectedPriceRange !== "ALL") {
-                const parts = []
-                if (catLabel) parts.push(catLabel)
-                if (selectedPrefRoute !== "ALL") parts.push(selectedPrefRoute)
-                if (selectedPriceRange !== "ALL") {
-                  parts.push(selectedPriceRange === "ECO" ? "<$5" : selectedPriceRange === "MID" ? "$5-$25" : ">$25")
-                }
-                return `Para ti: ${parts.join(" · ")}`
-              }
-              if (lastMapCategory || lastMapDestination) {
-                return `Para ti: ${lastMapCategory || lastMapDestination}`
-              }
-              return "Para ti: Recomendado"
-            })()}
-          </span>
-        </div>
+      {/* 2. CABECERA Y BARRA DE FILTROS SUPERIOR (SOLO MÓVIL / TABLET < lg — INTACTO) */}
+      <div className="lg:hidden shrink-0">
+        <HeaderWithMenu title="Go" onNavigate={onNavigate} />
 
-        <div className="flex items-center gap-1.5 text-[11px] shrink-0">
-          <button
-            type="button"
-            onClick={() => setShowPreferenceModal(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full font-bold bg-white border border-gray-200 text-gray-700 hover:bg-emerald-50 hover:border-emerald-300 transition-all shadow-2xs active:scale-95"
-            title="Configurar qué te gustaría ver"
-          >
-            <Settings className="w-3.5 h-3.5 text-emerald-600" />
-            <span className="hidden sm:inline">Configurar</span>
-          </button>
+        <div className="px-4 pt-4 pb-3 flex items-center justify-between z-20 shrink-0 gap-2.5 mb-1.5 bg-white/70 backdrop-blur-xs border-b border-gray-100">
+          <div className="flex items-center gap-1.5 bg-emerald-50/95 border border-emerald-200 px-3 py-1.5 rounded-full text-xs text-emerald-950 font-semibold shadow-2xs min-w-0">
+            <Compass className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span className="truncate">{activeFilterSummary}</span>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => handleToggleDeckFilter("MAP_MATCH")}
-            className={`px-3.5 py-1.5 rounded-full font-bold transition-all text-xs flex items-center gap-1 active:scale-95 ${
-              deckFilter === "MAP_MATCH"
-                ? "bg-emerald-600 text-white shadow-xs"
-                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-            }`}
-          >
-            Para ti
-          </button>
-          <button
-            type="button"
-            onClick={() => handleToggleDeckFilter("ALL")}
-            className={`px-3.5 py-1.5 rounded-full font-bold transition-all text-xs flex items-center gap-1 active:scale-95 ${
-              deckFilter === "ALL"
-                ? "bg-emerald-600 text-white shadow-xs"
-                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-            }`}
-          >
-            Todos
-          </button>
+          <div className="flex items-center gap-1.5 text-[11px] shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowPreferenceModal(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full font-bold bg-white border border-gray-200 text-gray-700 hover:bg-emerald-50 hover:border-emerald-300 transition-all shadow-2xs active:scale-95"
+              title="Configurar qué te gustaría ver"
+            >
+              <Settings className="w-3.5 h-3.5 text-emerald-600" />
+              <span className="hidden sm:inline">Configurar</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleToggleDeckFilter("MAP_MATCH")}
+              className={`px-3.5 py-1.5 rounded-full font-bold transition-all text-xs flex items-center gap-1 active:scale-95 ${
+                deckFilter === "MAP_MATCH"
+                  ? "bg-emerald-600 text-white shadow-xs"
+                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+              }`}
+            >
+              Para ti
+            </button>
+            <button
+              type="button"
+              onClick={() => handleToggleDeckFilter("ALL")}
+              className={`px-3.5 py-1.5 rounded-full font-bold transition-all text-xs flex items-center gap-1 active:scale-95 ${
+                deckFilter === "ALL"
+                  ? "bg-emerald-600 text-white shadow-xs"
+                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+              }`}
+            >
+              Todos
+            </button>
+          </div>
         </div>
       </div>
-      
-      <div className="flex-1 relative flex items-center justify-center p-2 sm:p-6 pb-2 sm:pb-6 overflow-hidden">
-        <AnimatePresence>
-          {deck.slice(currentIndex, currentIndex + 2).map((service, index) => {
-            const isFront = index === 0
-            return (
-              <SwipeableServiceCard
-                key={service.id}
-                service={service}
-                isFront={isFront}
-                onSwipe={handleSwipe}
-                onInfoClick={() => {
+
+      {/* 3. ESCENARIO CENTRAL AMPLIO DE PALENQUE GO (Aprovecha el alto y ancho total en escritorio) */}
+      <div className="flex-1 h-full flex flex-col relative overflow-hidden">
+        {/* Área de cartas */}
+        <div className="flex-1 relative flex items-center justify-center p-2 sm:p-4 lg:pt-4 lg:pb-2 lg:px-6 overflow-hidden">
+          <AnimatePresence>
+            {deck.slice(currentIndex, currentIndex + 2).map((service, index) => {
+              const isFront = index === 0
+              return (
+                <SwipeableServiceCard
+                  key={service.id}
+                  service={service}
+                  isFront={isFront}
+                  onSwipe={handleSwipe}
+                  onInfoClick={() => {
+                    if (typeof window !== "undefined") {
+                      sessionStorage.setItem("palenque_return_tab", "rutas")
+                    }
+                    router.push(`/s/${service.id}?from=rutas`)
+                  }}
+                  onOpenPoolInfo={() => setShowPoolInfoModal(true)}
+                  pools={pools}
+                  onNavigate={onNavigate}
+                  registerPoolInterest={registerPoolInterest}
+                  registeredPools={registeredPools}
+                  onOpenCreatePool={(svc) => setPoolModalService(svc)}
+                  userIntentions={userIntentions}
+                />
+              )
+            })}
+          </AnimatePresence>
+        </div>
+
+        {/* Botones de Acción Inferiores en Escritorio + Guía sutil de atajos estilo Tinder */}
+        {currentIndex < deck.length && (
+          <div className="hidden sm:flex flex-col items-center justify-center gap-2 pb-3.5 pt-1 px-4 shrink-0 z-20">
+            <div className="flex items-center justify-center gap-5">
+              <button
+                onClick={() => handleSwipe("left")}
+                title="Pasar (Flecha izquierda)"
+                className="w-14 h-14 lg:w-15 lg:h-15 rounded-full bg-white shadow-lg flex items-center justify-center border-2 border-[#aeb6a1]/70 hover:scale-105 active:scale-95 transition-all group cursor-pointer"
+              >
+                <X className="w-7 h-7 text-[#5c6b57] group-hover:text-[#105238]" />
+              </button>
+
+              <button
+                onClick={() => {
                   if (typeof window !== "undefined") {
                     sessionStorage.setItem("palenque_return_tab", "rutas")
                   }
-                  router.push(`/s/${service.id}?from=rutas`)
+                  router.push(`/s/${deck[currentIndex].id}?from=rutas`)
                 }}
-                onOpenPoolInfo={() => setShowPoolInfoModal(true)}
-                pools={pools}
-                onNavigate={onNavigate}
-                registerPoolInterest={registerPoolInterest}
-                registeredPools={registeredPools}
-                onOpenCreatePool={(svc) => setPoolModalService(svc)}
-                userIntentions={userIntentions}
-              />
-            )
-          })}
-        </AnimatePresence>
+                className="w-11 h-11 lg:w-12 lg:h-12 rounded-full bg-[#eaf0e2] shadow-md flex items-center justify-center border border-[#105238]/30 hover:scale-105 active:scale-95 transition-all text-[#105238] cursor-pointer"
+                title="Ver detalles completos (Flecha arriba)"
+              >
+                <HelpCircle className="w-5 h-5 lg:w-6 lg:h-6" />
+              </button>
+
+              <button
+                onClick={() => handleSwipe("right")}
+                title="Me gusta (Flecha derecha)"
+                className="w-14 h-14 lg:w-15 lg:h-15 rounded-full bg-white shadow-lg flex items-center justify-center border-2 border-[#8ee01a] hover:scale-105 active:scale-95 transition-all group cursor-pointer"
+              >
+                <Heart className="w-7 h-7 text-[#105238] fill-[#eaf0e2] group-hover:fill-[#8ee01a]/50" />
+              </button>
+            </div>
+
+            <div className="hidden lg:flex items-center gap-3 text-[11px] text-slate-500 font-semibold select-none">
+              <span className="inline-flex items-center gap-1">
+                <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-[10px] font-bold text-slate-700">←</kbd>
+                Pasar
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-[10px] font-bold text-slate-700">→</kbd>
+                Like
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-[10px] font-bold text-slate-700">↑</kbd>
+                Ver ficha
+              </span>
+              <span className="text-slate-400">• Pasa el cursor sobre el título para ver más detalles</span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Modal de Creación de Pool para el Servicio jugado */}
@@ -735,38 +1502,6 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
           onClose={() => setPoolModalService(null)}
           onSuccess={() => setPoolModalService(null)}
         />
-      )}
-
-      {/* Manual Actions (solo visible en escritorio sm: para no generar espacio muerto en móvil) */}
-      {currentIndex < deck.length && (
-        <div className="hidden sm:flex h-[90px] items-center justify-center gap-6 pb-6 px-4 shrink-0 z-10 bg-gradient-to-t from-background via-background/80 to-transparent">
-          <button
-            onClick={() => handleSwipe("left")}
-            className="w-16 h-16 rounded-full bg-white shadow-lg flex items-center justify-center border-2 border-[#aeb6a1]/70 hover:scale-105 active:scale-95 transition-all group cursor-pointer"
-          >
-            <X className="w-8 h-8 text-[#5c6b57] group-hover:text-[#105238]" />
-          </button>
-          
-          <button
-            onClick={() => {
-              if (typeof window !== "undefined") {
-                sessionStorage.setItem("palenque_return_tab", "rutas")
-              }
-              router.push(`/s/${deck[currentIndex].id}?from=rutas`)
-            }}
-            className="w-12 h-12 rounded-full bg-[#eaf0e2] shadow-md flex items-center justify-center border border-[#105238]/30 hover:scale-105 active:scale-95 transition-all text-[#105238] cursor-pointer"
-            title="Ver detalles"
-          >
-            <HelpCircle className="w-6 h-6" />
-          </button>
-          
-          <button
-            onClick={() => handleSwipe("right")}
-            className="w-16 h-16 rounded-full bg-white shadow-lg flex items-center justify-center border-2 border-[#8ee01a] hover:scale-105 active:scale-95 transition-all group cursor-pointer"
-          >
-            <Heart className="w-8 h-8 text-[#105238] fill-[#eaf0e2] group-hover:fill-[#8ee01a]/40" />
-          </button>
-        </div>
       )}
 
       {/* Modal / Diálogo: Preguntar si desea continuar con la interacción previa del mapa */}
@@ -779,11 +1514,11 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-emerald-100 text-center relative overflow-hidden"
             >
-              <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-emerald-100/80 flex items-center justify-center text-emerald-700 shadow-inner">
+              <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-[#eaf0e2] flex items-center justify-center text-[#105238] shadow-inner">
                 <Compass className="w-7 h-7" />
               </div>
 
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase tracking-wider inline-block mb-1.5">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#eaf0e2] text-[#105238] text-[11px] font-extrabold uppercase tracking-wider inline-block mb-1.5">
                 ¡Bienvenido a Go!
               </span>
 
@@ -795,18 +1530,18 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
                 Detectamos que antes estuviste interactuando en el mapa con:
               </p>
 
-              <div className="bg-emerald-50 border border-emerald-200/80 rounded-2xl p-3 mb-5 text-left flex items-center gap-3">
-                <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+              <div className="bg-[#eaf0e2]/60 border border-[#91c44a]/50 rounded-2xl p-3 mb-5 text-left flex items-center gap-3">
+                <div className="w-2.5 h-2.5 rounded-full bg-[#105238] animate-pulse shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wide block">
+                  <span className="text-[10px] font-bold text-[#105238] uppercase tracking-wide block">
                     Interacción previa
                   </span>
-                  <span className="text-sm font-extrabold text-emerald-950 truncate block">
+                  <span className="text-sm font-extrabold text-slate-900 truncate block">
                     {lastMapCategory || lastMapDestination || "Rutas & Experiencias"}
                   </span>
                   {lastMapDestination && lastMapCategory && (
-                    <span className="text-[11px] text-emerald-800 flex items-center gap-1 truncate">
-                      <MapPin className="w-3 h-3 text-emerald-700 shrink-0" />
+                    <span className="text-[11px] text-[#105238] flex items-center gap-1 truncate">
+                      <MapPin className="w-3 h-3 shrink-0" />
                       <span className="truncate">{lastMapDestination}</span>
                     </span>
                   )}
@@ -826,7 +1561,7 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
                       localStorage.setItem("palenque_go_card_index", "0")
                     }
                   }}
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-2xl py-3 text-sm shadow-md flex items-center justify-center gap-2"
+                  className="w-full bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-extrabold rounded-2xl py-3 text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Play className="w-4 h-4 fill-current" />
                   <span>Sí, ver lo relacionado</span>
@@ -839,7 +1574,7 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
                     setShowPriorInteractionPrompt(false)
                     setShowPreferenceModal(true)
                   }}
-                  className="w-full border-gray-200 text-gray-700 hover:bg-gray-50 font-bold rounded-2xl py-2.5 text-xs"
+                  className="w-full border-gray-200 text-gray-700 hover:bg-gray-50 font-bold rounded-2xl py-2.5 text-xs cursor-pointer"
                 >
                   No, elegir qué me gustaría ver
                 </Button>
@@ -849,10 +1584,10 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
         )}
       </AnimatePresence>
 
-      {/* Modal Informativo: ¿Qué es un Pool? (Visible al 100% sin ser recortado por overflow) */}
+      {/* Modal Informativo: ¿Qué es un Pool? */}
       <AnimatePresence>
         {showPoolInfoModal && (
-          <div 
+          <div
             className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
             onClick={() => setShowPoolInfoModal(false)}
           >
@@ -866,12 +1601,12 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
               <button
                 type="button"
                 onClick={() => setShowPoolInfoModal(false)}
-                className="absolute top-4 right-4 p-2 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+                className="absolute top-4 right-4 p-2 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
 
-              <div className="w-12 h-12 rounded-2xl bg-emerald-100 flex items-center justify-center text-emerald-800 mb-3 shadow-inner">
+              <div className="w-12 h-12 rounded-2xl bg-[#eaf0e2] flex items-center justify-center text-[#105238] mb-3 shadow-inner">
                 <Users className="w-6 h-6" />
               </div>
 
@@ -883,16 +1618,16 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
               </p>
 
               <div className="space-y-3 text-xs text-gray-700">
-                <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200/80 flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-[11px] shrink-0 mt-0.5">1</span>
+                <div className="p-3 rounded-2xl bg-[#eaf0e2]/60 border border-[#91c44a]/40 flex items-start gap-2.5">
+                  <span className="w-5 h-5 rounded-full bg-[#105238] text-[#8ee01a] flex items-center justify-center font-bold text-[11px] shrink-0 mt-0.5">1</span>
                   <p><strong>Presiona &ldquo;Me interesa&rdquo;:</strong> Te avisamos en cuanto otros usuarios quieran viajar al mismo destino o ruta.</p>
                 </div>
-                <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200/80 flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-[11px] shrink-0 mt-0.5">2</span>
+                <div className="p-3 rounded-2xl bg-[#eaf0e2]/60 border border-[#91c44a]/40 flex items-start gap-2.5">
+                  <span className="w-5 h-5 rounded-full bg-[#105238] text-[#8ee01a] flex items-center justify-center font-bold text-[11px] shrink-0 mt-0.5">2</span>
                   <p><strong>División Justa:</strong> Los costos del traslado o entrada se reparten equitativamente entre los miembros del grupo.</p>
                 </div>
-                <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200/80 flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-[11px] shrink-0 mt-0.5">3</span>
+                <div className="p-3 rounded-2xl bg-[#eaf0e2]/60 border border-[#91c44a]/40 flex items-start gap-2.5">
+                  <span className="w-5 h-5 rounded-full bg-[#105238] text-[#8ee01a] flex items-center justify-center font-bold text-[11px] shrink-0 mt-0.5">3</span>
                   <p><strong>Líderes de Grupo:</strong> Si tú creas y completas el grupo, ganas una comisión del 7% sobre el total.</p>
                 </div>
               </div>
@@ -900,7 +1635,7 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
               <Button
                 type="button"
                 onClick={() => setShowPoolInfoModal(false)}
-                className="w-full mt-5 bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold rounded-2xl py-3 text-sm shadow-md"
+                className="w-full mt-5 bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-extrabold rounded-2xl py-3 text-sm shadow-md cursor-pointer"
               >
                 Entendido
               </Button>
@@ -909,7 +1644,7 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
         )}
       </AnimatePresence>
 
-      {/* Modal: ¿Qué te gustaría descubrir hoy en Palenque Go? */}
+      {/* Modal Móvil: ¿Qué te gustaría descubrir hoy en Palenque Go? */}
       <AnimatePresence>
         {showPreferenceModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
@@ -919,7 +1654,6 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               className="bg-white rounded-3xl p-5 sm:p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-emerald-100 relative"
             >
-              {/* Botón cerrar */}
               <button
                 type="button"
                 onClick={() => {
@@ -932,13 +1666,13 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
                     localStorage.setItem("palenque_go_selected_price", selectedPriceRange)
                   }
                 }}
-                className="absolute top-4 right-4 p-2 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+                className="absolute top-4 right-4 p-2 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
 
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-100 flex items-center justify-center text-emerald-700 shadow-inner shrink-0">
+                <div className="w-12 h-12 rounded-2xl bg-[#eaf0e2] flex items-center justify-center text-[#105238] shadow-inner shrink-0">
                   <Compass className="w-6 h-6" />
                 </div>
                 <div>
@@ -951,302 +1685,7 @@ export function SwipeGoScreen({ onNavigate }: SwipeGoScreenProps) {
                 </div>
               </div>
 
-              {/* Paso 1: Categorías estilo Tinder Explore con tarjetas grandes y tocables */}
-              <div className="mb-4">
-                <label className="text-xs font-extrabold text-gray-800 uppercase tracking-wider block mb-2">
-                  1. Elige una categoría o experiencia
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[290px] overflow-y-auto pr-1 custom-scrollbar">
-                  {OFFICIAL_CATEGORIES.map((cat) => {
-                    const isSelected = selectedPrefCategory === cat.id
-                    const IconComp = cat.icon
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedPrefCategory(cat.id)
-                          if (typeof window !== "undefined") {
-                            localStorage.setItem("palenque_go_selected_category", cat.id)
-                          }
-                        }}
-                        className={cn(
-                          "p-3 rounded-2xl border-2 text-left transition-all active:scale-95 flex items-center gap-3 relative overflow-hidden group shadow-2xs",
-                          isSelected
-                            ? "bg-emerald-50/95 border-emerald-600 shadow-xs"
-                            : "bg-white border-gray-200 hover:border-emerald-300 hover:bg-gray-50/80"
-                        )}
-                      >
-                        <div className={cn(
-                          "w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105",
-                          isSelected ? "bg-emerald-600 text-white" : "bg-gray-100 text-gray-700"
-                        )}>
-                          <IconComp className={cn("w-6 h-6", !isSelected && cat.iconColor)} />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <span className={cn(
-                            "text-sm font-extrabold block leading-tight truncate",
-                            isSelected ? "text-emerald-950" : "text-gray-800"
-                          )}>
-                            {cat.label}
-                          </span>
-                          <span className="text-[10px] text-gray-400 font-medium block">
-                            {isSelected ? "Seleccionado" : "Explorar"}
-                          </span>
-                        </div>
-                        {isSelected && (
-                          <div className="absolute top-2 right-2 w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center">
-                            <Check className="w-2.5 h-2.5 stroke-[3]" />
-                          </div>
-                        )}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-
-              {/* Paso 2: Rutas & Destinos Dinámicos */}
-              <div className="mb-4">
-                <div className="flex items-center justify-between mb-2">
-                  <label className="text-xs font-extrabold text-gray-800 uppercase tracking-wider block">
-                    2. ¿Tienes una ruta o destino en mente?
-                  </label>
-                  {selectedPrefRoute !== "ALL" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedPrefRoute("ALL")
-                        if (typeof window !== "undefined") {
-                          localStorage.setItem("palenque_go_selected_route", "ALL")
-                        }
-                      }}
-                      className="text-[11px] font-bold text-emerald-700 hover:underline"
-                    >
-                      Quitar ruta
-                    </button>
-                  )}
-                </div>
-
-                {/* Sub-bloque 2.1: Rutas con las que interactuó recientemente en el mapa */}
-                {recentMapRoutes.length > 0 && (
-                  <div className="mb-2.5 p-2 bg-emerald-50/70 border border-emerald-200/60 rounded-2xl">
-                    <span className="text-[11px] font-bold text-emerald-900 flex items-center gap-1.5 mb-1.5">
-                      <History className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                      <span>Tus rutas exploradas en el mapa:</span>
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {recentMapRoutes.map((routeName) => {
-                        const isSelected = selectedPrefRoute === routeName
-                        return (
-                          <button
-                            key={`recent-${routeName}`}
-                            type="button"
-                            onClick={() => {
-                              setSelectedPrefRoute(routeName)
-                              if (typeof window !== "undefined") {
-                                localStorage.setItem("palenque_go_selected_route", routeName)
-                              }
-                            }}
-                            className={cn(
-                              "px-2.5 py-1 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 active:scale-95 border",
-                              isSelected
-                                ? "bg-emerald-700 text-white border-emerald-800 shadow-xs"
-                                : "bg-white text-emerald-950 border-emerald-200 hover:bg-emerald-100/70"
-                            )}
-                          >
-                            {isSelected ? (
-                              <Check className="w-3 h-3 text-white shrink-0" />
-                            ) : (
-                              <MapPin className="w-3 h-3 text-emerald-600 shrink-0" />
-                            )}
-                            <span className="truncate max-w-[200px]">{routeName}</span>
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* Sub-bloque 2.2: Pestañas de modalidad / tipo de ruta */}
-                <div className="flex items-center gap-1.5 mb-2 overflow-x-auto pb-1 scrollbar-none">
-                  {[
-                    { id: "ALL", label: "Todas", icon: Navigation },
-                    { id: "INTERURBANO", label: "Interurbanas", icon: Bus },
-                    { id: "URBANO", label: "Urbanas", icon: Car },
-                    { id: "TOUR", label: "Tours & Playas", icon: Compass },
-                  ].map((mode) => {
-                    const isSelected = routeTypeFilter === mode.id
-                    const IconComp = mode.icon
-                    return (
-                      <button
-                        key={mode.id}
-                        type="button"
-                        onClick={() => setRouteTypeFilter(mode.id as any)}
-                        className={cn(
-                          "px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all shrink-0 flex items-center gap-1.5 active:scale-95 border",
-                          isSelected
-                            ? "bg-gray-900 text-white border-gray-900 shadow-2xs"
-                            : "bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200"
-                        )}
-                      >
-                        <IconComp className="w-3.5 h-3.5" />
-                        <span>{mode.label}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-
-                {/* Sub-bloque 2.3: Buscador predictivo en vivo */}
-                <div className="relative mb-2">
-                  <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={routeSearchTerm}
-                    onChange={(e) => setRouteSearchTerm(e.target.value)}
-                    placeholder="Buscar ruta o destino... ej. 102, Tunco, Santa Ana, Suchitoto"
-                    className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 font-medium text-gray-800 placeholder:text-gray-400 transition-all"
-                  />
-                  {routeSearchTerm && (
-                    <button
-                      type="button"
-                      onClick={() => setRouteSearchTerm("")}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-gray-400 hover:text-gray-600"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-
-                {/* Sub-bloque 2.4: Lista dinámica de resultados */}
-                <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto p-1.5 bg-gray-50/70 rounded-2xl border border-gray-100">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedPrefRoute("ALL")
-                      if (typeof window !== "undefined") {
-                        localStorage.setItem("palenque_go_selected_route", "ALL")
-                      }
-                    }}
-                    className={cn(
-                      "px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1.5 active:scale-95 border",
-                      selectedPrefRoute === "ALL"
-                        ? "bg-emerald-700 text-white border-emerald-800 shadow-xs"
-                        : "bg-white text-gray-700 border-gray-200 hover:border-emerald-300"
-                    )}
-                  >
-                    {selectedPrefRoute === "ALL" ? (
-                      <Check className="w-3 h-3 text-white shrink-0" />
-                    ) : (
-                      <Navigation className="w-3 h-3 text-gray-400 shrink-0" />
-                    )}
-                    <span>Cualquier ruta (Todas)</span>
-                  </button>
-
-                  {filteredRoutes.length === 0 ? (
-                    <div className="w-full py-4 text-center text-xs text-gray-500">
-                      No se encontraron rutas con "{routeSearchTerm}". Prueba con otro nombre o cambia la modalidad.
-                    </div>
-                  ) : (
-                    filteredRoutes.slice(0, 30).map((r) => {
-                      const isSelected = selectedPrefRoute === r.name
-                      return (
-                        <button
-                          key={r.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedPrefRoute(r.name)
-                            if (typeof window !== "undefined") {
-                              localStorage.setItem("palenque_go_selected_route", r.name)
-                            }
-                          }}
-                          className={cn(
-                            "px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all text-left truncate max-w-full flex items-center gap-1.5 active:scale-95 border",
-                            isSelected
-                              ? "bg-emerald-700 text-white font-bold border-emerald-800 shadow-xs"
-                              : "bg-white text-gray-700 border-gray-200 hover:border-emerald-300"
-                          )}
-                        >
-                          {isSelected ? (
-                            <Check className="w-3 h-3 shrink-0 text-white" />
-                          ) : (
-                            <MapPin className="w-3 h-3 shrink-0 text-emerald-600" />
-                          )}
-                          <span className="truncate">{r.name}</span>
-                          {r.route_type && (
-                            <span className={cn(
-                              "text-[9px] px-1.5 py-0.5 rounded font-bold uppercase shrink-0",
-                              isSelected ? "bg-emerald-800 text-white" : "bg-gray-100 text-gray-500"
-                            )}>
-                              {r.route_type === "TOUR" ? "Tour" : r.route_type === "URBANO" ? "Urbana" : "Interurbana"}
-                            </span>
-                          )}
-                        </button>
-                      )
-                    })
-                  )}
-                </div>
-              </div>
-
-              {/* Paso 3: Rango de Precios */}
-              <div className="mb-6">
-                <label className="text-xs font-extrabold text-gray-800 uppercase tracking-wider block mb-2">
-                  3. Presupuesto estimado
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  {PRICE_OPTIONS.map((p) => {
-                    const isSelected = selectedPriceRange === p.id
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedPriceRange(p.id)
-                          if (typeof window !== "undefined") {
-                            localStorage.setItem("palenque_go_selected_price", p.id)
-                          }
-                        }}
-                        className={cn(
-                          "p-2.5 rounded-2xl text-left border transition-all active:scale-98 flex flex-col justify-between",
-                          isSelected
-                            ? "bg-emerald-50/90 border-emerald-500 shadow-xs"
-                            : "bg-white border-gray-200 hover:border-emerald-200"
-                        )}
-                      >
-                        <div className="flex items-center justify-between w-full mb-0.5">
-                          <span className={cn("text-xs font-extrabold", isSelected ? "text-emerald-950" : "text-gray-800")}>
-                            {p.label}
-                          </span>
-                          {isSelected && <Check className="w-3.5 h-3.5 text-emerald-600" />}
-                        </div>
-                        <span className="text-[10px] text-gray-500 line-clamp-1">
-                          {p.desc}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-
-              {/* Acciones */}
-              <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleResetPreferences}
-                  className="rounded-2xl border-gray-200 text-gray-600 hover:bg-gray-50 text-xs px-3 font-bold"
-                >
-                  <RotateCcw className="w-3.5 h-3.5 mr-1" />
-                  Reiniciar
-                </Button>
-                <Button
-                  type="button"
-                  onClick={handleApplyPreferences}
-                  className="flex-1 bg-gradient-to-r from-emerald-600 to-[#064e3b] hover:from-emerald-700 hover:to-[#043324] text-white font-extrabold rounded-2xl py-3 text-sm shadow-md flex items-center justify-center gap-2"
-                >
-                  <Play className="w-4 h-4 fill-current" />
-                  <span>¡Empezar a explorar en Go!</span>
-                </Button>
-              </div>
+              {renderPreferencesControls(false)}
             </motion.div>
           </div>
         )}
@@ -1283,29 +1722,46 @@ function SwipeableServiceCard({
   userIntentions,
 }: SwipeableServiceCardProps) {
   const x = useMotionValue(0)
-  const windowWidth = typeof window !== 'undefined' ? window.innerWidth : 375
+  const [showDesktopHoverDetail, setShowDesktopHoverDetail] = useState(false)
+  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const openDetailHover = () => {
+    if (!isFront) return
+    if (hoverTimerRef.current) {
+      clearTimeout(hoverTimerRef.current)
+      hoverTimerRef.current = null
+    }
+    setShowDesktopHoverDetail(true)
+  }
+
+  const closeDetailHover = () => {
+    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current)
+    hoverTimerRef.current = setTimeout(() => setShowDesktopHoverDetail(false), 220)
+  }
+
+  useEffect(() => {
+    setShowDesktopHoverDetail(false)
+  }, [service.id])
 
   const displayCapacity = service.capacityMax || 10
   const displayPrice = service.price || 0
   const discountPct = service.poolDiscount || service.discount || 20
 
-  // Buscar pool activo asociado al servicio
   const activePool = service.allowsPool
-    ? pools.find(p => p.serviceId === service.id && p.status === "ABIERTO")
+    ? pools.find((p) => p.serviceId === service.id && p.status === "ABIERTO")
     : undefined
 
   const spotsRemaining = activePool
     ? (activePool.targetMembers || 0) - (activePool.currentMembers || 0)
     : 0
-  
-  const rotate = useTransform(x, [-200, 200], [-15, 15])
-  const opacity = useTransform(x, [-200, -150, 0, 150, 200], [0, 1, 1, 1, 0])
-  
-  // Like/Nope Overlay Opacities
+
+  const rotate = useTransform(x, [-200, 200], [-12, 12])
+  const opacity = useTransform(x, [-220, -150, 0, 150, 220], [0, 1, 1, 1, 0])
+
   const likeOpacity = useTransform(x, [20, 100], [0, 1])
   const nopeOpacity = useTransform(x, [-20, -100], [0, 1])
 
-  const handleDragEnd = (event: any, info: any) => {
+  const handleDragEnd = (_event: any, info: any) => {
     const threshold = 100
     if (info.offset.x > threshold) {
       onSwipe("right")
@@ -1314,10 +1770,10 @@ function SwipeableServiceCard({
     }
   }
 
-  // Galería de imágenes del servicio con saneamiento
-  const gallery = service.galleryImages && service.galleryImages.length > 0
-    ? service.galleryImages
-    : [service.image || "/placeholder.svg"]
+  const gallery =
+    service.galleryImages && service.galleryImages.length > 0
+      ? service.galleryImages
+      : [service.image || "/placeholder.svg"]
   const [photoIndex, setPhotoIndex] = useState(0)
 
   const nextPhoto = (e: React.MouseEvent) => {
@@ -1329,232 +1785,399 @@ function SwipeableServiceCard({
     setPhotoIndex((prev) => (prev - 1 + gallery.length) % gallery.length)
   }
 
+  // Botonera funcional de Pool reutilizable (idéntica y 100% funcional tanto en la tarjeta como en el panel derecho)
+  const renderPoolActionButtons = (fullWidth = false) => (
+    <div className={cn("flex items-center gap-1.5", fullWidth ? "w-full flex-wrap" : "shrink-0")}>
+      {activePool && spotsRemaining > 0 ? (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            onNavigate?.("pool")
+          }}
+          className={cn(
+            "px-3.5 py-2 bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] text-xs font-black rounded-xl transition-all shadow-xs active:scale-95 cursor-pointer",
+            fullWidth && "flex-1 text-center",
+          )}
+        >
+          Únete aquí
+        </button>
+      ) : null}
+
+      {userIntentions?.wantsToLeadPools ? (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            onOpenCreatePool?.(service)
+          }}
+          className={cn(
+            "px-3.5 py-2 bg-[#105238] hover:bg-[#0c3e2b] text-white text-xs font-black rounded-xl transition-all shadow-xs active:scale-95 flex items-center justify-center gap-1 cursor-pointer",
+            fullWidth && "flex-1",
+          )}
+        >
+          <Users className="w-3.5 h-3.5 text-[#8ee01a]" />
+          <span>Armar Pool</span>
+        </button>
+      ) : null}
+
+      {(!activePool || spotsRemaining <= 0) && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            if (service) {
+              registerPoolInterest(service.id)
+            }
+          }}
+          className={cn(
+            "px-3.5 py-2 text-xs font-black rounded-xl transition-all shadow-xs active:scale-95 flex items-center justify-center gap-1 cursor-pointer",
+            fullWidth ? "flex-1 h-10 bg-[#105238] hover:bg-[#0c3e2b] text-white" : "",
+            !fullWidth &&
+              (service && registeredPools.has(service.id)
+                ? "bg-[#105238] text-[#8ee01a]"
+                : "bg-white border-2 border-[#105238] text-[#105238] hover:bg-[#eaf0e2]"),
+          )}
+        >
+          {service && registeredPools.has(service.id) ? "✓ Te avisaremos" : "Me interesa"}
+        </button>
+      )}
+
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation()
+          onOpenPoolInfo?.()
+        }}
+        className="w-8 h-8 rounded-full bg-[#eaf0e2] hover:bg-[#dce6cf] text-[#105238] flex items-center justify-center transition-all shrink-0 active:scale-95 cursor-pointer"
+        title="¿Qué es un Pool?"
+      >
+        <HelpCircle className="w-4 h-4 stroke-[2.5]" />
+      </button>
+    </div>
+  )
+
   return (
     <motion.div
-      style={{ x, rotate, opacity: isFront ? 1 : 0.8, scale: isFront ? 1 : 0.95 }}
+      style={{ x, rotate, opacity: isFront ? 1 : 0.82, scale: isFront ? 1 : 0.96 }}
       drag={isFront ? "x" : false}
       dragConstraints={{ left: 0, right: 0 }}
       onDragEnd={handleDragEnd}
-      animate={{ scale: isFront ? 1 : 0.95 }}
-      transition={{ type: "spring", stiffness: 300, damping: 20 }}
-      className={`absolute w-full max-w-[420px] h-full sm:max-h-[620px] bg-white rounded-3xl shadow-xl overflow-hidden cursor-grab active:cursor-grabbing border border-border/50 ${isFront ? 'z-20' : 'z-10'}`}
+      animate={{ scale: isFront ? 1 : 0.96 }}
+      transition={{ type: "spring", stiffness: 300, damping: 22 }}
+      className={cn(
+        "absolute h-full flex items-stretch justify-center",
+        isFront ? "z-20" : "z-10 pointer-events-none",
+        // En móvil ancho máximo 420px; en escritorio ocupa el alto disponible y permite desplegar el panel derecho al hacer hover
+        "w-full max-w-[420px] sm:max-h-[620px] lg:max-w-none lg:w-auto lg:h-[calc(100vh-118px)] lg:max-h-[680px]",
+      )}
     >
-      {/* Photo Gallery Area */}
-      <div className="relative w-full h-[50%] sm:h-[48%] bg-zinc-900 group" onClick={onInfoClick}>
-        <img 
-          src={formatImageUrl(gallery[photoIndex])} 
-          alt={service.name} 
-          className="w-full h-full object-cover select-none pointer-events-none" 
-          onError={handleImageFallback}
-        />
-        
-        {/* Photo Navigation Overlays */}
-        <div className="absolute top-0 left-0 w-1/2 h-full z-10" onClick={prevPhoto} />
-        <div className="absolute top-0 right-0 w-1/2 h-full z-10" onClick={nextPhoto} />
-        
-        {/* Indicators */}
-        <div className="absolute top-3 left-0 right-0 flex gap-1 px-3 z-20">
-          {gallery.map((_, idx) => (
-            <div key={idx} className={`h-1 flex-1 rounded-full bg-white transition-opacity ${idx === photoIndex ? 'opacity-100' : 'opacity-40 shadow-sm'}`} />
-          ))}
-        </div>
- 
-        {/* Badges superiores: Ubicación y Categoría */}
-        <div className="absolute top-6 left-3 right-3 flex justify-between items-center z-20 pointer-events-none gap-2">
-          <div className="bg-black/50 backdrop-blur-md px-2.5 py-1 rounded-full text-white text-xs font-semibold flex items-center gap-1 border border-white/20 truncate">
-            <MapPin className="w-3 h-3 shrink-0" />
-            <span className="truncate max-w-[130px]">{service.location}</span>
+      {/* TARJETA PRINCIPAL DE LA EXPERIENCIA */}
+      <div className="w-full lg:w-[445px] xl:w-[485px] h-full bg-white rounded-3xl shadow-[0_20px_50px_rgba(15,23,42,0.16)] overflow-hidden cursor-grab active:cursor-grabbing border border-slate-200/80 flex flex-col">
+        {/* Área de Galería de Fotos (En escritorio crece a ~82% del alto total de la carta como en Tinder / captura 5; en móvil conserva su 50% intacto) */}
+        <div
+          className="relative w-full h-[50%] sm:h-[48%] lg:h-auto lg:flex-1 bg-zinc-900 group overflow-hidden"
+          onClick={onInfoClick}
+        >
+          <img
+            src={formatImageUrl(gallery[photoIndex])}
+            alt={service.name}
+            className="w-full h-full object-cover select-none pointer-events-none group-hover:scale-[1.02] transition-transform duration-500"
+            onError={handleImageFallback}
+          />
+
+          {/* Zonas táctiles e indicadores de galería */}
+          <div className="absolute top-0 left-0 w-1/2 h-full z-10 lg:hidden" onClick={prevPhoto} />
+          <div className="absolute top-0 right-0 w-1/2 h-full z-10 lg:hidden" onClick={nextPhoto} />
+
+          {/* Flechas visibles laterales en escritorio cuando hay varias fotos o para navegar */}
+          {gallery.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={prevPhoto}
+                className="hidden lg:flex absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-slate-900 items-center justify-center shadow-md transition-all cursor-pointer"
+                aria-label="Foto anterior"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={nextPhoto}
+                className="hidden lg:flex absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-slate-900 items-center justify-center shadow-md transition-all cursor-pointer"
+                aria-label="Siguiente foto"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </>
+          )}
+
+          {/* Barras superiores de fotos */}
+          <div className="absolute top-3 left-0 right-0 flex gap-1 px-3.5 z-20 pointer-events-none">
+            {gallery.map((_, idx) => (
+              <div
+                key={idx}
+                className={`h-1 flex-1 rounded-full bg-white transition-opacity ${
+                  idx === photoIndex ? "opacity-100 shadow-xs" : "opacity-40"
+                }`}
+              />
+            ))}
           </div>
-          <div className="flex items-center gap-1 shrink-0">
-            <div className="bg-emerald-600/90 backdrop-blur-md px-2.5 py-1 rounded-full text-white text-[10px] font-bold border border-white/20 truncate max-w-[120px]">
-              {service.category || "Experiencia"}
+
+          {/* Badges superiores: Ubicación y Categoría */}
+          <div className="absolute top-6 left-3.5 right-3.5 flex justify-between items-center z-20 pointer-events-none gap-2">
+            <div className="bg-black/50 backdrop-blur-md px-3 py-1 rounded-full text-white text-xs font-semibold flex items-center gap-1 border border-white/20 truncate">
+              <MapPin className="w-3 h-3 shrink-0 text-[#8ee01a]" />
+              <span className="truncate max-w-[160px]">{service.location}</span>
             </div>
-            {service.isRemate && service.discount && (
-              <div className="bg-red-500/90 backdrop-blur-md px-2 py-1 rounded-full text-white text-[10px] font-black border border-white/20">
-                -{service.discount}%
+            <div className="flex items-center gap-1.5 shrink-0">
+              <div className="bg-[#105238]/90 backdrop-blur-md px-3 py-1 rounded-full text-[#8ee01a] text-[11px] font-extrabold border border-[#8ee01a]/40 truncate max-w-[140px]">
+                {service.category || "Experiencia"}
               </div>
-            )}
+              {service.isRemate && service.discount && (
+                <div className="bg-[#8ee01a] px-2.5 py-1 rounded-full text-[#105238] text-[11px] font-black shadow-xs">
+                  -{service.discount}%
+                </div>
+              )}
+            </div>
           </div>
-        </div>
- 
-        {/* Swipe Overlays */}
-        <motion.div style={{ opacity: likeOpacity }} className="absolute top-10 left-6 z-30 pointer-events-none rotate-[-15deg]">
-          <div className="border-4 border-emerald-400 text-emerald-400 font-black text-4xl px-4 py-1 rounded-lg uppercase tracking-widest shadow-sm bg-white/10 backdrop-blur-sm">
-            LIKE
-          </div>
-        </motion.div>
-        <motion.div style={{ opacity: nopeOpacity }} className="absolute top-10 right-6 z-30 pointer-events-none rotate-[15deg]">
-          <div className="border-4 border-red-500 text-red-500 font-black text-4xl px-4 py-1 rounded-lg uppercase tracking-widest shadow-sm bg-white/10 backdrop-blur-sm">
-            NOPE
-          </div>
-        </motion.div>
- 
-        {/* Gradient Bottom */}
-        <div className="absolute bottom-0 left-0 right-0 h-1/2 bg-gradient-to-t from-black/85 via-black/35 to-transparent pointer-events-none" />
-        
-        {/* Title Info overlay inside image */}
-        <div className="absolute bottom-3 left-3 right-3 text-white pointer-events-none">
-          <div className="flex justify-between items-end gap-2">
-            <div className="flex-1 min-w-0">
-              <h2 className="text-xl font-extrabold leading-tight drop-shadow-md line-clamp-2">{service.name}</h2>
-              <div className="flex items-center gap-1.5 mt-1 text-xs">
-                <p className="text-white/95 font-semibold drop-shadow-sm flex items-center gap-1">
-                  <Users className="w-3.5 h-3.5" /> Ideal para {displayCapacity} pers.
-                </p>
-                {service.businessName && (
-                  <span className="text-white/80 drop-shadow-sm truncate">
-                    • por {service.businessName}
-                  </span>
-                )}
+
+          {/* Sellos de Swipe */}
+          <motion.div
+            style={{ opacity: likeOpacity }}
+            className="absolute top-12 left-6 z-30 pointer-events-none rotate-[-15deg]"
+          >
+            <div className="border-4 border-[#8ee01a] text-[#8ee01a] font-black text-4xl px-4 py-1 rounded-xl uppercase tracking-widest shadow-sm bg-[#105238]/60 backdrop-blur-sm">
+              LIKE
+            </div>
+          </motion.div>
+          <motion.div
+            style={{ opacity: nopeOpacity }}
+            className="absolute top-12 right-6 z-30 pointer-events-none rotate-[15deg]"
+          >
+            <div className="border-4 border-white/85 text-white font-black text-4xl px-4 py-1 rounded-xl uppercase tracking-widest shadow-sm bg-black/50 backdrop-blur-sm">
+              PASAR
+            </div>
+          </motion.div>
+
+          {/* Degradado inferior sobre la imagen */}
+          <div className="absolute bottom-0 left-0 right-0 h-1/2 bg-gradient-to-t from-black/90 via-black/40 to-transparent pointer-events-none" />
+
+          {/* Zona del Título sobre la imagen (EN ESCRITORIO: al hacer hover aquí se abre a la derecha "Sobre la experiencia") */}
+          <div
+            onMouseEnter={openDetailHover}
+            onMouseLeave={closeDetailHover}
+            onClick={(e) => {
+              e.stopPropagation()
+              onInfoClick()
+            }}
+            className="absolute bottom-3.5 left-4 right-4 text-white z-20 cursor-pointer group/title"
+          >
+            <div className="flex justify-between items-end gap-3">
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-xl lg:text-2xl font-black leading-tight drop-shadow-md line-clamp-2 group-hover/title:text-[#8ee01a] transition-colors">
+                    {service.name}
+                  </h2>
+                  <Info className="hidden lg:inline-block w-4 h-4 text-[#8ee01a] shrink-0 opacity-85 group-hover/title:scale-110 transition-transform" />
+                </div>
+                <div className="flex items-center gap-1.5 mt-1 text-xs">
+                  <p className="text-white/95 font-semibold drop-shadow-sm flex items-center gap-1 shrink-0">
+                    <Users className="w-3.5 h-3.5 text-[#8ee01a]" /> Ideal para {displayCapacity} pers.
+                  </p>
+                  {service.businessName && (
+                    <span className="text-white/80 drop-shadow-sm truncate">
+                      • {service.businessName}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="flex-shrink-0">
+                <span className="bg-[#105238] text-[#8ee01a] px-3.5 py-1.5 rounded-xl text-sm lg:text-base font-black shadow-lg border border-[#8ee01a]/40 inline-flex items-baseline gap-0.5">
+                  <span>${displayPrice}</span>
+                  <span className="text-[10px] text-white/80 font-bold">/p</span>
+                </span>
               </div>
             </div>
-            {/* Precio */}
-            <div className="flex-shrink-0">
-               <span className="bg-emerald-600 text-white px-3 py-1 rounded-xl text-sm font-black shadow-lg border border-white/20">
-                 ${displayPrice}
-               </span>
-            </div>
           </div>
         </div>
-      </div>
- 
-      {/* Info Card Content Bottom */}
-      <div className="p-3 sm:p-3.5 h-[50%] sm:h-[52%] flex flex-col justify-between overflow-hidden">
-        {/* Pool Gamification Status — SIEMPRE ARRIBA */}
-        <div className="relative z-30 shrink-0 mb-1.5" onClick={(e) => e.stopPropagation()}>
-          <div className="flex items-center gap-2 bg-emerald-50/90 border border-emerald-300/80 p-2 sm:p-2.5 rounded-2xl relative overflow-visible shadow-2xs">
-            <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+
+        {/* Barra Inferior en Escritorio: Conserva 100% los botones funcionales de Pool en la tarjeta sin robar alto */}
+        <div
+          className="hidden lg:block p-3 bg-white border-t border-slate-100 shrink-0"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-center gap-2.5 bg-[#eaf0e2]/80 border border-[#91c44a]/50 px-3 py-2 rounded-2xl">
+            <div className="w-2 h-2 rounded-full bg-[#105238] animate-pulse shrink-0" />
             <div className="flex-1 min-w-0">
-              <span className="text-[11px] font-extrabold text-emerald-950 block leading-tight truncate">
+              <span className="text-xs font-extrabold text-[#105238] block leading-tight truncate">
                 {activePool && spotsRemaining > 0
-                  ? (spotsRemaining === 1 || spotsRemaining === 2
-                      ? `¡Falta${spotsRemaining === 1 ? "" : "n"} ${spotsRemaining}! Únete ya`
-                      : `Pool Activo (${activePool.currentMembers}/${activePool.targetMembers})`)
+                  ? spotsRemaining === 1 || spotsRemaining === 2
+                    ? `¡Falta${spotsRemaining === 1 ? "" : "n"} ${spotsRemaining}! Únete ya`
+                    : `Pool Activo (${activePool.currentMembers}/${activePool.targetMembers})`
                   : `Ahorra hasta -${discountPct}% en grupo`}
               </span>
-              <span className="text-[10px] text-emerald-700 block truncate">
+              <span className="text-[11px] text-[#105238]/75 block truncate">
                 {activePool ? "Viaje grupal confirmado" : "Comparte gastos o arma tu grupo"}
               </span>
             </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              {/* Botón de unirse a pool existente */}
-              {activePool && spotsRemaining > 0 ? (
-                <button 
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onNavigate?.("pool");
-                  }}
-                  className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black rounded-xl transition-all shadow-xs active:scale-95"
-                >
-                  Únete aquí
-                </button>
-              ) : null}
-
-              {/* Botón de Líder (si tiene intención de crear/liderar pools) */}
-              {userIntentions?.wantsToLeadPools ? (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onOpenCreatePool?.(service);
-                  }}
-                  className="px-3.5 py-2 bg-gradient-to-r from-emerald-700 to-[#064e3b] hover:from-emerald-800 hover:to-[#043324] text-white text-xs font-black rounded-xl transition-all shadow-xs active:scale-95 flex items-center gap-1"
-                >
-                  <Users className="w-3.5 h-3.5" />
-                  <span>Armar Pool</span>
-                </button>
-              ) : null}
-
-              {/* Botón de Pasajero / Interés (si no hay pool activo y es viajero) */}
-              {(!activePool || spotsRemaining <= 0) && (
-                <button 
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (service) {
-                      registerPoolInterest(service.id);
-                    }
-                  }}
-                  className={cn(
-                    "px-3.5 py-2 text-xs font-black rounded-xl transition-all shadow-xs active:scale-95 flex items-center gap-1",
-                    service && registeredPools.has(service.id)
-                      ? "bg-emerald-600 text-white"
-                      : "bg-white border-2 border-emerald-600 text-emerald-950 hover:bg-emerald-50"
-                  )}
-                >
-                  {service && registeredPools.has(service.id) ? "✓ Te avisaremos" : "Me interesa"}
-                </button>
-              )}
-
-              <button 
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenPoolInfo?.();
-                }}
-                className="w-8 h-8 rounded-full bg-emerald-100 hover:bg-emerald-200 text-emerald-900 flex items-center justify-center transition-all shrink-0 active:scale-95"
-                title="¿Qué es un Pool?"
-              >
-                <HelpCircle className="w-4 h-4 stroke-[2.5]" />
-              </button>
-            </div>
+            {renderPoolActionButtons(false)}
           </div>
         </div>
 
-        {/* Descripción & Features en el medio — CON SCROLL INDEPENDIENTE Y LETRA VISIBLE Y GRANDE */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-1.5 py-1.5 my-1 custom-scrollbar space-y-2 overscroll-contain">
-          <p className="text-[14px] sm:text-[15px] text-gray-800 font-medium leading-relaxed">
-            {service.description || service.descripcion || "Sin descripción disponible"}
-          </p>
-          {service.features && service.features.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 pt-0.5">
-              {service.features.map((f, i) => (
-                <span key={i} className="text-[11px] bg-emerald-50 text-emerald-900 border border-emerald-200/80 px-2.5 py-1 rounded-full font-bold">{f}</span>
-              ))}
+        {/* Cuerpo Inferior Completo en Móvil / Tablet (< lg — 100% IDÉNTICO AL ORIGINAL) */}
+        <div className="lg:hidden p-3 sm:p-3.5 h-[50%] sm:h-[52%] flex flex-col justify-between overflow-hidden">
+          <div className="relative z-30 shrink-0 mb-1.5" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-2 bg-emerald-50/90 border border-emerald-300/80 p-2 sm:p-2.5 rounded-2xl relative overflow-visible shadow-2xs">
+              <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+              <div className="flex-1 min-w-0">
+                <span className="text-[11px] font-extrabold text-emerald-950 block leading-tight truncate">
+                  {activePool && spotsRemaining > 0
+                    ? spotsRemaining === 1 || spotsRemaining === 2
+                      ? `¡Falta${spotsRemaining === 1 ? "" : "n"} ${spotsRemaining}! Únete ya`
+                      : `Pool Activo (${activePool.currentMembers}/${activePool.targetMembers})`
+                    : `Ahorra hasta -${discountPct}% en grupo`}
+                </span>
+                <span className="text-[10px] text-emerald-700 block truncate">
+                  {activePool ? "Viaje grupal confirmado" : "Comparte gastos o arma tu grupo"}
+                </span>
+              </div>
+              {renderPoolActionButtons(false)}
             </div>
-          )}
-        </div>
+          </div>
 
-        {/* Botones de Acción dentro de la tarjeta (SOLO EN MÓVIL) — GRANDES Y PROMINENTES (w-[72px] h-[72px]) */}
-        <div className="flex sm:hidden items-center justify-center gap-7 pt-2.5 pb-2 border-t border-gray-100 shrink-0 mt-auto">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onSwipe("left");
-            }}
-            title="Descartar"
-            className="w-[72px] h-[72px] rounded-full bg-white shadow-2xl border-2 border-[#aeb6a1]/70 flex items-center justify-center text-[#5c6b57] hover:bg-[#eaf0e2]/50 active:scale-95 transition-all group shrink-0"
-          >
-            <X className="w-9 h-9 stroke-[2.5] text-[#5c6b57] group-hover:text-[#105238]" />
-          </button>
+          <div className="flex-1 min-h-0 overflow-y-auto px-1.5 py-1.5 my-1 custom-scrollbar space-y-2 overscroll-contain">
+            <p className="text-[14px] sm:text-[15px] text-gray-800 font-medium leading-relaxed">
+              {service.description || (service as any).descripcion || "Sin descripción disponible"}
+            </p>
+            {service.features && service.features.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {service.features.map((f, i) => (
+                  <span
+                    key={i}
+                    className="text-[11px] bg-emerald-50 text-emerald-900 border border-emerald-200/80 px-2.5 py-1 rounded-full font-bold"
+                  >
+                    {f}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onInfoClick();
-            }}
-            title="Ver detalles"
-            className="w-14 h-14 rounded-full bg-[#eaf0e2] shadow-lg border border-[#105238]/30 flex items-center justify-center text-[#105238] hover:bg-[#eaf0e2]/80 active:scale-95 transition-all shrink-0"
-          >
-            <HelpCircle className="w-8 h-8 stroke-[2.5]" />
-          </button>
+          <div className="flex sm:hidden items-center justify-center gap-7 pt-2.5 pb-2 border-t border-gray-100 shrink-0 mt-auto">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                onSwipe("left")
+              }}
+              title="Descartar"
+              className="w-[72px] h-[72px] rounded-full bg-white shadow-2xl border-2 border-[#aeb6a1]/70 flex items-center justify-center text-[#5c6b57] hover:bg-[#eaf0e2]/50 active:scale-95 transition-all group shrink-0"
+            >
+              <X className="w-9 h-9 stroke-[2.5] text-[#5c6b57] group-hover:text-[#105238]" />
+            </button>
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onSwipe("right");
-            }}
-            title="Me gusta"
-            className="w-[72px] h-[72px] rounded-full bg-white shadow-2xl border-2 border-[#8ee01a] flex items-center justify-center text-[#105238] hover:bg-[#eaf0e2]/40 active:scale-95 transition-all group shrink-0"
-          >
-            <Heart className="w-9 h-9 fill-[#eaf0e2] stroke-[2.5] text-[#105238] group-hover:fill-[#8ee01a]/40" />
-          </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                onInfoClick()
+              }}
+              title="Ver detalles"
+              className="w-14 h-14 rounded-full bg-[#eaf0e2] shadow-lg border border-[#105238]/30 flex items-center justify-center text-[#105238] hover:bg-[#eaf0e2]/80 active:scale-95 transition-all shrink-0"
+            >
+              <HelpCircle className="w-8 h-8 stroke-[2.5]" />
+            </button>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                onSwipe("right")
+              }}
+              title="Me gusta"
+              className="w-[72px] h-[72px] rounded-full bg-white shadow-2xl border-2 border-[#8ee01a] flex items-center justify-center text-[#105238] hover:bg-[#eaf0e2]/40 active:scale-95 transition-all group shrink-0"
+            >
+              <Heart className="w-9 h-9 fill-[#eaf0e2] stroke-[2.5] text-[#105238] group-hover:fill-[#8ee01a]/40" />
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* PANEL DERECHO EMERGENTE "SOBRE LA EXPERIENCIA" AL HACER HOVER EN EL TÍTULO (SOLO ESCRITORIO lg+ — Captura 5) */}
+      {isFront && showDesktopHoverDetail && (
+        <div
+          onMouseEnter={openDetailHover}
+          onMouseLeave={closeDetailHover}
+          onClick={(e) => e.stopPropagation()}
+          className="hidden lg:flex lg:flex-col w-[305px] xl:w-[335px] h-full ml-4 bg-white rounded-3xl p-5 shadow-[0_20px_50px_rgba(16,82,56,0.15)] border border-[#105238]/15 justify-between animate-in fade-in slide-in-from-left-3 duration-200 cursor-default"
+        >
+          <div className="flex-1 min-h-0 overflow-y-auto pr-1 custom-scrollbar space-y-4">
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="text-lg font-black text-[#105238] leading-snug">
+                Sobre la experiencia
+              </h3>
+              <button
+                type="button"
+                onClick={onInfoClick}
+                title="Abrir ficha completa"
+                className="text-xs font-extrabold text-[#105238] hover:underline inline-flex items-center gap-0.5 shrink-0 cursor-pointer"
+              >
+                <span>Ficha</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <p className="text-sm text-slate-700 leading-relaxed">
+              {service.description || (service as any).descripcion || "Recorre este destino con anfitriones verificados en la red PalenqueGo."}
+            </p>
+
+            <div className="space-y-2.5 pt-1 text-xs font-semibold text-slate-700">
+              <div className="flex items-center gap-2.5">
+                <MapPin className="w-4 h-4 text-[#105238] shrink-0" />
+                <span>{service.location || "El Salvador"}</span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Users className="w-4 h-4 text-[#105238] shrink-0" />
+                <span>Hasta {displayCapacity} personas</span>
+              </div>
+            </div>
+
+            <div className="pt-1">
+              <span className="text-2xl font-black text-[#105238]">
+                ${displayPrice}
+              </span>
+              <span className="text-xs font-bold text-slate-500 ml-1">/p</span>
+            </div>
+
+            {service.features && service.features.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {service.features.map((f, i) => (
+                  <span
+                    key={i}
+                    className="text-[11px] bg-[#eaf0e2] text-[#105238] px-2.5 py-1 rounded-full font-bold"
+                  >
+                    {f}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Tarjeta inferior verde "Salida en grupo" idéntica al mockup 5 con los mismos botones funcionales */}
+          <div className="mt-4 p-4 rounded-2xl bg-[#eaf0e2] border border-[#91c44a]/45 space-y-2.5 shrink-0">
+            <div>
+              <h4 className="text-sm font-black text-[#105238]">Salida en grupo</h4>
+              <p className="text-xs text-[#105238]/80 mt-0.5">
+                {activePool && spotsRemaining > 0
+                  ? `Pool activo con ${spotsRemaining} cupos libres`
+                  : `Ahorra hasta ${discountPct}% en grupo`}
+              </p>
+            </div>
+            {renderPoolActionButtons(true)}
+          </div>
+        </div>
+      )}
     </motion.div>
   )
 }
