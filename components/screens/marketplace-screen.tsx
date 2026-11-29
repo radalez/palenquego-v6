@@ -625,6 +625,12 @@ export const EQUIPO_REEL_CLOUDINARY_IMAGES = {
   step3: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795971730/palenque_equipo_reels/03-agrega-personal.webp",
 } as const
 
+export const EMBAJADOR_REEL_CLOUDINARY_IMAGES = {
+  step1: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795972053/palenque_embajador_reels/01-se-embajador.webp",
+  step2: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795972054/palenque_embajador_reels/02-tu-enlace-unico.webp",
+  step3: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795972055/palenque_embajador_reels/03-cobra-comisiones.webp",
+} as const
+
 export interface SmartReelDefinition {
   id: string
   badge: string
@@ -3076,31 +3082,35 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
         if (typeof window !== "undefined") {
           sessionStorage.setItem("palenque_promoter_mode", "true")
           sessionStorage.removeItem("palenque_b2b_mode")
+          sessionStorage.removeItem("palenque_driver_apply_mode")
         }
         onNavigate?.("businesses")
       },
       steps: [
         {
           stepBadge: "Paso 1 · Sé Embajador",
-          title: "¿Te gustaría ganar dinero promocionando otros negocios?",
+          title: "Gana dinero promocionando negocios aliados",
           description:
-            "Selecciona los hoteles, tours o restaurantes aliados que más te gusten dentro de la red.",
-          image: pickImage(25, "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=600&q=80"),
+            "Selecciona los hoteles, tours o restaurantes que más te gusten en la red.",
+          image: EMBAJADOR_REEL_CLOUDINARY_IMAGES.step1,
+          customArtwork: true,
         },
         {
           stepBadge: "Paso 2 · Tu Enlace Único",
-          title: "Comparte tu enlace exclusivo en redes, WhatsApp o con tus amigos",
+          title: "Comparte tu enlace en redes o WhatsApp",
           description:
-            "Cada vez que un viajero reserva usando tu recomendación, el sistema registra tu comisión.",
-          image: pickImage(26, "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&q=80"),
+            "Por cada viajero que reserve con tu recomendación, sumas tu comisión.",
+          image: EMBAJADOR_REEL_CLOUDINARY_IMAGES.step2,
+          customArtwork: true,
         },
         {
           stepBadge: "Paso 3 · Cobra Comisiones",
-          title: "Elige un comercio para promocionar o revisa tus enlaces activos",
+          title: "Elige un comercio o revisa tus enlaces",
           description:
-            "Haz clic para ir al directorio de comercios y activar tus enlaces de embajador.",
-          image: pickImage(27, "https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=600&q=80"),
+            "Entra al directorio de comercios y activa tus enlaces de embajador.",
+          image: EMBAJADOR_REEL_CLOUDINARY_IMAGES.step3,
           isActionCard: true,
+          customArtwork: true,
         },
       ],
     }
