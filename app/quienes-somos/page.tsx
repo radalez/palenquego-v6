@@ -343,27 +343,23 @@ function QuienesSomosPublicContent() {
                     disabled={currentIndex === 0}
                     onClick={goPrev}
                     aria-label="Episodio anterior"
-                    className="h-9 w-9 sm:w-auto sm:px-3.5 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 text-white text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                    className="h-9 w-9 lg:w-auto lg:px-3.5 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 text-white text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:cursor-not-allowed transition-colors"
                   >
                     <ChevronLeft className="w-4 h-4 shrink-0" />
-                    <span className="hidden sm:inline">Anterior</span>
+                    <span className="hidden lg:inline">Anterior</span>
                   </button>
                   <button
                     type="button"
                     onClick={goNext}
-                    className="h-9 px-3.5 sm:px-4 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center justify-center gap-1 cursor-pointer shadow-md whitespace-nowrap transition-colors"
+                    aria-label="Siguiente episodio"
+                    className="h-9 w-9 lg:w-auto lg:px-4 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center justify-center gap-1 cursor-pointer shadow-md whitespace-nowrap transition-colors"
                   >
-                    <span>
-                      {currentIndex < SYSTEM_VIDEO_ITEMS.length - 1 ? (
-                        <>
-                          <span className="sm:hidden">Siguiente</span>
-                          <span className="hidden sm:inline">Siguiente episodio</span>
-                        </>
-                      ) : (
-                        "Volver al 1"
-                      )}
+                    <span className="hidden lg:inline">
+                      {currentIndex < SYSTEM_VIDEO_ITEMS.length - 1
+                        ? "Siguiente episodio"
+                        : "Volver al 1"}
                     </span>
-                    <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                    <ChevronRight className="w-4 h-4 shrink-0" />
                   </button>
                 </div>
               </div>
