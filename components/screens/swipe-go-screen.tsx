@@ -128,10 +128,56 @@ export function getRouteContext(routeName: string = ""): {
 
 const PRICE_OPTIONS: { id: "ALL" | "ECO" | "MID" | "PREMIUM"; label: string; desc: string }[] = [
   { id: "ALL", label: "Cualquiera", desc: "Todos los precios" },
-  { id: "ECO", label: "Económico", desc: "Hasta $5" },
-  { id: "MID", label: "Medio", desc: "$5 a $25" },
-  { id: "PREMIUM", label: "Premium / Tours", desc: "Más de $25" },
+  { id: "ECO", label: "Económico", desc: "Hasta $20 /p" },
+  { id: "MID", label: "Estándar", desc: "$20 a $65 /p" },
+  { id: "PREMIUM", label: "Premium", desc: "Más de $65 /p" },
 ]
+
+const QUICK_DESTINATIONS = [
+  { id: "ALL", label: "Todo El Salvador" },
+  { id: "La Libertad", label: "El Tunco / La Libertad" },
+  { id: "San Salvador", label: "San Salvador" },
+  { id: "Ataco", label: "Ruta de las Flores" },
+  { id: "Suchitoto", label: "Suchitoto" },
+  { id: "Santa Ana", label: "Santa Ana / Coatepeque" },
+  { id: "Las Flores", label: "Oriente / El Cuco" },
+]
+
+export type GoContentMode = "SERVICES_ONLY" | "WITH_ROUTES" | "ROUTES_ONLY"
+
+function diversifyDeckByBusiness(items: Service[]): Service[] {
+  if (items.length <= 2) return items
+  const result: Service[] = []
+  const pool = [...items]
+
+  while (pool.length > 0) {
+    const prev = result[result.length - 1]
+    const prevBiz = prev ? String(prev.businessId || prev.businessName || "") : ""
+    const prevCat = prev ? String(prev.category || "") : ""
+
+    let pickIdx = pool.findIndex((candidate, idx) => {
+      if (idx > 8) return false
+      const candBiz = String(candidate.businessId || candidate.businessName || "")
+      const candCat = String(candidate.category || "")
+      if (prevBiz && candBiz && prevBiz === candBiz) return false
+      if (prevCat && candCat && prevCat === candCat && pool.length > 4) return false
+      return true
+    })
+
+    if (pickIdx === -1) {
+      pickIdx = pool.findIndex((candidate, idx) => {
+        if (idx > 10) return false
+        const candBiz = String(candidate.businessId || candidate.businessName || "")
+        return !prevBiz || !candBiz || prevBiz !== candBiz
+      })
+    }
+
+    if (pickIdx === -1) pickIdx = 0
+    result.push(pool.splice(pickIdx, 1)[0])
+  }
+
+  return result
+}
 
 export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
   const router = useRouter()
@@ -187,7 +233,18 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
   const [showPreferenceModal, setShowPreferenceModal] = useState(false)
   const [showPriorInteractionPrompt, setShowPriorInteractionPrompt] = useState(false)
 
-  // Filtros interactivos de usuario (categoría oficial, ruta y precio)
+  // Modo de contenido en Go: por defecto SOLO SERVICIOS (las rutas solo entran si el usuario lo activa)
+  const [contentMode, setContentMode] = useState<GoContentMode>(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("palenque_go_content_mode")
+      if (saved === "SERVICES_ONLY" || saved === "WITH_ROUTES" || saved === "ROUTES_ONLY") {
+        return saved
+      }
+    }
+    return "SERVICES_ONLY"
+  })
+
+  // Filtros interactivos de usuario (categoría oficial, ruta/destino y precio)
   const [selectedPrefCategory, setSelectedPrefCategory] = useState<string>(() => {
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem("palenque_go_selected_category")
@@ -195,7 +252,7 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
     }
     if (lastMapCategory) {
       const norm = normalizeCategoryKey(lastMapCategory)
-      if (norm && norm !== "all") return norm
+      if (norm && norm !== "all" && norm !== "transporte") return norm
     }
     return "all"
   })
@@ -216,17 +273,24 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
     return "ALL"
   })
 
-  // Cargar servicios, pools y rutas del API al montar
+  // Cargar un lote amplio y variado de servicios reales (merge=true para no pisar el feed), pools y rutas
   useEffect(() => {
-    fetchServices()
+    fetchServices("?random=1&page_size=100", true)
     fetchPools()
     fetchMyPoolInterests()
     if (fetchRoutes) fetchRoutes()
   }, [fetchServices, fetchPools, fetchRoutes, fetchMyPoolInterests])
 
-  // Integrar servicios reales + tours y rutas del mapa para jugar en Go
-  const allPlayableItems: Service[] = useMemo(() => {
-    const routeServices: Service[] = (routes || [])
+  // Si el usuario elige una categoría específica de servicios, enriquecer el catálogo de esa categoría sin sobrescribir
+  useEffect(() => {
+    if (selectedPrefCategory && selectedPrefCategory !== "all" && selectedPrefCategory !== "transporte") {
+      fetchServices(`?cat=${encodeURIComponent(selectedPrefCategory)}&random=1&page_size=100`, true)
+    }
+  }, [selectedPrefCategory, fetchServices])
+
+  // Servicios de rutas sintéticos (solo se usan cuando el usuario activa Incluir Rutas o Solo Rutas)
+  const routePlayableItems: Service[] = useMemo(() => {
+    return (routes || [])
       .filter((r) => r.route_type === "TOUR" || r.price_one_way)
       .map((r) => ({
         id: 100000 + r.id,
@@ -235,7 +299,7 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
         location: "El Salvador",
         price: Number(r.price_one_way) || 20,
         image: getRouteImageUrl(r),
-        rating: 4.9,
+        rating: 4.8,
         reviews: 12,
         allowsPool: true,
         spotsLeft: 14,
@@ -243,9 +307,24 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
         description: (r as any).descripcion || r.name,
         features: ["Transporte Seguro", "Grupo Pool", "Ruta Verificada"],
       } as Service))
+  }, [routes])
 
-    return [...services, ...routeServices]
-  }, [services, routes])
+  // Catálogo activo según la elección del usuario (por defecto 100% Servicios reales)
+  const allPlayableItems: Service[] = useMemo(() => {
+    if (contentMode === "ROUTES_ONLY") {
+      return routePlayableItems
+    }
+    if (contentMode === "WITH_ROUTES" || selectedPrefCategory === "transporte") {
+      return [...services, ...routePlayableItems]
+    }
+    return services
+  }, [services, routePlayableItems, contentMode, selectedPrefCategory])
+
+  // Colección completa para Mis Likes (incluye cualquier servicio o ruta a la que haya dado Like)
+  const allKnownItemsForLikes: Service[] = useMemo(
+    () => [...services, ...routePlayableItems],
+    [services, routePlayableItems],
+  )
 
   // Lista visual de experiencias con Like para el panel estilo Tinder en Escritorio
   const likedServicesForSidebar = useMemo(() => {
@@ -257,8 +336,8 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
     for (const id of favorites || []) {
       if (typeof id === "number") likedIds.add(id)
     }
-    return allPlayableItems.filter((s) => likedIds.has(s.id))
-  }, [userFavorites, favorites, allPlayableItems])
+    return allKnownItemsForLikes.filter((s) => likedIds.has(s.id))
+  }, [userFavorites, favorites, allKnownItemsForLikes])
 
   // Detectar al inicio si tiene interacción previa en el mapa o abrir el cuestionario (en escritorio abrimos el tab Configurar sin modal invasivo)
   useEffect(() => {
@@ -337,160 +416,193 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
     })
   }, [routes, routeTypeFilter, routeSearchTerm])
 
-  // Generar mazo dinámico según modo: "Para ti" o "Todos"
+  // Generar mazo dinámico según modo: "Para ti" (algoritmo de gustos + variedad) o configuración manual / "Todos"
   const dynamicDeck = useMemo(() => {
     let list = [...allPlayableItems]
 
+    // Conjunto de IDs ya con Like para priorizar primero experiencias NUEVAS no vistas
+    const likedSet = new Set<number>()
+    for (const fav of userFavorites || []) {
+      const id = typeof fav === "number" ? fav : Number((fav as any)?.serviceId || (fav as any)?.id)
+      if (!isNaN(id) && id > 0) likedSet.add(id)
+    }
+    for (const id of favorites || []) {
+      if (typeof id === "number") likedSet.add(id)
+    }
+
+    // Extraer afinidad real según los Likes previos y las Intenciones del usuario en PalenqueGo
+    const preferredCategoryKeys = new Set<string>()
+    for (const likedSvc of likedServicesForSidebar) {
+      const k = normalizeCategoryKey(likedSvc.category || "")
+      if (k && k !== "all" && k !== "transporte") preferredCategoryKeys.add(k)
+    }
+    const rawIntentions = Array.isArray(userIntentions)
+      ? userIntentions.map((x: any) => String(typeof x === "string" ? x : x?.id || x?.label || "").toLowerCase())
+      : []
+    for (const intent of rawIntentions) {
+      if (intent.includes("hotel") || intent.includes("hosped") || intent.includes("aloj")) preferredCategoryKeys.add("hotel")
+      if (intent.includes("gastro") || intent.includes("comid") || intent.includes("restaur")) preferredCategoryKeys.add("food")
+      if (intent.includes("surf")) preferredCategoryKeys.add("surf")
+      if (intent.includes("playa") || intent.includes("costa")) preferredCategoryKeys.add("playa")
+      if (intent.includes("aventur") || intent.includes("volcan")) preferredCategoryKeys.add("aventura")
+      if (intent.includes("eco") || intent.includes("natur") || intent.includes("relax")) preferredCategoryKeys.add("eco")
+      if (intent.includes("cafe") || intent.includes("café")) preferredCategoryKeys.add("cafe")
+    }
+
+    // Filtro de presupuesto (común si el usuario lo eligió)
+    const applyPriceFilter = (arr: Service[]) => {
+      if (selectedPriceRange === "ECO") return arr.filter((s) => (s.price || 0) <= 20)
+      if (selectedPriceRange === "MID") return arr.filter((s) => (s.price || 0) > 20 && (s.price || 0) <= 65)
+      if (selectedPriceRange === "PREMIUM") return arr.filter((s) => (s.price || 0) > 65)
+      return arr
+    }
+
     if (deckFilter === "ALL") {
-      if (selectedPriceRange === "ECO") {
-        list = list.filter((s) => (s.price || 0) <= 5)
-      } else if (selectedPriceRange === "MID") {
-        list = list.filter((s) => (s.price || 0) > 5 && (s.price || 0) <= 25)
-      } else if (selectedPriceRange === "PREMIUM") {
-        list = list.filter((s) => (s.price || 0) > 25)
+      list = applyPriceFilter(list)
+      if (routeSearchTerm.trim()) {
+        const term = routeSearchTerm.toLowerCase().trim()
+        list = list.filter(
+          (s) =>
+            (s.name || "").toLowerCase().includes(term) ||
+            (s.location || "").toLowerCase().includes(term) ||
+            (s.businessName || "").toLowerCase().includes(term) ||
+            (s.category || "").toLowerCase().includes(term),
+        )
       }
 
       const scoredAll = list.map((s) => {
-        let score = (s.rating || 4) * 5
+        let score = (s.rating || 4.5) * 4
+        if (s.id < 100000) score += 25 // Prioridad natural a servicios reales
+        if (likedSet.has(s.id)) score -= 450 // Mostrar primero los que aún no ha visto/dado like
         const hashKey = `${s.id}-${s.name}-${deckSeed}`
         let hash = 0
         for (let i = 0; i < hashKey.length; i++) {
           hash = (hash << 5) - hash + hashKey.charCodeAt(i)
           hash |= 0
         }
-        score += Math.abs(hash % 100)
+        score += Math.abs(hash % 120)
         return { service: s, score }
       })
 
       scoredAll.sort((a, b) => b.score - a.score)
-      return scoredAll.map((item) => item.service)
+      return diversifyDeckByBusiness(scoredAll.map((item) => item.service))
     }
 
-    const effectiveCategory =
-      selectedPrefCategory !== "all"
-        ? selectedPrefCategory
-        : lastMapCategory
-          ? normalizeCategoryKey(lastMapCategory)
-          : "all"
-
-    if (effectiveCategory && effectiveCategory !== "all") {
-      const categoryMatches = list.filter((s) => matchesCategory(s, effectiveCategory))
-      if (categoryMatches.length > 0) {
-        list = categoryMatches
-      }
+    // MODO "PARA TI" + CONFIGURACIÓN A LA MEDIDA DEL USUARIO:
+    // 1. Si el usuario eligió una categoría explícita en Configurar Mazo, respetarla estrictamente
+    if (selectedPrefCategory && selectedPrefCategory !== "all") {
+      list = list.filter((s) => matchesCategory(s, selectedPrefCategory))
     }
 
-    if (selectedPriceRange === "ECO") {
-      list = list.filter((s) => (s.price || 0) <= 5)
-    } else if (selectedPriceRange === "MID") {
-      list = list.filter((s) => (s.price || 0) > 5 && (s.price || 0) <= 25)
-    } else if (selectedPriceRange === "PREMIUM") {
-      list = list.filter((s) => (s.price || 0) > 25)
+    // 2. Respetar filtro de presupuesto
+    list = applyPriceFilter(list)
+
+    // 3. Respetar búsqueda por texto libre (servicio, negocio o zona) si escribió algo en el buscador
+    if (routeSearchTerm.trim() && contentMode === "SERVICES_ONLY") {
+      const term = routeSearchTerm.toLowerCase().trim()
+      list = list.filter(
+        (s) =>
+          (s.name || "").toLowerCase().includes(term) ||
+          (s.location || "").toLowerCase().includes(term) ||
+          (s.businessName || "").toLowerCase().includes(term) ||
+          (s.description || "").toLowerCase().includes(term) ||
+          (s.category || "").toLowerCase().includes(term),
+      )
     }
 
+    // 4. Respetar Zona / Destino / Ruta seleccionada explícitamente
     const hasRouteSelected = selectedPrefRoute && selectedPrefRoute !== "ALL"
     const rCtx = hasRouteSelected ? getRouteContext(selectedPrefRoute) : null
 
-    if (rCtx?.isPlaya) {
-      const beachMatches = list.filter((s) => {
-        const sLoc = (s.location || "").toLowerCase()
-        const sCat = (s.category || "").toLowerCase()
-        const sName = (s.name || "").toLowerCase()
-        const sDesc = (s.description || (s as any).descripcion || "").toLowerCase()
-        return (
-          sLoc.includes("playa") ||
-          sLoc.includes("tunco") ||
-          sLoc.includes("sunzal") ||
-          sLoc.includes("libertad") ||
-          sLoc.includes("costa") ||
-          sLoc.includes("zonte") ||
-          sCat.includes("surf") ||
-          sCat.includes("playa") ||
-          sName.includes("surf") ||
-          sName.includes("playa") ||
-          sName.includes("tunco") ||
-          sDesc.includes("playa") ||
-          sDesc.includes("surf")
-        )
-      })
-      if (beachMatches.length > 0) list = beachMatches
-    } else if (rCtx?.isMontana) {
-      const mountainMatches = list.filter((s) => {
-        const sLoc = (s.location || "").toLowerCase()
-        const sCat = (s.category || "").toLowerCase()
-        const sName = (s.name || "").toLowerCase()
-        const sDesc = (s.description || (s as any).descripcion || "").toLowerCase()
-        return (
-          sLoc.includes("montaña") ||
-          sLoc.includes("volcan") ||
-          sLoc.includes("volcán") ||
-          sLoc.includes("flores") ||
-          sLoc.includes("ataco") ||
-          sLoc.includes("apaneca") ||
-          sCat.includes("eco") ||
-          sCat.includes("aventura") ||
-          sDesc.includes("montaña") ||
-          sDesc.includes("volcan")
-        )
-      })
-      if (mountainMatches.length > 0) list = mountainMatches
-    } else if (hasRouteSelected) {
+    if (hasRouteSelected) {
       const target = selectedPrefRoute.toLowerCase()
-      const directMatches = list.filter(
-        (s) =>
-          (s.name || "").toLowerCase().includes(target) ||
-          (s.location || "").toLowerCase().includes(target),
-      )
-      if (directMatches.length > 0) list = directMatches
-    }
-
-    if (effectiveCategory === "all" && (lastMapSuperCategory || lastMapDestination)) {
-      const superCat = (lastMapSuperCategory || "").toLowerCase()
-      const dest = (lastMapDestination || "").toLowerCase()
-
-      const isMatch = (s: Service) => {
+      const zoneMatches = list.filter((s) => {
+        const sLoc = (s.location || "").toLowerCase()
         const sCat = (s.category || "").toLowerCase()
         const sName = (s.name || "").toLowerCase()
-        const sLoc = (s.location || "").toLowerCase()
         const sDesc = (s.description || (s as any).descripcion || "").toLowerCase()
 
-        if (dest && (sLoc.includes(dest) || sName.includes(dest))) return true
-        if (superCat === "tour" && (sCat.includes("tour") || sCat.includes("experiencia") || sDesc.includes("tour"))) return true
-        if (superCat === "urbano" && (sCat.includes("urbano") || sCat.includes("ciudad") || sCat.includes("centro"))) return true
-        if (superCat === "interurbano" && (sCat.includes("interurbano") || sCat.includes("playa") || sCat.includes("montaña") || sCat.includes("ruta"))) return true
+        if (sName.includes(target) || sLoc.includes(target) || sDesc.includes(target)) return true
+        if (rCtx?.isPlaya) {
+          return (
+            sLoc.includes("playa") ||
+            sLoc.includes("tunco") ||
+            sLoc.includes("sunzal") ||
+            sLoc.includes("libertad") ||
+            sLoc.includes("costa") ||
+            sLoc.includes("zonte") ||
+            sCat.includes("surf") ||
+            sCat.includes("playa") ||
+            sName.includes("surf") ||
+            sName.includes("playa")
+          )
+        }
+        if (rCtx?.isMontana) {
+          return (
+            sLoc.includes("montaña") ||
+            sLoc.includes("volcan") ||
+            sLoc.includes("volcán") ||
+            sLoc.includes("flores") ||
+            sLoc.includes("ataco") ||
+            sLoc.includes("apaneca") ||
+            sCat.includes("eco") ||
+            sCat.includes("aventura")
+          )
+        }
         return false
-      }
-
-      const matched = list.filter(isMatch)
-      if (matched.length > 0) {
-        list = matched
+      })
+      if (zoneMatches.length > 0) {
+        list = zoneMatches
       }
     }
 
+    // 5. Algoritmo inteligente de afinidad según gustos del usuario + rotación fresca
     const scoredList = list.map((s) => {
       let score = 0
       const sName = (s.name || "").toLowerCase()
       const sLoc = (s.location || "").toLowerCase()
       const sCat = (s.category || "").toLowerCase()
       const sDesc = (s.description || (s as any).descripcion || "").toLowerCase()
+      const normSvcCat = normalizeCategoryKey(sCat)
 
+      // Afinidad por intenciones y gustos aprendidos de sus Likes previos
+      if (preferredCategoryKeys.has(normSvcCat)) {
+        score += 145
+      } else {
+        for (const prefKey of preferredCategoryKeys) {
+          if (matchesCategory(s, prefKey)) {
+            score += 110
+            break
+          }
+        }
+      }
+
+      // Impulso si hay Oferta Flash activa
+      if (s.oferta_flash || s.isRemate) {
+        score += 85
+      }
+
+      // Impulso suave por contexto previo del mapa (sin descartar servicios reales)
       if (lastMapDestination) {
         const dest = lastMapDestination.toLowerCase()
-        if (sLoc.includes(dest) || sName.includes(dest) || sDesc.includes(dest)) score += 300
+        if (sLoc.includes(dest) || sName.includes(dest) || sDesc.includes(dest)) score += 130
       }
-      if (lastMapCategory) {
+      if (lastMapCategory && selectedPrefCategory === "all") {
         const cat = lastMapCategory.toLowerCase()
-        if (sCat.includes(cat) || sName.includes(cat) || sDesc.includes(cat)) score += 200
+        if (sCat.includes(cat) || sName.includes(cat)) score += 90
       }
 
-      if (hasRouteSelected) {
-        if (sName.includes(selectedPrefRoute.toLowerCase()) || sLoc.includes(selectedPrefRoute.toLowerCase())) score += 200
-        if (rCtx?.isPlaya && (sLoc.includes("playa") || sLoc.includes("tunco") || sCat.includes("surf"))) score += 180
-        if (rCtx?.isMontana && (sLoc.includes("montaña") || sLoc.includes("volcan"))) score += 180
+      // En modo mixto (Servicios + Rutas), priorizar servicios reales para que las rutas acompañen sin acaparar
+      if (s.id < 100000) {
+        score += 65
       }
 
-      if (favorites.includes(s.id)) score += 100
-      score += (s.rating || 4) * 5
+      // Enviar al final las tarjetas que ya tienen Like para que siempre salgan servicios nuevos primero
+      if (likedSet.has(s.id)) {
+        score -= 600
+      }
+
+      score += (s.rating || 4.5) * 5
 
       const hashKey = `${s.id}-${s.name}-${deckSeed}`
       let hash = 0
@@ -498,23 +610,27 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
         hash = (hash << 5) - hash + hashKey.charCodeAt(i)
         hash |= 0
       }
-      score += Math.abs(hash % 90)
+      score += Math.abs(hash % 130)
 
       return { service: s, score }
     })
 
     scoredList.sort((a, b) => b.score - a.score)
-    return scoredList.map((item) => item.service)
+    return diversifyDeckByBusiness(scoredList.map((item) => item.service))
   }, [
     allPlayableItems,
     lastMapCategory,
-    lastMapSuperCategory,
     lastMapDestination,
     deckFilter,
     selectedPrefCategory,
     selectedPrefRoute,
     selectedPriceRange,
+    routeSearchTerm,
+    contentMode,
     favorites,
+    userFavorites,
+    likedServicesForSidebar,
+    userIntentions,
     deckSeed,
   ])
 
@@ -538,6 +654,25 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
     }
   }, [dynamicDeck])
 
+  const handleChangeContentMode = (mode: GoContentMode) => {
+    setContentMode(mode)
+    setDeckSeed((prev) => prev + 1)
+    setCurrentIndex(0)
+    if (mode === "SERVICES_ONLY" && selectedPrefCategory === "transporte") {
+      setSelectedPrefCategory("all")
+      if (typeof window !== "undefined") {
+        localStorage.setItem("palenque_go_selected_category", "all")
+      }
+    }
+    if (typeof window !== "undefined") {
+      localStorage.setItem("palenque_go_content_mode", mode)
+      localStorage.setItem("palenque_go_card_index", "0")
+    }
+    if (mode !== "ROUTES_ONLY") {
+      fetchServices("?random=1&page_size=100", true)
+    }
+  }
+
   const handleApplyPreferences = () => {
     setShowPreferenceModal(false)
     setHasConfirmedPreference(true)
@@ -545,11 +680,20 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
     setDeckSeed((prev) => prev + 1)
     setCurrentIndex(0)
 
+    if (contentMode !== "ROUTES_ONLY") {
+      const catQuery =
+        selectedPrefCategory && selectedPrefCategory !== "all" && selectedPrefCategory !== "transporte"
+          ? `?cat=${encodeURIComponent(selectedPrefCategory)}&random=1&page_size=100`
+          : "?random=1&page_size=100"
+      fetchServices(catQuery, true)
+    }
+
     if (typeof window !== "undefined") {
       localStorage.setItem("palenque_go_preferences_confirmed", "true")
       localStorage.setItem("palenque_go_selected_category", selectedPrefCategory)
       localStorage.setItem("palenque_go_selected_route", selectedPrefRoute)
       localStorage.setItem("palenque_go_selected_price", selectedPriceRange)
+      localStorage.setItem("palenque_go_content_mode", contentMode)
       localStorage.setItem("palenque_go_deck_filter", "MAP_MATCH")
       localStorage.setItem("palenque_go_card_index", "0")
     }
@@ -573,6 +717,7 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
   const handleResetPreferences = () => {
     setDeckSeed((prev) => prev + 1)
     resetMapInteraction()
+    setContentMode("SERVICES_ONLY")
     setSelectedPrefCategory("all")
     setSelectedPrefRoute("ALL")
     setSelectedPriceRange("ALL")
@@ -582,6 +727,7 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
     setCurrentIndex(0)
     setHasConfirmedPreference(false)
     setShowPriorInteractionPrompt(false)
+    fetchServices("?random=1&page_size=100", true)
     if (typeof window !== "undefined" && window.innerWidth < 1024) {
       setShowPreferenceModal(true)
     } else {
@@ -592,9 +738,22 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
       localStorage.removeItem("palenque_go_selected_category")
       localStorage.removeItem("palenque_go_selected_route")
       localStorage.removeItem("palenque_go_selected_price")
+      localStorage.setItem("palenque_go_content_mode", "SERVICES_ONLY")
       localStorage.removeItem("palenque_go_deck_filter")
       localStorage.setItem("palenque_go_card_index", "0")
     }
+  }
+
+  const openCardDetail = (svc: Service) => {
+    if (svc.id >= 100000) {
+      setLastMapInteraction(null, null, svc.name)
+      onNavigate?.("explorar")
+      return
+    }
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("palenque_return_tab", "rutas")
+    }
+    router.push(`/s/${svc.id}?from=rutas`)
   }
 
   // Swipe logic
@@ -606,16 +765,18 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
     if (direction === "right") {
       addSwipeLike(currentService.id)
 
-      const token = accessToken || localStorage.getItem("access_token")
-      fetch(`/api-proxy/catalog/${currentService.id}/swipe/`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ es_like: true }),
-      }).catch(() => {})
-    } else {
+      if (currentService.id < 100000) {
+        const token = accessToken || localStorage.getItem("access_token")
+        fetch(`/api-proxy/catalog/${currentService.id}/swipe/`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ es_like: true }),
+        }).catch(() => {})
+      }
+    } else if (currentService.id < 100000) {
       const token = accessToken || localStorage.getItem("access_token")
       fetch(`/api-proxy/catalog/${currentService.id}/swipe/`, {
         method: "POST",
@@ -625,6 +786,11 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
         },
         body: JSON.stringify({ es_like: false }),
       }).catch(() => {})
+    }
+
+    // Si se acerca al final del mazo de servicios, pedir otro lote aleatorio sin pisar el estado
+    if (contentMode !== "ROUTES_ONLY" && currentIndex + 8 >= deck.length) {
+      fetchServices("?random=1&page_size=100", true)
     }
 
     setTimeout(() => {
@@ -653,8 +819,7 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
         handleSwipe("right")
       } else if (e.key === "ArrowUp") {
         e.preventDefault()
-        sessionStorage.setItem("palenque_return_tab", "rutas")
-        router.push(`/s/${deck[currentIndex].id}?from=rutas`)
+        openCardDetail(deck[currentIndex])
       }
     }
     window.addEventListener("keydown", onKeyDown)
@@ -672,24 +837,29 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
   const totalLikesCount = Math.max(userFavorites?.length || 0, likedServicesForSidebar.length)
 
   const activeFilterSummary = (() => {
+    const modeTag =
+      contentMode === "ROUTES_ONLY"
+        ? "Solo Rutas"
+        : contentMode === "WITH_ROUTES"
+          ? "Servicios + Rutas"
+          : "Servicios"
+
     if (deckFilter === "ALL") {
-      return "Explorando todo el catálogo"
+      return `Todos: ${modeTag} (${deck.length})`
     }
     const activeCat = OFFICIAL_CATEGORIES.find((c) => c.id === selectedPrefCategory)
     const catLabel = selectedPrefCategory !== "all" && activeCat ? activeCat.label : null
-    if (catLabel || selectedPrefRoute !== "ALL" || selectedPriceRange !== "ALL") {
+    if (catLabel || selectedPrefRoute !== "ALL" || selectedPriceRange !== "ALL" || contentMode !== "SERVICES_ONLY") {
       const parts = []
+      if (contentMode !== "SERVICES_ONLY") parts.push(modeTag)
       if (catLabel) parts.push(catLabel)
       if (selectedPrefRoute !== "ALL") parts.push(selectedPrefRoute)
       if (selectedPriceRange !== "ALL") {
-        parts.push(selectedPriceRange === "ECO" ? "<$5" : selectedPriceRange === "MID" ? "$5-$25" : ">$25")
+        parts.push(selectedPriceRange === "ECO" ? "≤$20" : selectedPriceRange === "MID" ? "$20-$65" : ">$65")
       }
       return `Para ti: ${parts.join(" · ")}`
     }
-    if (lastMapCategory || lastMapDestination) {
-      return `Para ti: ${lastMapCategory || lastMapDestination}`
-    }
-    return "Para ti: Recomendado"
+    return "Para ti: Servicios recomendados"
   })()
 
   // Renderizador reutilizable del formulario de Configuración (usado en el tab izquierdo de Escritorio y en el Modal Móvil)
@@ -708,7 +878,7 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
                 : "text-slate-600 hover:text-slate-900",
             )}
           >
-            Para ti
+            Para ti ({deckFilter === "MAP_MATCH" ? deck.length : "..."})
           </button>
           <button
             type="button"
@@ -725,83 +895,320 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
         </div>
       )}
 
-      {/* Paso 1: Categorías */}
-      <div>
-        <label className="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider block mb-2">
-          1. Categoría o experiencia
-        </label>
-        <div
-          className={cn(
-            "grid gap-2",
-            isSidebarMode
-              ? "grid-cols-2"
-              : "grid-cols-2 sm:grid-cols-3 max-h-[290px] overflow-y-auto pr-1 custom-scrollbar",
-          )}
-        >
-          {OFFICIAL_CATEGORIES.map((cat) => {
-            const isSelected = selectedPrefCategory === cat.id
-            const IconComp = cat.icon
+      {/* Selector clave pedido por el usuario: ¿Mostrar solo Servicios o incluir Rutas? */}
+      <div className="p-3 rounded-2xl bg-[#eaf0e2]/65 border border-[#aeb6a1]/60 space-y-2">
+        <div className="flex items-center justify-between">
+          <label className="text-[11px] font-extrabold text-[#105238] uppercase tracking-wider">
+            Tipo de resultados en Go
+          </label>
+          <span className="text-[10px] font-bold text-[#105238]/80">
+            {contentMode === "SERVICES_ONLY"
+              ? `${services.length} servicios`
+              : contentMode === "WITH_ROUTES"
+                ? `${services.length} serv. + ${routePlayableItems.length} rutas`
+                : `${routePlayableItems.length} rutas`}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-1.5">
+          {[
+            { id: "SERVICES_ONLY" as GoContentMode, label: "Solo Servicios" },
+            { id: "WITH_ROUTES" as GoContentMode, label: "+ Rutas" },
+            { id: "ROUTES_ONLY" as GoContentMode, label: "Solo Rutas" },
+          ].map((opt) => {
+            const active = contentMode === opt.id
             return (
               <button
-                key={cat.id}
+                key={opt.id}
                 type="button"
-                onClick={() => {
-                  setSelectedPrefCategory(cat.id)
-                  if (isSidebarMode) {
-                    setDeckFilter("MAP_MATCH")
-                    setCurrentIndex(0)
-                  }
-                  if (typeof window !== "undefined") {
-                    localStorage.setItem("palenque_go_selected_category", cat.id)
-                    if (isSidebarMode) localStorage.setItem("palenque_go_card_index", "0")
-                  }
-                }}
+                onClick={() => handleChangeContentMode(opt.id)}
                 className={cn(
-                  "p-2.5 rounded-2xl border text-left transition-all active:scale-95 flex items-center gap-2.5 relative overflow-hidden group cursor-pointer",
-                  isSelected
-                    ? "bg-[#eaf0e2] border-[#105238] shadow-2xs"
-                    : "bg-white border-slate-200 hover:border-[#105238]/40 hover:bg-slate-50/80",
+                  "py-2 px-2 rounded-xl text-[11px] font-extrabold transition-all border cursor-pointer text-center",
+                  active
+                    ? "bg-[#105238] text-[#8ee01a] border-[#105238] shadow-2xs"
+                    : "bg-white text-[#105238] border-[#aeb6a1]/60 hover:bg-[#eaf0e2]",
                 )}
               >
-                <div
-                  className={cn(
-                    "w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105",
-                    isSelected ? "bg-[#105238] text-[#8ee01a]" : "bg-[#f0f2f5] text-[#105238]",
-                  )}
-                >
-                  <IconComp className="w-4 h-4" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <span
-                    className={cn(
-                      "text-xs font-extrabold block leading-tight truncate",
-                      isSelected ? "text-[#105238]" : "text-slate-800",
-                    )}
-                  >
-                    {cat.label}
-                  </span>
-                  <span className="text-[10px] text-slate-500 font-medium block">
-                    {isSelected ? "Activo" : "Explorar"}
-                  </span>
-                </div>
-                {isSelected && (
-                  <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[#105238] text-[#8ee01a] flex items-center justify-center">
-                    <Check className="w-2.5 h-2.5 stroke-[3]" />
-                  </div>
-                )}
+                {opt.label}
               </button>
             )
           })}
         </div>
       </div>
 
-      {/* Paso 2: Rutas & Destinos */}
-      <div>
-        <div className="flex items-center justify-between mb-2">
-          <label className="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider block">
-            2. Ruta o destino
+      {/* Paso 1: Categorías */}
+      {contentMode !== "ROUTES_ONLY" && (
+        <div>
+          <label className="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider block mb-2">
+            1. Categoría o experiencia
           </label>
-          {selectedPrefRoute !== "ALL" && (
+          <div
+            className={cn(
+              "grid gap-2",
+              isSidebarMode
+                ? "grid-cols-2"
+                : "grid-cols-2 sm:grid-cols-3 max-h-[290px] overflow-y-auto pr-1 custom-scrollbar",
+            )}
+          >
+            {OFFICIAL_CATEGORIES.filter(
+              (cat) => contentMode !== "SERVICES_ONLY" || cat.id !== "transporte",
+            ).map((cat) => {
+              const isSelected = selectedPrefCategory === cat.id
+              const IconComp = cat.icon
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedPrefCategory(cat.id)
+                    if (cat.id === "transporte" && contentMode === "SERVICES_ONLY") {
+                      setContentMode("WITH_ROUTES")
+                      if (typeof window !== "undefined") {
+                        localStorage.setItem("palenque_go_content_mode", "WITH_ROUTES")
+                      }
+                    }
+                    if (isSidebarMode) {
+                      setDeckFilter("MAP_MATCH")
+                      setCurrentIndex(0)
+                    }
+                    if (typeof window !== "undefined") {
+                      localStorage.setItem("palenque_go_selected_category", cat.id)
+                      if (isSidebarMode) localStorage.setItem("palenque_go_card_index", "0")
+                    }
+                  }}
+                  className={cn(
+                    "p-2.5 rounded-2xl border text-left transition-all active:scale-95 flex items-center gap-2.5 relative overflow-hidden group cursor-pointer",
+                    isSelected
+                      ? "bg-[#eaf0e2] border-[#105238] shadow-2xs"
+                      : "bg-white border-slate-200 hover:border-[#105238]/40 hover:bg-slate-50/80",
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105",
+                      isSelected ? "bg-[#105238] text-[#8ee01a]" : "bg-[#f0f2f5] text-[#105238]",
+                    )}
+                  >
+                    <IconComp className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <span
+                      className={cn(
+                        "text-xs font-extrabold block leading-tight truncate",
+                        isSelected ? "text-[#105238]" : "text-slate-800",
+                      )}
+                    >
+                      {cat.label}
+                    </span>
+                    <span className="text-[10px] text-slate-500 font-medium block">
+                      {isSelected ? "Activo" : "Explorar"}
+                    </span>
+                  </div>
+                  {isSelected && (
+                    <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[#105238] text-[#8ee01a] flex items-center justify-center">
+                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                    </div>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Paso 2: Si está en SOLO SERVICIOS mostramos Zonas y Buscador de Servicios; si incluye Rutas mostramos el selector completo de Rutas */}
+      {contentMode === "SERVICES_ONLY" ? (
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <label className="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider block">
+              2. Zona o búsqueda (Opcional)
+            </label>
+            {(selectedPrefRoute !== "ALL" || routeSearchTerm) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedPrefRoute("ALL")
+                  setRouteSearchTerm("")
+                  if (typeof window !== "undefined") {
+                    localStorage.setItem("palenque_go_selected_route", "ALL")
+                  }
+                }}
+                className="text-[11px] font-bold text-[#105238] hover:underline cursor-pointer"
+              >
+                Limpiar
+              </button>
+            )}
+          </div>
+
+          <div className="relative mb-2">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={routeSearchTerm}
+              onChange={(e) => {
+                setRouteSearchTerm(e.target.value)
+                setCurrentIndex(0)
+              }}
+              placeholder="Buscar servicio, comercio o lugar..."
+              className="w-full pl-8 pr-7 py-2 text-xs rounded-xl bg-[#f0f2f5] border border-transparent focus:bg-white focus:outline-none focus:border-[#105238]/40 font-medium text-slate-800 placeholder:text-slate-500 transition-all"
+            />
+            {routeSearchTerm && (
+              <button
+                type="button"
+                onClick={() => setRouteSearchTerm("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {QUICK_DESTINATIONS.map((dest) => {
+              const isSelected = selectedPrefRoute === dest.id
+              return (
+                <button
+                  key={dest.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedPrefRoute(dest.id)
+                    if (isSidebarMode) {
+                      setDeckFilter("MAP_MATCH")
+                      setCurrentIndex(0)
+                    }
+                    if (typeof window !== "undefined") {
+                      localStorage.setItem("palenque_go_selected_route", dest.id)
+                    }
+                  }}
+                  className={cn(
+                    "px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1 border cursor-pointer",
+                    isSelected
+                      ? "bg-[#105238] text-[#8ee01a] border-[#105238]"
+                      : "bg-white text-slate-700 border-slate-200 hover:border-[#105238]/40",
+                  )}
+                >
+                  {isSelected ? (
+                    <Check className="w-3 h-3 shrink-0" />
+                  ) : (
+                    <MapPin className="w-3 h-3 shrink-0 text-[#105238]" />
+                  )}
+                  <span>{dest.label}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      ) : (
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <label className="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider block">
+              2. Ruta o destino
+            </label>
+            {selectedPrefRoute !== "ALL" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedPrefRoute("ALL")
+                  if (typeof window !== "undefined") {
+                    localStorage.setItem("palenque_go_selected_route", "ALL")
+                  }
+                }}
+                className="text-[11px] font-bold text-[#105238] hover:underline cursor-pointer"
+              >
+                Quitar ruta
+              </button>
+            )}
+          </div>
+
+          {recentMapRoutes.length > 0 && (
+            <div className="mb-2.5 p-2.5 bg-[#eaf0e2]/70 border border-[#91c44a]/40 rounded-2xl">
+              <span className="text-[11px] font-bold text-[#105238] flex items-center gap-1.5 mb-1.5">
+                <History className="w-3.5 h-3.5 text-[#105238] shrink-0" />
+                <span>Tus rutas exploradas:</span>
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {recentMapRoutes.map((routeName) => {
+                  const isSelected = selectedPrefRoute === routeName
+                  return (
+                    <button
+                      key={`recent-${routeName}`}
+                      type="button"
+                      onClick={() => {
+                        setSelectedPrefRoute(routeName)
+                        if (isSidebarMode) setDeckFilter("MAP_MATCH")
+                        if (typeof window !== "undefined") {
+                          localStorage.setItem("palenque_go_selected_route", routeName)
+                        }
+                      }}
+                      className={cn(
+                        "px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1 border cursor-pointer",
+                        isSelected
+                          ? "bg-[#105238] text-[#8ee01a] border-[#105238]"
+                          : "bg-white text-[#105238] border-[#105238]/20 hover:bg-[#eaf0e2]",
+                      )}
+                    >
+                      {isSelected ? (
+                        <Check className="w-3 h-3 shrink-0" />
+                      ) : (
+                        <MapPin className="w-3 h-3 shrink-0" />
+                      )}
+                      <span className="truncate max-w-[160px]">{routeName}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="flex items-center gap-1.5 mb-2 overflow-x-auto pb-1 scrollbar-hide">
+            {[
+              { id: "ALL", label: "Todas", icon: Navigation },
+              { id: "INTERURBANO", label: "Interurbanas", icon: Bus },
+              { id: "URBANO", label: "Urbanas", icon: Car },
+              { id: "TOUR", label: "Tours & Playas", icon: Compass },
+            ].map((mode) => {
+              const isSelected = routeTypeFilter === mode.id
+              const IconComp = mode.icon
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  onClick={() => setRouteTypeFilter(mode.id as any)}
+                  className={cn(
+                    "px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all shrink-0 flex items-center gap-1 border cursor-pointer",
+                    isSelected
+                      ? "bg-[#105238] text-white border-[#105238]"
+                      : "bg-[#f0f2f5] text-slate-700 border-transparent hover:bg-slate-200/80",
+                  )}
+                >
+                  <IconComp className="w-3 h-3" />
+                  <span>{mode.label}</span>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="relative mb-2">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={routeSearchTerm}
+              onChange={(e) => setRouteSearchTerm(e.target.value)}
+              placeholder="Buscar ruta o destino... ej. Tunco, Suchitoto"
+              className="w-full pl-8 pr-7 py-2 text-xs rounded-xl bg-[#f0f2f5] border border-transparent focus:bg-white focus:outline-none focus:border-[#105238]/40 font-medium text-slate-800 placeholder:text-slate-500 transition-all"
+            />
+            {routeSearchTerm && (
+              <button
+                type="button"
+                onClick={() => setRouteSearchTerm("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1.5 bg-slate-50 rounded-2xl border border-slate-200/70 custom-scrollbar">
             <button
               type="button"
               onClick={() => {
@@ -810,156 +1217,53 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
                   localStorage.setItem("palenque_go_selected_route", "ALL")
                 }
               }}
-              className="text-[11px] font-bold text-[#105238] hover:underline cursor-pointer"
+              className={cn(
+                "px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1.5 border cursor-pointer",
+                selectedPrefRoute === "ALL"
+                  ? "bg-[#105238] text-[#8ee01a] border-[#105238]"
+                  : "bg-white text-slate-700 border-slate-200 hover:border-[#105238]/40",
+              )}
             >
-              Quitar ruta
+              {selectedPrefRoute === "ALL" ? (
+                <Check className="w-3 h-3 shrink-0" />
+              ) : (
+                <Navigation className="w-3 h-3 text-slate-400 shrink-0" />
+              )}
+              <span>Cualquier ruta (Todas)</span>
             </button>
-          )}
-        </div>
 
-        {recentMapRoutes.length > 0 && (
-          <div className="mb-2.5 p-2.5 bg-[#eaf0e2]/70 border border-[#91c44a]/40 rounded-2xl">
-            <span className="text-[11px] font-bold text-[#105238] flex items-center gap-1.5 mb-1.5">
-              <History className="w-3.5 h-3.5 text-[#105238] shrink-0" />
-              <span>Tus rutas exploradas:</span>
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {recentMapRoutes.map((routeName) => {
-                const isSelected = selectedPrefRoute === routeName
-                return (
-                  <button
-                    key={`recent-${routeName}`}
-                    type="button"
-                    onClick={() => {
-                      setSelectedPrefRoute(routeName)
-                      if (isSidebarMode) setDeckFilter("MAP_MATCH")
-                      if (typeof window !== "undefined") {
-                        localStorage.setItem("palenque_go_selected_route", routeName)
-                      }
-                    }}
-                    className={cn(
-                      "px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1 border cursor-pointer",
-                      isSelected
-                        ? "bg-[#105238] text-[#8ee01a] border-[#105238]"
-                        : "bg-white text-[#105238] border-[#105238]/20 hover:bg-[#eaf0e2]",
-                    )}
-                  >
-                    {isSelected ? (
-                      <Check className="w-3 h-3 shrink-0" />
-                    ) : (
-                      <MapPin className="w-3 h-3 shrink-0" />
-                    )}
-                    <span className="truncate max-w-[160px]">{routeName}</span>
-                  </button>
-                )
-              })}
-            </div>
+            {filteredRoutes.slice(0, 25).map((r) => {
+              const isSelected = selectedPrefRoute === r.name
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedPrefRoute(r.name)
+                    if (isSidebarMode) setDeckFilter("MAP_MATCH")
+                    if (typeof window !== "undefined") {
+                      localStorage.setItem("palenque_go_selected_route", r.name)
+                    }
+                  }}
+                  className={cn(
+                    "px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all text-left truncate max-w-full flex items-center gap-1.5 border cursor-pointer",
+                    isSelected
+                      ? "bg-[#105238] text-[#8ee01a] font-bold border-[#105238]"
+                      : "bg-white text-slate-700 border-slate-200 hover:border-[#105238]/40",
+                  )}
+                >
+                  {isSelected ? (
+                    <Check className="w-3 h-3 shrink-0" />
+                  ) : (
+                    <MapPin className="w-3 h-3 shrink-0 text-[#105238]" />
+                  )}
+                  <span className="truncate">{r.name}</span>
+                </button>
+              )
+            })}
           </div>
-        )}
-
-        <div className="flex items-center gap-1.5 mb-2 overflow-x-auto pb-1 scrollbar-hide">
-          {[
-            { id: "ALL", label: "Todas", icon: Navigation },
-            { id: "INTERURBANO", label: "Interurbanas", icon: Bus },
-            { id: "URBANO", label: "Urbanas", icon: Car },
-            { id: "TOUR", label: "Tours & Playas", icon: Compass },
-          ].map((mode) => {
-            const isSelected = routeTypeFilter === mode.id
-            const IconComp = mode.icon
-            return (
-              <button
-                key={mode.id}
-                type="button"
-                onClick={() => setRouteTypeFilter(mode.id as any)}
-                className={cn(
-                  "px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all shrink-0 flex items-center gap-1 border cursor-pointer",
-                  isSelected
-                    ? "bg-[#105238] text-white border-[#105238]"
-                    : "bg-[#f0f2f5] text-slate-700 border-transparent hover:bg-slate-200/80",
-                )}
-              >
-                <IconComp className="w-3 h-3" />
-                <span>{mode.label}</span>
-              </button>
-            )
-          })}
         </div>
-
-        <div className="relative mb-2">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={routeSearchTerm}
-            onChange={(e) => setRouteSearchTerm(e.target.value)}
-            placeholder="Buscar ruta o destino... ej. Tunco, Suchitoto"
-            className="w-full pl-8 pr-7 py-2 text-xs rounded-xl bg-[#f0f2f5] border border-transparent focus:bg-white focus:outline-none focus:border-[#105238]/40 font-medium text-slate-800 placeholder:text-slate-500 transition-all"
-          />
-          {routeSearchTerm && (
-            <button
-              type="button"
-              onClick={() => setRouteSearchTerm("")}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-slate-400 hover:text-slate-600 cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-
-        <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1.5 bg-slate-50 rounded-2xl border border-slate-200/70 custom-scrollbar">
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedPrefRoute("ALL")
-              if (typeof window !== "undefined") {
-                localStorage.setItem("palenque_go_selected_route", "ALL")
-              }
-            }}
-            className={cn(
-              "px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1.5 border cursor-pointer",
-              selectedPrefRoute === "ALL"
-                ? "bg-[#105238] text-[#8ee01a] border-[#105238]"
-                : "bg-white text-slate-700 border-slate-200 hover:border-[#105238]/40",
-            )}
-          >
-            {selectedPrefRoute === "ALL" ? (
-              <Check className="w-3 h-3 shrink-0" />
-            ) : (
-              <Navigation className="w-3 h-3 text-slate-400 shrink-0" />
-            )}
-            <span>Cualquier ruta (Todas)</span>
-          </button>
-
-          {filteredRoutes.slice(0, 25).map((r) => {
-            const isSelected = selectedPrefRoute === r.name
-            return (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => {
-                  setSelectedPrefRoute(r.name)
-                  if (isSidebarMode) setDeckFilter("MAP_MATCH")
-                  if (typeof window !== "undefined") {
-                    localStorage.setItem("palenque_go_selected_route", r.name)
-                  }
-                }}
-                className={cn(
-                  "px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all text-left truncate max-w-full flex items-center gap-1.5 border cursor-pointer",
-                  isSelected
-                    ? "bg-[#105238] text-[#8ee01a] font-bold border-[#105238]"
-                    : "bg-white text-slate-700 border-slate-200 hover:border-[#105238]/40",
-                )}
-              >
-                {isSelected ? (
-                  <Check className="w-3 h-3 shrink-0" />
-                ) : (
-                  <MapPin className="w-3 h-3 shrink-0 text-[#105238]" />
-                )}
-                <span className="truncate">{r.name}</span>
-              </button>
-            )
-          })}
-        </div>
-      </div>
+      )}
 
       {/* Paso 3: Presupuesto */}
       <div>
@@ -1423,12 +1727,7 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
                   service={service}
                   isFront={isFront}
                   onSwipe={handleSwipe}
-                  onInfoClick={() => {
-                    if (typeof window !== "undefined") {
-                      sessionStorage.setItem("palenque_return_tab", "rutas")
-                    }
-                    router.push(`/s/${service.id}?from=rutas`)
-                  }}
+                  onInfoClick={() => openCardDetail(service)}
                   onOpenPoolInfo={() => setShowPoolInfoModal(true)}
                   pools={pools}
                   onNavigate={onNavigate}
@@ -1455,12 +1754,7 @@ export function SwipeGoScreen({ onNavigate, onBack }: SwipeGoScreenProps) {
               </button>
 
               <button
-                onClick={() => {
-                  if (typeof window !== "undefined") {
-                    sessionStorage.setItem("palenque_return_tab", "rutas")
-                  }
-                  router.push(`/s/${deck[currentIndex].id}?from=rutas`)
-                }}
+                onClick={() => openCardDetail(deck[currentIndex])}
                 className="w-11 h-11 lg:w-12 lg:h-12 rounded-full bg-[#eaf0e2] shadow-md flex items-center justify-center border border-[#105238]/30 hover:scale-105 active:scale-95 transition-all text-[#105238] cursor-pointer"
                 title="Ver detalles completos (Flecha arriba)"
               >
