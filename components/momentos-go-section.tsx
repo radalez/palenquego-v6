@@ -22,6 +22,11 @@ import {
   Loader2,
   CheckCircle2,
   Store as StoreIcon,
+  Share2,
+  Download,
+  Copy,
+  Check,
+  MessageCircle,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -68,6 +73,8 @@ export interface MomentoGoItem {
   expira_el?: string | null
   es_permanente: boolean
   visto?: boolean
+  download_watermarked_url?: string | null
+  share_url?: string | null
   creado_el: string
 }
 
@@ -149,6 +156,7 @@ export function MomentosGoCarousel({
   onExecuteAction,
 }: MomentosGoCarouselProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const [copiedCardId, setCopiedCardId] = useState<number | null>(null)
 
   return (
     <div className="bg-card border border-border rounded-3xl p-4 shadow-2xs">
@@ -235,9 +243,42 @@ export function MomentosGoCarousel({
                       <Play className="w-2.5 h-2.5 fill-current" />
                       {item.es_permanente ? "Promo" : "24h"}
                     </span>
-                    {!item.visto && (
-                      <span className="w-2 h-2 rounded-full bg-[#8ee01a] shadow-sm" title="Nuevo" />
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      {!item.visto && (
+                        <span className="w-2 h-2 rounded-full bg-[#8ee01a] shadow-sm" title="Nuevo" />
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          const url =
+                            typeof window !== "undefined"
+                              ? `${window.location.origin}/m/${item.id}`
+                              : item.share_url || `https://palenquegov6.netlify.app/m/${item.id}`
+                          if (typeof navigator !== "undefined" && typeof (navigator as any).share === "function") {
+                            navigator
+                              .share({
+                                title: item.titulo,
+                                text: `${item.titulo} — Mira este Momento Go en PalenqueGo`,
+                                url,
+                              })
+                              .catch(() => {})
+                          } else if (typeof navigator !== "undefined" && navigator.clipboard) {
+                            navigator.clipboard.writeText(url)
+                            setCopiedCardId(item.id)
+                            setTimeout(() => setCopiedCardId(null), 2000)
+                          }
+                        }}
+                        title={copiedCardId === item.id ? "Enlace público copiado" : "Compartir Momento Go"}
+                        className="w-6 h-6 rounded-full bg-black/55 hover:bg-[#105238] text-white hover:text-[#8ee01a] flex items-center justify-center transition-colors cursor-pointer"
+                      >
+                        {copiedCardId === item.id ? (
+                          <Check className="w-3 h-3 text-[#8ee01a]" />
+                        ) : (
+                          <Share2 className="w-3 h-3" />
+                        )}
+                      </button>
+                    </div>
                   </div>
 
                   <div className="absolute bottom-2.5 left-2.5 right-2.5 space-y-1.5">
@@ -340,6 +381,9 @@ export function MomentosGoViewerModal({
   const [muted, setMuted] = useState(false)
   const [photoIdx, setPhotoIdx] = useState(0)
   const [isDesktop, setIsDesktop] = useState(true)
+  const [showShareMenu, setShowShareMenu] = useState(false)
+  const [copiedLink, setCopiedLink] = useState(false)
+  const [downloadingWm, setDownloadingWm] = useState(false)
   const touchStartY = useRef<number | null>(null)
   const wheelLock = useRef<number>(0)
 
@@ -357,6 +401,8 @@ export function MomentosGoViewerModal({
   useEffect(() => {
     if (!item) return
     setPhotoIdx(0)
+    setShowShareMenu(false)
+    setCopiedLink(false)
     onMarkViewed(item.id)
   }, [item?.id])
 
@@ -383,6 +429,61 @@ export function MomentosGoViewerModal({
     Array.isArray(item.media_items) && item.media_items.length > 0
       ? item.media_items
       : [item.media_cloudinary_url]
+
+  const publicShareUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/m/${item.id}`
+      : item.share_url || `https://palenquegov6.netlify.app/m/${item.id}`
+
+  const handleShareMomento = (network: "whatsapp" | "facebook" | "x" | "copy" | "native") => {
+    const shareText = `${item.titulo} — Mira este Momento Go en PalenqueGo`
+    if (network === "copy") {
+      if (typeof navigator !== "undefined" && navigator.clipboard) {
+        navigator.clipboard.writeText(publicShareUrl)
+        setCopiedLink(true)
+        setTimeout(() => setCopiedLink(false), 2200)
+      }
+      return
+    }
+    if (network === "native" && typeof navigator !== "undefined" && typeof (navigator as any).share === "function") {
+      navigator.share({ title: item.titulo, text: shareText, url: publicShareUrl }).catch(() => {})
+      setShowShareMenu(false)
+      return
+    }
+    if (network === "whatsapp") {
+      window.open(
+        `https://wa.me/?text=${encodeURIComponent(`${shareText}\n${publicShareUrl}`)}`,
+        "_blank",
+        "noopener,noreferrer",
+      )
+    } else if (network === "facebook") {
+      window.open(
+        `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(publicShareUrl)}`,
+        "_blank",
+        "noopener,noreferrer",
+      )
+    } else if (network === "x") {
+      window.open(
+        `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(publicShareUrl)}`,
+        "_blank",
+        "noopener,noreferrer",
+      )
+    }
+    setShowShareMenu(false)
+  }
+
+  const handleDownloadWatermarked = () => {
+    if (!item.download_watermarked_url) return
+    setDownloadingWm(true)
+    const a = document.createElement("a")
+    a.href = item.download_watermarked_url
+    a.target = "_blank"
+    a.rel = "noopener noreferrer"
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    setTimeout(() => setDownloadingWm(false), 2200)
+  }
 
   const stepMomento = (dir: "prev" | "next") => {
     if (dir === "next" && activeIndex < momentos.length - 1) {
@@ -489,9 +590,33 @@ export function MomentosGoViewerModal({
           </div>
         </div>
 
-        {/* Right vertical step buttons */}
-        <div className="relative z-10 px-4 flex justify-end">
-          <div className="flex flex-col gap-2">
+        {/* Right vertical step + share/download buttons on mobile */}
+        <div className="relative z-30 px-4 flex justify-end">
+          <div className="flex flex-col gap-2.5 items-center">
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof navigator !== "undefined" && typeof (navigator as any).share === "function") {
+                  handleShareMomento("native")
+                } else {
+                  handleShareMomento("copy")
+                }
+              }}
+              className="w-10 h-10 rounded-full bg-[#105238]/90 border border-[#8ee01a]/50 text-[#8ee01a] flex items-center justify-center shadow-md"
+              title="Compartir enlace público"
+            >
+              {copiedLink ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
+            </button>
+            {item.download_watermarked_url && (
+              <button
+                type="button"
+                onClick={handleDownloadWatermarked}
+                className="w-10 h-10 rounded-full bg-[#eaf0e2] text-[#105238] flex items-center justify-center shadow-md"
+                title="Descargar con marca PalenqueGo"
+              >
+                <Download className="w-4 h-4" />
+              </button>
+            )}
             <button
               type="button"
               disabled={activeIndex === 0}
@@ -675,6 +800,76 @@ export function MomentosGoViewerModal({
                   </p>
                 </div>
               )}
+
+              {/* Acciones de Compartir en Redes Sociales + Descargar Video con Marca estilo TikTok */}
+              <div className="pt-1 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative flex-1 min-w-[145px]">
+                    <button
+                      type="button"
+                      onClick={() => setShowShareMenu((v) => !v)}
+                      className="w-full h-9 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <Share2 className="w-3.5 h-3.5 text-[#8ee01a]" />
+                      <span>Compartir en redes</span>
+                    </button>
+
+                    {showShareMenu && (
+                      <div className="absolute left-0 right-0 top-11 z-40 bg-[#0d281c] border border-[#8ee01a]/40 rounded-2xl p-2 shadow-2xl space-y-1">
+                        <button
+                          type="button"
+                          onClick={() => handleShareMomento("whatsapp")}
+                          className="w-full px-3 py-2 rounded-xl hover:bg-white/10 text-left text-xs font-bold text-white flex items-center gap-2 cursor-pointer"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5 text-[#8ee01a]" />
+                          <span>WhatsApp</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleShareMomento("facebook")}
+                          className="w-full px-3 py-2 rounded-xl hover:bg-white/10 text-left text-xs font-bold text-white flex items-center gap-2 cursor-pointer"
+                        >
+                          <Share2 className="w-3.5 h-3.5 text-[#8ee01a]" />
+                          <span>Facebook</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleShareMomento("x")}
+                          className="w-full px-3 py-2 rounded-xl hover:bg-white/10 text-left text-xs font-bold text-white flex items-center gap-2 cursor-pointer"
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-[#8ee01a]" />
+                          <span>X (Twitter)</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleShareMomento("copy")}
+                          className="w-full px-3 py-2 rounded-xl hover:bg-white/10 text-left text-xs font-bold text-white flex items-center gap-2 cursor-pointer"
+                        >
+                          {copiedLink ? (
+                            <Check className="w-3.5 h-3.5 text-[#8ee01a]" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5 text-[#8ee01a]" />
+                          )}
+                          <span>{copiedLink ? "Enlace copiado" : "Copiar enlace público"}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {item.download_watermarked_url && (
+                    <button
+                      type="button"
+                      onClick={handleDownloadWatermarked}
+                      disabled={downloadingWm}
+                      title="Descarga el video/foto con el logo de PalenqueGo y tu @usuario"
+                      className="flex-1 min-w-[155px] h-9 px-3 rounded-xl bg-[#eaf0e2] hover:bg-white text-[#105238] text-xs font-black flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+                    >
+                      <Download className="w-3.5 h-3.5 shrink-0" />
+                      <span>{downloadingWm ? "Preparando..." : "Descargar con marca"}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
 
             <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-3">

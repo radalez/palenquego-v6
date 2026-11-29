@@ -121,6 +121,10 @@ export default function Home() {
     if (typeof window === "undefined") return;
     const urlParams = new URLSearchParams(window.location.search);
     const tabParam = urlParams.get("tab") as ActiveTab;
+    const authParam = urlParams.get("auth");
+    if (authParam === "register" || authParam === "login") {
+      setAuthView(authParam);
+    }
     const returnTab = sessionStorage.getItem("palenque_return_tab") as ActiveTab;
 
     if (tabParam) {
@@ -188,12 +192,27 @@ export default function Home() {
   const [, setQueryParams] = useState<Record<string, string>>({})
 
   const handleLoginSuccess = () => {
+    if (typeof window !== "undefined") {
+      const pendingRedirect = sessionStorage.getItem("palenque_post_auth_redirect")
+      if (pendingRedirect && hasCompletedOnboarding && hasChosenIntentions) {
+        sessionStorage.removeItem("palenque_post_auth_redirect")
+        window.location.href = pendingRedirect
+        return
+      }
+    }
     setShowOnboarding(true)
   }
 
   const handleOnboardingComplete = () => {
     completeOnboarding()
     setShowOnboarding(false)
+    if (typeof window !== "undefined") {
+      const pendingRedirect = sessionStorage.getItem("palenque_post_auth_redirect")
+      if (pendingRedirect) {
+        sessionStorage.removeItem("palenque_post_auth_redirect")
+        window.location.href = pendingRedirect
+      }
+    }
   }
 
   const handleNavigateToBilling = () => {
