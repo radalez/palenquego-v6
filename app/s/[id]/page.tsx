@@ -75,7 +75,7 @@ const ScriptInjector = ({ htmlContent }: { htmlContent: string }) => {
 export default function ServiceDetailPage({ params }: ServiceDetailPageProps) {
   const router = useRouter()
   const resolvedParams = use(params)
-  const { services, fetchServiceById, toggleFavoritePreference, userFavorites } = useAppStore()
+  const { services, fetchServiceById, toggleFavoritePreference, userFavorites, bookings, currentUser, fetchMyBookings } = useAppStore()
   const [currentImageIndex, setCurrentImageIndex] = useState(0)
   const [showBookingModal, setShowBookingModal] = useState(false)
   const [activeSection, setActiveSection] = useState<string>("vista-general")
@@ -83,9 +83,14 @@ export default function ServiceDetailPage({ params }: ServiceDetailPageProps) {
   const [copiedLink, setCopiedLink] = useState(false)
   const [isDesktopSidebarCollapsed, setIsDesktopSidebarCollapsed] = useState(true)
   const [expiredPromoNotice, setExpiredPromoNotice] = useState<string | null>(null)
+  const [nowMs, setNowMs] = useState<number>(() => Date.now())
   const sharePopoverRef = useRef<HTMLDivElement>(null)
 
   const serviceId = parseInt(resolvedParams.id)
+
+  useEffect(() => {
+    fetchMyBookings?.()
+  }, [fetchMyBookings])
 
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -158,6 +163,15 @@ export default function ServiceDetailPage({ params }: ServiceDetailPageProps) {
   }, [serviceId])
 
   useEffect(() => {
+    if (!service?.oferta_flash) return
+    setNowMs(Date.now())
+    const timer = setInterval(() => {
+      setNowMs(Date.now())
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [service?.oferta_flash])
+
+  useEffect(() => {
     if (!showDesktopShare) return
     const handleClickOutside = (e: MouseEvent) => {
       if (sharePopoverRef.current && !sharePopoverRef.current.contains(e.target as Node)) {
@@ -221,7 +235,30 @@ export default function ServiceDetailPage({ params }: ServiceDetailPageProps) {
       ? service.galleryImages
       : [service.image || "/placeholder.svg"]
   const isFavorite = userFavorites.some((f) => f.serviceId === service.id)
-  const hasActiveFlash = Boolean(service.oferta_flash && service.oferta_flash.cupos_disponibles > 0)
+
+  const flashEndIso = service.oferta_flash
+    ? (service.oferta_flash as any).fecha_expiracion || service.oferta_flash.fecha_fin
+    : null
+  const flashEndMs = flashEndIso ? new Date(flashEndIso).getTime() : NaN
+  const flashDiffMs = !Number.isNaN(flashEndMs) ? Math.max(0, flashEndMs - nowMs) : 0
+  const isFlashTimeValid = Number.isNaN(flashEndMs) ? true : flashDiffMs > 0
+  const hasActiveFlash = Boolean(
+    service.oferta_flash && service.oferta_flash.cupos_disponibles > 0 && isFlashTimeValid,
+  )
+
+  const countdownDays = Math.floor(flashDiffMs / (1000 * 60 * 60 * 24))
+  const countdownHours = Math.floor((flashDiffMs / (1000 * 60 * 60)) % 24)
+  const countdownMinutes = Math.floor((flashDiffMs / (1000 * 60)) % 60)
+  const countdownSeconds = Math.floor((flashDiffMs / 1000) % 60)
+  const pad2 = (n: number) => String(n).padStart(2, "0")
+
+  const myServiceBookings = (bookings || []).filter((b) => {
+    if (b.status === ("CANCELADA" as any)) return false
+    const matchesSvc = Number((b as any).serviceId || b.service?.id) === service.id
+    if (!matchesSvc) return false
+    if (!currentUser) return false
+    return b.userId === currentUser.id || (!b.userId && b.userEmail === currentUser.email)
+  })
 
   const handleWhatsApp = () => {
     if (service.socialLinks?.whatsapp) {
@@ -822,6 +859,70 @@ export default function ServiceDetailPage({ params }: ServiceDetailPageProps) {
                   </>
                 )}
 
+                {/* Contador regresivo de Oferta Flash arriba del botón de reserva */}
+                {hasActiveFlash && service.oferta_flash && ! Number.isNaN(flashEndMs) && (
+                  <div className="rounded-2xl bg-[#eaf0e2] dark:bg-[#105238]/25 border border-[#8ee01a] p-3 space-y-2 shadow-2xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#105238] dark:text-[#8ee01a]">
+                        <Clock className="w-3.5 h-3.5" />
+                        Termina en
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-[#105238] text-[#8ee01a] text-[10px] font-black">
+                        Quedan {service.oferta_flash.cupos_disponibles} de {service.oferta_flash.cupos_totales} cupos
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-1.5 text-center tabular-nums">
+                      <div className="bg-white dark:bg-background border border-[#aeb6a1]/60 rounded-xl py-1.5">
+                        <span className="block text-sm font-black text-[#105238] dark:text-[#8ee01a] leading-none">
+                          {pad2(countdownDays)}
+                        </span>
+                        <span className="text-[9px] font-bold uppercase text-muted-foreground">Días</span>
+                      </div>
+                      <div className="bg-white dark:bg-background border border-[#aeb6a1]/60 rounded-xl py-1.5">
+                        <span className="block text-sm font-black text-[#105238] dark:text-[#8ee01a] leading-none">
+                          {pad2(countdownHours)}
+                        </span>
+                        <span className="text-[9px] font-bold uppercase text-muted-foreground">Hrs</span>
+                      </div>
+                      <div className="bg-white dark:bg-background border border-[#aeb6a1]/60 rounded-xl py-1.5">
+                        <span className="block text-sm font-black text-[#105238] dark:text-[#8ee01a] leading-none">
+                          {pad2(countdownMinutes)}
+                        </span>
+                        <span className="text-[9px] font-bold uppercase text-muted-foreground">Min</span>
+                      </div>
+                      <div className="bg-[#105238] rounded-xl py-1.5">
+                        <span className="block text-sm font-black text-[#8ee01a] leading-none">
+                          {pad2(countdownSeconds)}
+                        </span>
+                        <span className="text-[9px] font-bold uppercase text-white/80">Seg</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Contador / indicador si el usuario ya tiene reservas activas en este servicio */}
+                {myServiceBookings.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => navigateToTab("pool")}
+                    className="w-full rounded-2xl bg-[#eaf0e2]/80 hover:bg-[#eaf0e2] border border-[#105238]/25 px-3.5 py-2.5 flex items-center justify-between gap-2 transition-colors cursor-pointer text-left"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-6 h-6 rounded-full bg-[#105238] text-[#8ee01a] text-xs font-black flex items-center justify-center shrink-0">
+                        {myServiceBookings.length}
+                      </span>
+                      <span className="text-xs font-extrabold text-[#105238] truncate">
+                        {myServiceBookings.length === 1
+                          ? "Tu reserva en este servicio"
+                          : `Tus ${myServiceBookings.length} reservas aquí`}
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-bold text-[#105238] underline shrink-0">
+                      Ver detalle
+                    </span>
+                  </button>
+                )}
+
                 <Button
                   className="w-full h-13 bg-[#105238] hover:bg-[#0c3e2b] text-white rounded-2xl font-black text-base shadow-md transition-all active:scale-[0.99] cursor-pointer"
                   onClick={() => setShowBookingModal(true)}
@@ -959,6 +1060,33 @@ export default function ServiceDetailPage({ params }: ServiceDetailPageProps) {
             </>
           )}
         </div>
+        {hasActiveFlash && service.oferta_flash && !Number.isNaN(flashEndMs) && (
+          <div className="rounded-2xl bg-[#eaf0e2] border border-[#8ee01a] px-3.5 py-2 flex items-center justify-between gap-2 shadow-md tabular-nums">
+            <span className="inline-flex items-center gap-1.5 text-xs font-black text-[#105238]">
+              <Clock className="w-3.5 h-3.5" />
+              {countdownDays > 0 ? `${pad2(countdownDays)}d ` : ""}
+              {pad2(countdownHours)}h : {pad2(countdownMinutes)}m : {pad2(countdownSeconds)}s
+            </span>
+            <span className="px-2 py-0.5 rounded-full bg-[#105238] text-[#8ee01a] text-[10px] font-black">
+              {service.oferta_flash.cupos_disponibles} cupos
+            </span>
+          </div>
+        )}
+        {myServiceBookings.length > 0 && (
+          <button
+            type="button"
+            onClick={() => navigateToTab("pool")}
+            className="w-full rounded-2xl bg-[#eaf0e2] border border-[#105238]/30 px-3.5 py-2 flex items-center justify-between gap-2 shadow-md cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-2 text-xs font-extrabold text-[#105238]">
+              <span className="w-5 h-5 rounded-full bg-[#105238] text-[#8ee01a] text-[11px] font-black flex items-center justify-center">
+                {myServiceBookings.length}
+              </span>
+              {myServiceBookings.length === 1 ? "Reserva activa en este servicio" : "Reservas activas aquí"}
+            </span>
+            <span className="text-[11px] font-bold text-[#105238] underline">Ver</span>
+          </button>
+        )}
         <div className={`flex ${service.chatbotScript ? "justify-start" : "justify-center"} w-full`}>
           <Button
             className={`h-14 bg-[#105238] hover:bg-[#0c3e2b] text-white rounded-full font-black text-lg shadow-xl ${

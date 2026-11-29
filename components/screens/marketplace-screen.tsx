@@ -112,7 +112,7 @@ function FlashCountdown({ fechaFin }: { fechaFin: string }) {
 
 const categories = [
   { id: "all", label: "Todo", icon: Flame },
-  { id: "flash", label: "Ofertas Flash", icon: Zap, isSpecial: true },
+  { id: "flash", label: "Ofertas", modalLabel: "Ofertas Flash", icon: Zap, isSpecial: true },
   { id: "hotel", label: "Hoteles", icon: Bed },
   { id: "restaurante", label: "Restaurantes", icon: Utensils },
   { id: "surf", label: "Surf", icon: Waves },
@@ -1368,11 +1368,21 @@ interface TravelerPost {
   comments: ServiceComment[]
 }
 
+function isServiceActiveFlash(service: Service): boolean {
+  if (!service?.oferta_flash || (service.oferta_flash.cupos_disponibles ?? 0) <= 0) return false
+  const expStr = (service.oferta_flash as any).fecha_expiracion || service.oferta_flash.fecha_fin
+  if (expStr) {
+    const exp = new Date(expStr).getTime()
+    if (!Number.isNaN(exp) && exp <= Date.now()) return false
+  }
+  return true
+}
+
 function matchesCategory(service: Service, selectedCategory: string): boolean {
   if (selectedCategory === "all") return true
 
   if (selectedCategory === "flash") {
-    return Boolean(service.oferta_flash && (service.oferta_flash.cupos_disponibles ?? 0) > 0)
+    return isServiceActiveFlash(service)
   }
 
   const catName = (service.category || service.categoria?.nombre || "").toLowerCase()
@@ -1750,27 +1760,60 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
 
   useEffect(() => {
     let active = true
+    const mapRawCatalogItem = (s: any): Service => ({
+      ...s,
+      id: s.id,
+      name: s.nombre || s.name || "Experiencia PalenqueGo",
+      description: s.descripcion || s.description || "",
+      location: s.ubicacion || s.location || "El Salvador",
+      price: parseFloat(s.precio_base) || parseFloat(s.price) || 0,
+      image: getProxyImage(s.imagen_principal || s.imagen_url || s.image || ""),
+      rating: parseFloat(s.calificacion) || s.rating || 5.0,
+      reviews: parseInt(s.numero_resenas) || s.reviews || 0,
+      businessId: s.tienda?.id || s.businessId,
+      businessName: s.tienda?.nombre_comercial || s.businessName,
+      businessAvatar: s.tienda?.logo ? getProxyImage(s.tienda.logo) : s.businessAvatar,
+      category: s.categoria?.nombre || s.category || "General",
+      spotsLeft: s.oferta_flash ? s.oferta_flash.cupos_disponibles : (s.cupos_disponibles || s.spotsLeft || 0),
+      isRemate: Boolean(s.oferta_flash || s.en_oferta || s.isRemate),
+      discount: s.oferta_flash ? s.oferta_flash.descuento_porcentaje : (s.descuento || s.discount || 0),
+      oferta_flash: s.oferta_flash || null,
+    })
+
+    // 1. Preload ALL active Ofertas Flash so they are immediately available at #1 without requiring Likes
+    fetch("/api-proxy/catalog/?cat=flash&page_size=50")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !data) return
+        const rawFlash = Array.isArray(data) ? data : data.results || []
+        if (rawFlash.length === 0) return
+        const mappedFlash: Service[] = rawFlash.map(mapRawCatalogItem)
+        setGlobalCatalogPool((prev) => {
+          const byId = new Map(prev.map((item) => [item.id, item]))
+          for (const item of mappedFlash) byId.set(item.id, item)
+          return Array.from(byId.values()).slice(0, 200)
+        })
+        const currentStore = useAppStore.getState().services
+        const mergedStore = new Map<number, Service>()
+        for (const item of mappedFlash) mergedStore.set(item.id, item)
+        for (const item of currentStore) {
+          if (!mergedStore.has(item.id)) mergedStore.set(item.id, item)
+        }
+        useAppStore.setState({ services: Array.from(mergedStore.values()) })
+      })
+      .catch(() => {})
+
+    // 2. Preload broad cross-category catalog pool
     fetch("/api-proxy/catalog/?page_size=80&random=1")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!active || !data) return
         const rawList = Array.isArray(data) ? data : data.results || []
-        const mapped: Service[] = rawList.map((s: any) => ({
-          ...s,
-          id: s.id,
-          name: s.nombre || s.name || "Experiencia PalenqueGo",
-          description: s.descripcion || s.description || "",
-          location: s.ubicacion || s.location || "El Salvador",
-          price: parseFloat(s.precio_base) || parseFloat(s.price) || 0,
-          image: getProxyImage(s.imagen_principal || s.imagen_url || s.image || ""),
-          rating: parseFloat(s.calificacion) || s.rating || 5.0,
-          category: s.categoria?.nombre || s.category || "General",
-          oferta_flash: s.oferta_flash || null,
-        }))
+        const mapped: Service[] = rawList.map(mapRawCatalogItem)
         setGlobalCatalogPool((prev) => {
           const byId = new Map(prev.map((item) => [item.id, item]))
           for (const item of mapped) byId.set(item.id, item)
-          return Array.from(byId.values()).slice(0, 160)
+          return Array.from(byId.values()).slice(0, 200)
         })
       })
       .catch(() => {})
@@ -1947,6 +1990,14 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
 
   const buildUnseenCatalogQuery = useCallback(() => {
     const params = new URLSearchParams()
+    const cleanSearch = debouncedSearchQuery.trim()
+    if (cleanSearch) {
+      // Global unrestricted search across all experiences when the user types in the search box
+      params.set("page_size", "50")
+      params.set("search", cleanSearch)
+      return `?${params.toString()}`
+    }
+
     params.set("page_size", String(BATCH_SIZE))
     params.set("random", "1")
     if (selectedCategory && selectedCategory !== "all") {
@@ -1954,11 +2005,8 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
     } else if (onlyPreferred && preferredCategories.length > 0) {
       params.set("cats", preferredCategories.join(","))
     }
-    if (debouncedSearchQuery.trim()) {
-      params.set("search", debouncedSearchQuery.trim())
-    }
     // Only send exclude_ids in the general "all" feed and ONLY when NOT searching
-    if ((!selectedCategory || selectedCategory === "all") && !debouncedSearchQuery.trim()) {
+    if (!selectedCategory || selectedCategory === "all") {
       const seenArr = Array.from(seenIdsRef.current)
       if (seenArr.length > 0) {
         params.set("exclude_ids", seenArr.slice(-600).join(","))
@@ -2286,7 +2334,11 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
       localStorage.setItem("palenque_experiencias_prefs", JSON.stringify(prefs))
     }
     setShowPreferencesModal(false)
-    if (prefs.length > 0) setOnlyPreferred(true)
+    setSelectedCategory("all")
+    setOnlyPreferred(prefs.length > 0)
+    setCurrentBatchIds([])
+    setAllUnseenExhausted(false)
+    setFeedSeed(Math.floor(Math.random() * 99999) + 1)
   }
 
   const handleReactionMouseEnter = (serviceId: number) => {
@@ -2748,41 +2800,80 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
 
   const effectiveSearchQuery = (searchQuery || filters.searchQuery || "").trim().toLowerCase()
 
-  const filteredServices = useMemo(() => {
-    // When searching, use all available loaded services across current feed and global pool
-    const source = effectiveSearchQuery && globalCatalogPool.length > 0
-      ? Array.from(new Map([...services, ...globalCatalogPool].map((s) => [s.id, s])).values())
-      : services
+  const { filteredServices, preferredHadZeroMatches } = useMemo(() => {
+    const byId = new Map<number, Service>()
+    for (const s of globalCatalogPool) byId.set(s.id, s)
+    for (const s of services) byId.set(s.id, s)
+    const allKnown = Array.from(byId.values())
 
-    return source.filter((service) => {
-      if (effectiveSearchQuery) {
+    // 1. When typing in the search bar, search across ALL experiences without locking to Para ti or previous category
+    if (effectiveSearchQuery) {
+      const searched = allKnown.filter((service) => {
         const name = (service.name || "").toLowerCase()
         const cat = (service.category || service.categoria?.nombre || "").toLowerCase()
         const loc = (service.location || "").toLowerCase()
         const desc = (service.description || "").toLowerCase()
-        const storeName = ((service as any).store?.name || (service as any).tienda?.nombre_comercial || "").toLowerCase()
+        const storeName = (
+          service.businessName ||
+          (service as any).store?.name ||
+          (service as any).tienda?.nombre_comercial ||
+          ""
+        ).toLowerCase()
+        const flashTitle = (service.oferta_flash?.titulo_promocional || "").toLowerCase()
 
-        const matches =
+        const matchesText =
           name.includes(effectiveSearchQuery) ||
           cat.includes(effectiveSearchQuery) ||
           loc.includes(effectiveSearchQuery) ||
           desc.includes(effectiveSearchQuery) ||
-          storeName.includes(effectiveSearchQuery)
+          storeName.includes(effectiveSearchQuery) ||
+          flashTitle.includes(effectiveSearchQuery)
 
-        if (!matches) return false
-      }
+        if (!matchesText) return false
+        if (filters.ratingMin > 0 && service.rating < filters.ratingMin) return false
+        if (filters.priceMin > 0 && service.price < filters.priceMin) return false
+        if (filters.priceMax < 500 && service.price > filters.priceMax) return false
+        return true
+      })
+      return { filteredServices: searched, preferredHadZeroMatches: false }
+    }
+
+    // Apply numeric range filters first
+    const baseFiltered = allKnown.filter((service) => {
       if (filters.ratingMin > 0 && service.rating < filters.ratingMin) return false
       if (filters.priceMin > 0 && service.price < filters.priceMin) return false
       if (filters.priceMax < 500 && service.price > filters.priceMax) return false
       return true
     })
-  }, [services, globalCatalogPool, effectiveSearchQuery, filters])
 
-  // Dynamic, category-interleaved ordering so the feed never feels repetitive
+    // 2. Explicit category pill selected (e.g., "Ofertas", "Hoteles", etc.)
+    if (selectedCategory && selectedCategory !== "all") {
+      return {
+        filteredServices: baseFiltered.filter((s) => matchesCategory(s, selectedCategory)),
+        preferredHadZeroMatches: false,
+      }
+    }
+
+    // 3. "Para ti" active with preferred categories
+    if (onlyPreferred && preferredCategories.length > 0) {
+      const matchedPrefs = baseFiltered.filter((s) =>
+        preferredCategories.some((pref) => matchesCategory(s, pref)),
+      )
+      if (matchedPrefs.length > 0) {
+        return { filteredServices: matchedPrefs, preferredHadZeroMatches: false }
+      }
+      // Graceful fallback when e.g. only "Ofertas Flash" is preferred and 0 flash offers exist right now
+      return { filteredServices: baseFiltered, preferredHadZeroMatches: true }
+    }
+
+    return { filteredServices: baseFiltered, preferredHadZeroMatches: false }
+  }, [services, globalCatalogPool, effectiveSearchQuery, filters, selectedCategory, onlyPreferred, preferredCategories])
+
+  // Dynamic, category-interleaved ordering with Ofertas Flash prioritized FIRST
   const orderedServices = useMemo(() => {
     if (filteredServices.length <= 1) return filteredServices
 
-    // When actively searching, sort by relevance (name starting with search first)
+    // When actively searching, sort by active flash + relevance (name starting with search first)
     if (effectiveSearchQuery) {
       return [...filteredServices].sort((a, b) => {
         const aName = (a.name || "").toLowerCase()
@@ -2790,6 +2881,9 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
         const aStarts = aName.startsWith(effectiveSearchQuery) ? 2 : aName.includes(effectiveSearchQuery) ? 1 : 0
         const bStarts = bName.startsWith(effectiveSearchQuery) ? 2 : bName.includes(effectiveSearchQuery) ? 1 : 0
         if (aStarts !== bStarts) return bStarts - aStarts
+        const aFlash = isServiceActiveFlash(a) ? 1 : 0
+        const bFlash = isServiceActiveFlash(b) ? 1 : 0
+        if (aFlash !== bFlash) return bFlash - aFlash
         return (b.rating || 0) - (a.rating || 0)
       })
     }
@@ -2799,17 +2893,32 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
       return x - Math.floor(x)
     }
 
-    const buckets = new Map<string, Service[]>()
+    // Pin active Flash Offers FIRST whenever "flash" is in preferredCategories (or when viewing Ofertas / All)
+    const prioritizeFlashFirst =
+      selectedCategory === "flash" ||
+      preferredCategories.includes("flash")
+
+    const flashPinned: Service[] = []
+    const regularPool: Service[] = []
     for (const s of filteredServices) {
+      if (prioritizeFlashFirst && isServiceActiveFlash(s)) {
+        flashPinned.push(s)
+      } else {
+        regularPool.push(s)
+      }
+    }
+    flashPinned.sort((a, b) => pseudoScore(a.id) - pseudoScore(b.id))
+
+    const buckets = new Map<string, Service[]>()
+    for (const s of regularPool) {
       const catKey = (s.category || s.categoria?.nombre || "general").toLowerCase().trim()
       if (!buckets.has(catKey)) buckets.set(catKey, [])
       buckets.get(catKey)!.push(s)
     }
 
-    // Shuffle inside each category bucket with feedSeed, keeping flash offers near top
     const bucketKeys = Array.from(buckets.keys()).sort((a, b) => {
-      const aPref = preferredCategories.some((p) => a.includes(p)) ? 1 : 0
-      const bPref = preferredCategories.some((p) => b.includes(p)) ? 1 : 0
+      const aPref = preferredCategories.some((p) => p !== "flash" && a.includes(p)) ? 1 : 0
+      const bPref = preferredCategories.some((p) => p !== "flash" && b.includes(p)) ? 1 : 0
       if (aPref !== bPref) return bPref - aPref
       return pseudoScore(a.charCodeAt(0) + a.length) - pseudoScore(b.charCodeAt(0) + b.length)
     })
@@ -2818,8 +2927,8 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
       buckets.get(key)!.sort((a, b) => pseudoScore(a.id) - pseudoScore(b.id))
     }
 
-    // Interleave round-robin across categories
-    const result: Service[] = []
+    // Interleave round-robin across categories after any pinned flash offers
+    const result: Service[] = [...flashPinned]
     let remaining = true
     let round = 0
     while (remaining) {
@@ -2834,7 +2943,7 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
       round++
     }
     return result
-  }, [filteredServices, feedSeed, preferredCategories, effectiveSearchQuery])
+  }, [filteredServices, feedSeed, preferredCategories, effectiveSearchQuery, selectedCategory])
 
   const discoveryCategories = useMemo(
     () => categories.filter((c) => c.id !== "all" && c.id !== "flash"),
@@ -3944,11 +4053,13 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
                         onClick={() => {
                           setSelectedCategory("all")
                           setOnlyPreferred((prev) => !prev)
+                          setCurrentBatchIds([])
+                          setAllUnseenExhausted(false)
                           setFeedSeed(Math.floor(Math.random() * 99999) + 1)
                         }}
                         className={cn(
                           "flex items-center gap-1.5 px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all text-xs font-bold cursor-pointer shrink-0 border",
-                          onlyPreferred && selectedCategory === "all"
+                          onlyPreferred && selectedCategory === "all" && !effectiveSearchQuery
                             ? "bg-[#f8faf7] text-[#105238] border-[#105238] shadow-xs"
                             : "bg-[#f0f2f5] hover:bg-[#e4e6eb] text-slate-700 border-transparent",
                         )}
@@ -3959,13 +4070,20 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
                     )}
 
                     {[
-                      ...categories.filter((c) => c.id === "all" || (c.id === "flash" && flashServices.length > 0)),
+                      ...categories.filter((c) => c.id === "all" || c.id === "flash"),
                       ...categories.filter((c) => c.id !== "all" && c.id !== "flash" && preferredCategories.includes(c.id)),
                       ...categories.filter((c) => c.id !== "all" && c.id !== "flash" && !preferredCategories.includes(c.id)),
                     ].map((cat) => {
                       const Icon = cat.icon
-                      const isActive = selectedCategory === cat.id && !(onlyPreferred && cat.id === "all")
+                      const isActive =
+                        !effectiveSearchQuery &&
+                        selectedCategory === cat.id &&
+                        !(onlyPreferred && cat.id === "all")
                       const isSpecial = (cat as any).isSpecial
+                      const pillLabel =
+                        cat.id === "flash" && flashServices.length > 0
+                          ? `${cat.label} (${flashServices.length})`
+                          : cat.label
                       return (
                         <button
                           key={cat.id}
@@ -3977,8 +4095,17 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
                               : "bg-[#f0f2f5] hover:bg-[#e4e6eb] text-slate-700 border-transparent",
                           )}
                         >
-                          <Icon className={cn("w-3.5 h-3.5", isActive ? "text-[#105238]" : (isSpecial ? "text-amber-500" : "text-slate-600"))} />
-                          <span>{cat.label}</span>
+                          <Icon
+                            className={cn(
+                              "w-3.5 h-3.5",
+                              isActive
+                                ? "text-[#105238]"
+                                : isSpecial
+                                  ? "text-[#105238]"
+                                  : "text-slate-600",
+                            )}
+                          />
+                          <span>{pillLabel}</span>
                         </button>
                       )
                     })}
@@ -4251,6 +4378,54 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
                       setCommentPickerMode(null)
                     }}
                   />
+                )}
+
+                {/* Notice when "Para ti" only had Ofertas Flash and 0 flash offers are currently live */}
+                {!effectiveSearchQuery &&
+                  selectedCategory === "all" &&
+                  onlyPreferred &&
+                  preferredHadZeroMatches && (
+                    <div className="bg-[#eaf0e2]/80 border border-[#aeb6a1] rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Zap className="w-4 h-4 text-[#105238] shrink-0" />
+                        <p className="text-xs font-semibold text-[#105238] leading-snug">
+                          No hay Ofertas Flash activas en este instante. Te mostramos otras experiencias recomendadas mientras se publican nuevas promociones.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                {/* Clean Empty State when clicking "Ofertas" pill or searching with 0 results */}
+                {visibleBatchServices.length === 0 && (
+                  <div className="bg-card border border-border rounded-3xl p-7 text-center space-y-3 shadow-2xs">
+                    <div className="w-12 h-12 rounded-2xl bg-[#eaf0e2] text-[#105238] flex items-center justify-center mx-auto">
+                      {selectedCategory === "flash" ? <Zap className="w-6 h-6" /> : <Search className="w-6 h-6" />}
+                    </div>
+                    <h3 className="font-extrabold text-base text-foreground">
+                      {effectiveSearchQuery
+                        ? `No encontramos resultados para "${searchQuery}"`
+                        : selectedCategory === "flash"
+                          ? "No hay Ofertas Flash activas en este momento"
+                          : "No hay experiencias en esta selección"}
+                    </h3>
+                    <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
+                      {effectiveSearchQuery
+                        ? "Prueba con otro nombre de lugar, restaurante, hotel o experiencia."
+                        : selectedCategory === "flash"
+                          ? "Las promociones relámpago tienen cupos y horarios limitados. En cuanto un comercio active una Oferta Flash aparecerá aquí de inmediato."
+                          : "Explora todas las categorías disponibles en el catálogo."}
+                    </p>
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery("")
+                        handleSelectCategorySmooth("all")
+                      }}
+                      className="h-9 px-4 rounded-full bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-black text-xs cursor-pointer"
+                    >
+                      Ver todas las experiencias
+                    </Button>
+                  </div>
                 )}
                 {visibleBatchServices.map((service, serviceIdx) => {
                   const hasFlashOffer = Boolean(
@@ -5790,7 +5965,7 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
                       </p>
                       <div className="flex flex-wrap gap-1.5">
                         {categories
-                          .filter((c) => c.id !== selectedCategory && (c.id !== "flash" || flashServices.length > 0))
+                          .filter((c) => c.id !== selectedCategory)
                           .map((cat) => {
                             const CatIcon = cat.icon
                             return (
@@ -6220,7 +6395,7 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
                       )}
                     >
                       <Icon className="w-3.5 h-3.5" />
-                      <span>{cat.label}</span>
+                      <span>{(cat as any).modalLabel || cat.label}</span>
                     </button>
                   )
                 })}
