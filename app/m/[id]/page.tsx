@@ -29,6 +29,7 @@ import {
   getMomentoMeta,
   getMomentoPoster,
   getYouTubeId,
+  PalenqueFloatingShareButton,
   type MomentoGoItem,
 } from "@/components/momentos-go-section"
 
@@ -454,112 +455,59 @@ export default function MomentoPublicPage({ params }: MomentoPublicPageProps) {
                 </div>
               )}
 
-              {/* Barra de Compartir en Redes y Descargar Video con Marca de Agua */}
-              <div className="space-y-2 pt-1">
-                <div className="flex flex-wrap gap-2">
-                  <div className="relative flex-1 min-w-[140px]">
-                    <button
-                      type="button"
-                      onClick={() => setShowShareMenu((v) => !v)}
-                      className="w-full h-10 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <Share2 className="w-3.5 h-3.5 text-[#8ee01a]" />
-                      <span>Compartir en redes</span>
-                    </button>
-
-                    {showShareMenu && (
-                      <div className="absolute left-0 right-0 bottom-12 z-30 bg-[#0d281c] border border-[#8ee01a]/35 rounded-2xl p-2 shadow-2xl space-y-1">
-                        <button
-                          type="button"
-                          onClick={() => handleShareSocial("whatsapp")}
-                          className="w-full px-3 py-2 rounded-xl hover:bg-white/10 text-left text-xs font-bold text-white flex items-center gap-2 cursor-pointer"
-                        >
-                          <MessageCircle className="w-3.5 h-3.5 text-[#8ee01a]" />
-                          <span>WhatsApp</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleShareSocial("facebook")}
-                          className="w-full px-3 py-2 rounded-xl hover:bg-white/10 text-left text-xs font-bold text-white flex items-center gap-2 cursor-pointer"
-                        >
-                          <Share2 className="w-3.5 h-3.5 text-[#8ee01a]" />
-                          <span>Facebook</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleShareSocial("x")}
-                          className="w-full px-3 py-2 rounded-xl hover:bg-white/10 text-left text-xs font-bold text-white flex items-center gap-2 cursor-pointer"
-                        >
-                          <Sparkles className="w-3.5 h-3.5 text-[#8ee01a]" />
-                          <span>X (Twitter)</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleCopyLink}
-                          className="w-full px-3 py-2 rounded-xl hover:bg-white/10 text-left text-xs font-bold text-white flex items-center gap-2 cursor-pointer"
-                        >
-                          {copied ? (
-                            <Check className="w-3.5 h-3.5 text-[#8ee01a]" />
-                          ) : (
-                            <Copy className="w-3.5 h-3.5 text-[#8ee01a]" />
-                          )}
-                          <span>{copied ? "Enlace copiado" : "Copiar enlace público"}</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {current.download_watermarked_url && (
-                    <button
-                      type="button"
-                      onClick={handleDownloadWatermarked}
-                      disabled={downloading}
-                      title="Descarga el video con el logo oficial de PalenqueGo y el @usuario"
-                      className="flex-1 min-w-[165px] h-10 px-3.5 rounded-xl bg-[#eaf0e2] hover:bg-white text-[#105238] text-xs font-black flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-                    >
-                      <Download className="w-3.5 h-3.5 shrink-0" />
-                      <span>{downloading ? "Preparando MP4..." : "Descargar con marca"}</span>
-                    </button>
-                  )}
-                </div>
-              </div>
+              {current.download_watermarked_url && (
+                <button
+                  type="button"
+                  onClick={handleDownloadWatermarked}
+                  disabled={downloading}
+                  title="Descarga el video con el logo oficial de PalenqueGo y el @usuario"
+                  className="w-full h-10 px-3.5 rounded-2xl bg-[#eaf0e2] hover:bg-white text-[#105238] text-xs font-black flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+                >
+                  <Download className="w-4 h-4 shrink-0" />
+                  <span>{downloading ? "Preparando MP4..." : "Descargar video con marca PalenqueGo"}</span>
+                </button>
+              )}
             </div>
 
-            {/* Botón Principal de Reserva / Pool + Navegación entre Momentos */}
+            {/* Botón Compartir (Píldora Flotante Oficial) + Reserva / Pool + Navegación */}
             <div className="space-y-3 pt-3 border-t border-white/10">
-              {current.modalidad !== "HISTORIA" ? (
-                <Button
-                  type="button"
-                  disabled={joiningPool}
-                  onClick={() => handlePrimaryAction(current)}
-                  className="w-full h-12 rounded-2xl bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] font-black text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer"
-                >
-                  {!isAuthenticated && <Lock className="w-4 h-4" />}
-                  <span>
-                    {joiningPool
-                      ? "Procesando..."
-                      : !isAuthenticated
-                        ? `${meta.cta} (Regístrate gratis)`
-                        : meta.cta}
-                  </span>
-                </Button>
-              ) : current.servicio || current.tienda ? (
-                <Button
-                  type="button"
-                  onClick={() => handlePrimaryAction(current)}
-                  className="w-full h-12 rounded-2xl bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] font-black text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer"
-                >
-                  <span>Reservar o ver comercio</span>
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  onClick={() => router.push("/")}
-                  className="w-full h-11 rounded-2xl bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] border border-[#8ee01a]/40 font-black text-xs cursor-pointer"
-                >
-                  Descubrir más experiencias en PalenqueGo
-                </Button>
-              )}
+              <div className="flex items-center gap-2.5">
+                <PalenqueFloatingShareButton
+                  title={current.titulo}
+                  shareUrl={shareUrl}
+                  className="flex-1"
+                />
+
+                {current.modalidad !== "HISTORIA" ? (
+                  <Button
+                    type="button"
+                    disabled={joiningPool}
+                    onClick={() => handlePrimaryAction(current)}
+                    className="flex-[1.5] h-11 rounded-2xl bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-lg cursor-pointer px-3"
+                  >
+                    {!isAuthenticated && <Lock className="w-3.5 h-3.5 shrink-0" />}
+                    <span className="truncate">
+                      {joiningPool ? "Procesando..." : meta.cta}
+                    </span>
+                  </Button>
+                ) : current.servicio || current.tienda ? (
+                  <Button
+                    type="button"
+                    onClick={() => handlePrimaryAction(current)}
+                    className="flex-[1.5] h-11 rounded-2xl bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-lg cursor-pointer px-3"
+                  >
+                    <span>Ver comercio</span>
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    onClick={() => router.push("/")}
+                    className="flex-[1.5] h-11 rounded-2xl bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] border border-[#8ee01a]/40 font-black text-xs cursor-pointer px-3"
+                  >
+                    Explorar App
+                  </Button>
+                )}
+              </div>
 
               {items.length > 1 && (
                 <div className="flex items-center justify-between gap-2">

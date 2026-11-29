@@ -27,6 +27,8 @@ import {
   Copy,
   Check,
   MessageCircle,
+  Mail,
+  Link2,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -140,6 +142,177 @@ export function getMomentoPoster(item: MomentoGoItem): string {
     return getProxyImage(url.replace(/\.(mp4|webm|mov|m4v)(\?.*)?$/i, ".jpg"))
   }
   return getProxyImage(url)
+}
+
+/**
+ * Píldora blanca flotante oficial de PalenqueGo (idéntica a la de las tarjetas del Feed):
+ * Se despliega suavemente al pasar el cursor (hover) o hacer clic, con los 6 botones circulares:
+ * WhatsApp, Facebook (f), X, LinkedIn (in), Correo y Copiar enlace.
+ */
+export function PalenqueFloatingShareButton({
+  title,
+  shareUrl,
+  align = "left",
+  className,
+}: {
+  title: string
+  shareUrl: string
+  align?: "left" | "center"
+  className?: string
+}) {
+  const [open, setOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const handleEnter = () => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
+    }
+    setOpen(true)
+  }
+
+  const handleLeave = () => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
+    closeTimerRef.current = setTimeout(() => setOpen(false), 180)
+  }
+
+  const handleMainClick = async () => {
+    if (typeof window !== "undefined" && window.innerWidth < 1024 && typeof (navigator as any).share === "function") {
+      try {
+        await (navigator as any).share({
+          title,
+          text: `${title} en PalenqueGo`,
+          url: shareUrl,
+        })
+        return
+      } catch {
+        // fallback toggle pill
+      }
+    }
+    setOpen((prev) => !prev)
+  }
+
+  return (
+    <div
+      className={cn("relative", className)}
+      onMouseEnter={handleEnter}
+      onMouseLeave={handleLeave}
+    >
+      {open && (
+        <div
+          onMouseEnter={handleEnter}
+          onMouseLeave={handleLeave}
+          className={cn(
+            "absolute bottom-full pb-2.5 z-50",
+            align === "left" ? "left-0" : "left-1/2 -translate-x-1/2",
+          )}
+        >
+          <div className="flex items-center gap-1.5 sm:gap-2 bg-white/95 backdrop-blur-md px-3 py-2 rounded-full shadow-[0_12px_32px_rgba(16,82,56,0.22)] border border-[#aeb6a1]/60 whitespace-nowrap animate-in fade-in zoom-in-95 duration-150">
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(`${title} en PalenqueGo ${shareUrl}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+              className="group/sharebtn relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#f0f2f5] hover:bg-[#e4e6eb] border border-slate-200/80 flex items-center justify-center text-slate-800 shadow-sm transition-transform duration-200 hover:scale-125 hover:-translate-y-1.5"
+              aria-label="WhatsApp"
+            >
+              <span className="pointer-events-none opacity-0 group-hover/sharebtn:opacity-100 transition-opacity duration-150 absolute -top-7 left-1/2 -translate-x-1/2 bg-[#1f2937] text-white text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shadow">
+                WhatsApp
+              </span>
+              <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5 text-[#25D366]" />
+            </a>
+
+            <a
+              href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+              className="group/sharebtn relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#f0f2f5] hover:bg-[#e4e6eb] border border-slate-200/80 flex items-center justify-center text-[#1877F2] text-base font-black shadow-sm transition-transform duration-200 hover:scale-125 hover:-translate-y-1.5"
+              aria-label="Facebook"
+            >
+              <span className="pointer-events-none opacity-0 group-hover/sharebtn:opacity-100 transition-opacity duration-150 absolute -top-7 left-1/2 -translate-x-1/2 bg-[#1f2937] text-white text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shadow">
+                Facebook
+              </span>
+              f
+            </a>
+
+            <a
+              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`${title} en PalenqueGo`)}&url=${encodeURIComponent(shareUrl)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+              className="group/sharebtn relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#f0f2f5] hover:bg-[#e4e6eb] border border-slate-200/80 flex items-center justify-center text-slate-900 text-sm font-black shadow-sm transition-transform duration-200 hover:scale-125 hover:-translate-y-1.5"
+              aria-label="X"
+            >
+              <span className="pointer-events-none opacity-0 group-hover/sharebtn:opacity-100 transition-opacity duration-150 absolute -top-7 left-1/2 -translate-x-1/2 bg-[#1f2937] text-white text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shadow">
+                X
+              </span>
+              X
+            </a>
+
+            <a
+              href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+              className="group/sharebtn relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#f0f2f5] hover:bg-[#e4e6eb] border border-slate-200/80 flex items-center justify-center text-[#0A66C2] text-sm font-black shadow-sm transition-transform duration-200 hover:scale-125 hover:-translate-y-1.5"
+              aria-label="LinkedIn"
+            >
+              <span className="pointer-events-none opacity-0 group-hover/sharebtn:opacity-100 transition-opacity duration-150 absolute -top-7 left-1/2 -translate-x-1/2 bg-[#1f2937] text-white text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shadow">
+                LinkedIn
+              </span>
+              in
+            </a>
+
+            <a
+              href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(shareUrl)}`}
+              onClick={() => setOpen(false)}
+              className="group/sharebtn relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#f0f2f5] hover:bg-[#e4e6eb] border border-slate-200/80 flex items-center justify-center text-slate-700 shadow-sm transition-transform duration-200 hover:scale-125 hover:-translate-y-1.5"
+              aria-label="Correo"
+            >
+              <span className="pointer-events-none opacity-0 group-hover/sharebtn:opacity-100 transition-opacity duration-150 absolute -top-7 left-1/2 -translate-x-1/2 bg-[#1f2937] text-white text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shadow">
+                Correo
+              </span>
+              <Mail className="w-4 h-4 sm:w-5 sm:h-5 text-slate-700" />
+            </a>
+
+            <button
+              type="button"
+              onClick={async () => {
+                if (typeof navigator !== "undefined" && navigator.clipboard) {
+                  await navigator.clipboard.writeText(shareUrl)
+                  setCopied(true)
+                  setTimeout(() => setCopied(false), 1600)
+                }
+                setOpen(false)
+              }}
+              className="group/sharebtn relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#f0f2f5] hover:bg-[#e4e6eb] border border-slate-200/80 flex items-center justify-center text-slate-700 shadow-sm transition-transform duration-200 hover:scale-125 hover:-translate-y-1.5 cursor-pointer"
+              aria-label="Copiar enlace"
+            >
+              <span className="pointer-events-none opacity-0 group-hover/sharebtn:opacity-100 transition-opacity duration-150 absolute -top-7 left-1/2 -translate-x-1/2 bg-[#1f2937] text-white text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shadow">
+                Copiar
+              </span>
+              {copied ? (
+                <Check className="w-4 h-4 sm:w-5 sm:h-5 text-[#105238]" />
+              ) : (
+                <Link2 className="w-4 h-4 sm:w-5 sm:h-5 text-slate-700" />
+              )}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={handleMainClick}
+        className="w-full h-11 px-4 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+      >
+        <Share2 className="w-4 h-4 shrink-0 text-[#8ee01a]" />
+        <span>{copied ? "¡Copiado!" : "Compartir"}</span>
+      </button>
+    </div>
+  )
 }
 
 interface MomentosGoCarouselProps {
@@ -801,112 +974,59 @@ export function MomentosGoViewerModal({
                 </div>
               )}
 
-              {/* Acciones de Compartir en Redes Sociales + Descargar Video con Marca estilo TikTok */}
-              <div className="pt-1 space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="relative flex-1 min-w-[145px]">
-                    <button
-                      type="button"
-                      onClick={() => setShowShareMenu((v) => !v)}
-                      className="w-full h-9 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <Share2 className="w-3.5 h-3.5 text-[#8ee01a]" />
-                      <span>Compartir en redes</span>
-                    </button>
-
-                    {showShareMenu && (
-                      <div className="absolute left-0 right-0 top-11 z-40 bg-[#0d281c] border border-[#8ee01a]/40 rounded-2xl p-2 shadow-2xl space-y-1">
-                        <button
-                          type="button"
-                          onClick={() => handleShareMomento("whatsapp")}
-                          className="w-full px-3 py-2 rounded-xl hover:bg-white/10 text-left text-xs font-bold text-white flex items-center gap-2 cursor-pointer"
-                        >
-                          <MessageCircle className="w-3.5 h-3.5 text-[#8ee01a]" />
-                          <span>WhatsApp</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleShareMomento("facebook")}
-                          className="w-full px-3 py-2 rounded-xl hover:bg-white/10 text-left text-xs font-bold text-white flex items-center gap-2 cursor-pointer"
-                        >
-                          <Share2 className="w-3.5 h-3.5 text-[#8ee01a]" />
-                          <span>Facebook</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleShareMomento("x")}
-                          className="w-full px-3 py-2 rounded-xl hover:bg-white/10 text-left text-xs font-bold text-white flex items-center gap-2 cursor-pointer"
-                        >
-                          <Sparkles className="w-3.5 h-3.5 text-[#8ee01a]" />
-                          <span>X (Twitter)</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleShareMomento("copy")}
-                          className="w-full px-3 py-2 rounded-xl hover:bg-white/10 text-left text-xs font-bold text-white flex items-center gap-2 cursor-pointer"
-                        >
-                          {copiedLink ? (
-                            <Check className="w-3.5 h-3.5 text-[#8ee01a]" />
-                          ) : (
-                            <Copy className="w-3.5 h-3.5 text-[#8ee01a]" />
-                          )}
-                          <span>{copiedLink ? "Enlace copiado" : "Copiar enlace público"}</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {item.download_watermarked_url && (
-                    <button
-                      type="button"
-                      onClick={handleDownloadWatermarked}
-                      disabled={downloadingWm}
-                      title="Descarga el video/foto con el logo de PalenqueGo y tu @usuario"
-                      className="flex-1 min-w-[155px] h-9 px-3 rounded-xl bg-[#eaf0e2] hover:bg-white text-[#105238] text-xs font-black flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
-                    >
-                      <Download className="w-3.5 h-3.5 shrink-0" />
-                      <span>{downloadingWm ? "Preparando..." : "Descargar con marca"}</span>
-                    </button>
-                  )}
-                </div>
-              </div>
+              {item.download_watermarked_url && (
+                <button
+                  type="button"
+                  onClick={handleDownloadWatermarked}
+                  disabled={downloadingWm}
+                  title="Descarga el video/foto con el logo de PalenqueGo y tu @usuario"
+                  className="w-full h-10 px-3.5 rounded-2xl bg-[#eaf0e2] hover:bg-white text-[#105238] text-xs font-black flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-2xs"
+                >
+                  <Download className="w-4 h-4 shrink-0" />
+                  <span>{downloadingWm ? "Preparando MP4..." : "Descargar video con marca PalenqueGo"}</span>
+                </button>
+              )}
             </div>
 
-            <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-3">
-              <div>
-                {item.precio_promo || item.pool_detalle?.precio_persona || item.servicio_precio ? (
-                  <>
-                    <p className="text-[11px] text-white/60">Tarifa por persona</p>
-                    <p className="text-xl font-black text-[#8ee01a]">
-                      ${Number(item.precio_promo || item.pool_detalle?.precio_persona || item.servicio_precio).toFixed(2)}{" "}
-                      <span className="text-xs text-white/70 font-normal">/p</span>
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-xs text-white/60">Momento informativo de la comunidad</p>
-                )}
-              </div>
+            <div className="pt-4 border-t border-white/10 space-y-3">
+              {(item.precio_promo || item.pool_detalle?.precio_persona || item.servicio_precio) && (
+                <div className="flex items-baseline justify-between">
+                  <span className="text-xs text-white/65 font-semibold">Tarifa por persona</span>
+                  <span className="text-xl font-black text-[#8ee01a]">
+                    ${Number(item.precio_promo || item.pool_detalle?.precio_persona || item.servicio_precio).toFixed(2)}{" "}
+                    <span className="text-xs text-white/70 font-normal">/p</span>
+                  </span>
+                </div>
+              )}
 
-              {item.modalidad !== "HISTORIA" ? (
-                <Button
-                  type="button"
-                  onClick={() => onExecuteAction(item)}
-                  className="h-11 px-6 rounded-2xl bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-black text-sm cursor-pointer"
-                >
-                  {meta.cta}
-                </Button>
-              ) : item.tienda ? (
-                <Button
-                  type="button"
-                  onClick={() => {
-                    onClose()
-                    onOpenBusiness(item.tienda!)
-                  }}
-                  className="h-11 px-5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs cursor-pointer"
-                >
-                  Ver negocio
-                </Button>
-              ) : null}
+              <div className="flex items-center gap-2.5">
+                <PalenqueFloatingShareButton
+                  title={item.titulo}
+                  shareUrl={publicShareUrl}
+                  className="flex-1"
+                />
+
+                {item.modalidad !== "HISTORIA" ? (
+                  <Button
+                    type="button"
+                    onClick={() => onExecuteAction(item)}
+                    className="flex-[1.35] h-11 px-5 rounded-2xl bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-black text-sm cursor-pointer"
+                  >
+                    {meta.cta}
+                  </Button>
+                ) : item.tienda ? (
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      onClose()
+                      onOpenBusiness(item.tienda!)
+                    }}
+                    className="flex-[1.35] h-11 px-5 rounded-2xl bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-black text-xs cursor-pointer"
+                  >
+                    Ver negocio
+                  </Button>
+                ) : null}
+              </div>
             </div>
           </div>
         </div>
