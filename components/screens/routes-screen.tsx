@@ -43,6 +43,7 @@ import {
   SmartAppReelStrip,
   type SmartReelDefinition,
   B2B_REEL_CLOUDINARY_IMAGES,
+  CHOFER_REEL_CLOUDINARY_IMAGES,
 } from "./marketplace-screen"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -356,6 +357,10 @@ export function RoutesScreen({ onNavigate }: RoutesScreenProps) {
       Boolean((currentUser as any)?.is_aliado) ||
       Boolean(currentUser?.es_aliado)
     const isBusinessProfile = isAliado || Boolean(userIntentions?.isBusinessOwner)
+    const isDriverProfile =
+      currentUser?.tipo === "CHOFER" ||
+      Boolean(currentUser?.es_chofer) ||
+      Boolean(userIntentions?.wantsToDrive)
 
     const reelModoChofer: SmartReelDefinition = {
       id: "routes-modo-chofer",
@@ -364,26 +369,40 @@ export function RoutesScreen({ onNavigate }: RoutesScreenProps) {
       subtitle: "Pasajeros verificados, control de asientos y GPS en vivo",
       ctaLabel: currentUser?.tipo === "CHOFER" ? "Panel de Chofer" : "Quiero ser Chofer",
       icon: Bus,
-      onAction: () => onNavigate?.(currentUser?.tipo === "CHOFER" ? "conductor" : "profile"),
+      onAction: () => {
+        if (currentUser?.tipo === "CHOFER") {
+          onNavigate?.("conductor")
+          return
+        }
+        if (typeof window !== "undefined") {
+          sessionStorage.setItem("palenque_driver_apply_mode", "true")
+          sessionStorage.removeItem("palenque_b2b_mode")
+          sessionStorage.removeItem("palenque_promoter_mode")
+        }
+        onNavigate?.("businesses")
+      },
       steps: [
         {
           stepBadge: "Paso 1 · Tu Unidad",
-          title: "Conecta tu vehículo, microbús o shuttle turístico",
-          description: "Atiende rutas turísticas, traslados al aeropuerto y viajes grupales dentro de PalenqueGo.",
-          image: pickRouteImg(0, "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=600&q=80"),
+          title: "Conecta tu vehículo, microbús o shuttle",
+          description: "Atiende rutas turísticas, traslados al aeropuerto y viajes grupales en PalenqueGo.",
+          image: CHOFER_REEL_CLOUDINARY_IMAGES.step1,
+          customArtwork: true,
         },
         {
           stepBadge: "Paso 2 · Control QR y GPS",
-          title: "Valida boletos QR al abordar y muestra tu ruta en vivo",
-          description: "Tus pasajeros ven la ubicación de tu unidad en tiempo real y tú controlas las plazas.",
-          image: pickRouteImg(1, "https://images.unsplash.com/photo-1506521781263-d8422e82f27a?w=600&q=80"),
+          title: "Valida boletos QR y muestra tu ruta en vivo",
+          description: "Tus pasajeros ven la ubicación en tiempo real y tú controlas las plazas.",
+          image: CHOFER_REEL_CLOUDINARY_IMAGES.step2,
+          customArtwork: true,
         },
         {
-          stepBadge: "Paso 3 · Actívate",
-          title: "Configura tu perfil de Chofer y empieza a rodar",
-          description: "Entra a tu consola de conductor o activa tu interés de Chofer en Mi Perfil.",
-          image: pickRouteImg(2, "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=600&q=80"),
+          stepBadge: "Paso 3 · Postúlate",
+          title: "Elige una empresa de transporte y postúlate",
+          description: "Mira los comercios que buscan chofer actualmente y envía tu solicitud en 1 clic.",
+          image: CHOFER_REEL_CLOUDINARY_IMAGES.step3,
           isActionCard: true,
+          customArtwork: true,
         },
       ],
     }
@@ -466,10 +485,12 @@ export function RoutesScreen({ onNavigate }: RoutesScreenProps) {
       ],
     }
 
-    return isBusinessProfile
-      ? [reelAlianzasB2B, reelModoChofer, reelPoolsGrupo]
-      : [reelModoChofer, reelPoolsGrupo]
-  }, [allRoutes, currentUser, userIntentions?.isBusinessOwner, onNavigate])
+    const reelsList: SmartReelDefinition[] = []
+    if (isBusinessProfile) reelsList.push(reelAlianzasB2B)
+    if (isDriverProfile) reelsList.push(reelModoChofer)
+    reelsList.push(reelPoolsGrupo)
+    return reelsList
+  }, [allRoutes, currentUser, userIntentions?.isBusinessOwner, userIntentions?.wantsToDrive, onNavigate])
 
   useEffect(() => {
     fetchRoutes()

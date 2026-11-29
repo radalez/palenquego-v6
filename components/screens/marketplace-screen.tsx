@@ -601,6 +601,12 @@ export const PALENQUE_GO_REEL_CLOUDINARY_IMAGES = {
   step3: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795967894/palenque_go_reels/03-alerta-de-grupo.webp",
 } as const
 
+export const CHOFER_REEL_CLOUDINARY_IMAGES = {
+  step1: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795969107/palenque_chofer_reels/01-tu-unidad.webp",
+  step2: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795969108/palenque_chofer_reels/02-control-qr-y-gps.webp",
+  step3: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795969108/palenque_chofer_reels/03-activa-tu-perfil.webp",
+} as const
+
 export interface SmartReelDefinition {
   id: string
   badge: string
@@ -3289,29 +3295,43 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
       subtitle: "Pasajeros verificados, control de asientos y GPS en vivo",
       ctaLabel: currentUser?.tipo === "CHOFER" ? "Panel de Chofer" : "Quiero ser Chofer",
       icon: Compass,
-      onAction: () => onNavigate?.(currentUser?.tipo === "CHOFER" ? "conductor" : "profile"),
+      onAction: () => {
+        if (currentUser?.tipo === "CHOFER") {
+          onNavigate?.("conductor")
+          return
+        }
+        if (typeof window !== "undefined") {
+          sessionStorage.setItem("palenque_driver_apply_mode", "true")
+          sessionStorage.removeItem("palenque_b2b_mode")
+          sessionStorage.removeItem("palenque_promoter_mode")
+        }
+        onNavigate?.("businesses")
+      },
       steps: [
         {
           stepBadge: "Paso 1 · Tu Unidad",
-          title: "Conecta tu vehículo, microbús o shuttle turístico",
+          title: "Conecta tu vehículo, microbús o shuttle",
           description:
-            "Atiende rutas turísticas, traslados al aeropuerto y viajes grupales dentro de la red PalenqueGo.",
-          image: pickImage(19, "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=600&q=80"),
+            "Atiende rutas turísticas, traslados al aeropuerto y viajes grupales en PalenqueGo.",
+          image: CHOFER_REEL_CLOUDINARY_IMAGES.step1,
+          customArtwork: true,
         },
         {
           stepBadge: "Paso 2 · Control QR y GPS",
-          title: "Valida boletos QR al abordar y muestra tu ruta en vivo",
+          title: "Valida boletos QR y muestra tu ruta en vivo",
           description:
-            "Tus pasajeros ven la ubicación de tu unidad en tiempo real y tú controlas las plazas disponibles.",
-          image: pickImage(20, "https://images.unsplash.com/photo-1506521781263-d8422e82f27a?w=600&q=80"),
+            "Tus pasajeros ven la ubicación en tiempo real y tú controlas las plazas.",
+          image: CHOFER_REEL_CLOUDINARY_IMAGES.step2,
+          customArtwork: true,
         },
         {
-          stepBadge: "Paso 3 · Actívate",
-          title: "Configura tu perfil de Chofer y empieza a rodar",
+          stepBadge: "Paso 3 · Postúlate",
+          title: "Elige una empresa de transporte y postúlate",
           description:
-            "Entra a tu consola de conductor o activa tu interés de Chofer en Mi Perfil.",
-          image: pickImage(21, "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=600&q=80"),
+            "Mira los comercios que buscan chofer actualmente y envía tu solicitud en 1 clic.",
+          image: CHOFER_REEL_CLOUDINARY_IMAGES.step3,
           isActionCard: true,
+          customArtwork: true,
         },
       ],
     }
@@ -3386,7 +3406,7 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
       ...(hasTeamConfigured ? [] : [reelEquipo]),
       ...(isOnBronzeFreePlan ? [reelPlanBronce] : []),
       ...(isOnBronzeFreePlan && canShowUpgradeReel ? [reelUpgradePlan] : []),
-      reelChofer,
+      ...(isDriverUser ? [reelChofer] : []),
     ]
     for (const candidate of allCandidates) {
       if (!queue.some((r) => r.id === candidate.id)) {

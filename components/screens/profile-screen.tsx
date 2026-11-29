@@ -595,19 +595,37 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
             </button>
           </div>
 
-          {/* Información para Chofer: El alta depende de la empresa aliada */}
+          {/* Oportunidad de Postulación como Chofer ante Empresas de Transporte */}
           {userIntentions?.wantsToDrive && currentUser?.tipo !== "CHOFER" && (
-            <div className="mt-3 bg-[#eaf0e2] border border-[#aeb6a1] rounded-xl p-3.5 flex items-start gap-3 text-left">
-              <Car className="w-5 h-5 text-[#105238] shrink-0 mt-0.5" />
-              <div className="space-y-1 min-w-0">
-                <p className="text-xs font-bold text-[#105238]">
-                  Vinculación de Conductor con Empresa Aliada
-                </p>
-                <p className="text-xs text-gray-700 leading-relaxed">
-                  En PalenqueGo, los choferes son contratados y registrados directamente por las empresas de transporte aliadas.
-                  Cuando tu empresa te envíe su enlace de invitación o registre tu vehículo, tu consola de conductor y validación de documentos se habilitarán automáticamente con esa empresa.
-                </p>
+            <div className="mt-3 bg-[#eaf0e2] border border-[#91c44a]/50 rounded-2xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-left">
+              <div className="flex items-start sm:items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-lg bg-[#105238] text-[#8ee01a] flex items-center justify-center shrink-0">
+                  <Car className="w-5 h-5" />
+                </div>
+                <div className="space-y-0.5 min-w-0">
+                  <p className="text-xs font-bold text-[#105238]">
+                    ¿Quieres trabajar como Chofer en rutas o traslados?
+                  </p>
+                  <p className="text-[11px] text-[#105238]/85 leading-snug">
+                    Explora los comercios y empresas de transporte que están buscando choferes actualmente y postúlate enviando tus datos.
+                  </p>
+                </div>
               </div>
+              <Button
+                size="sm"
+                onClick={() => {
+                  if (typeof window !== "undefined") {
+                    sessionStorage.setItem("palenque_driver_apply_mode", "true")
+                    sessionStorage.removeItem("palenque_b2b_mode")
+                    sessionStorage.removeItem("palenque_promoter_mode")
+                  }
+                  onNavigateToSettings?.("businesses")
+                }}
+                className="bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] text-xs font-bold h-8 px-3.5 rounded-xl shrink-0 w-full sm:w-auto flex items-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <Car className="w-3.5 h-3.5" />
+                <span>Empresas Buscando Chofer →</span>
+              </Button>
             </div>
           )}
 

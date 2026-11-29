@@ -21,6 +21,7 @@ import {
   Building2,
   Sparkles,
   CheckCircle2,
+  Car,
   X,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -73,14 +74,17 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
     searchQuery: "",
   })
 
-  const { businesses, currentUser, accessToken } = useAppStore()
+  const { businesses, currentUser, accessToken, fetchBusinesses } = useAppStore()
 
   const [isB2BMode, setIsB2BMode] = useState(false)
   const [isPromoterMode, setIsPromoterMode] = useState(false)
+  const [isDriverApplyMode, setIsDriverApplyMode] = useState(false)
   const [targetStore, setTargetStore] = useState<Business | null>(null)
-  const [invitationCategory, setInvitationCategory] = useState<"PROMOTOR" | "ALIADO_B2B">("ALIADO_B2B")
+  const [invitationCategory, setInvitationCategory] = useState<"PROMOTOR" | "ALIADO_B2B" | "CHOFER">("ALIADO_B2B")
   const [showApplyModal, setShowApplyModal] = useState(false)
+  const [applicantName, setApplicantName] = useState(currentUser?.name || "")
   const [contactPhone, setContactPhone] = useState(currentUser?.telefono || "")
+  const [vehicleDetails, setVehicleDetails] = useState("")
   const [proposalMessage, setProposalMessage] = useState("")
   const [submittingProposal, setSubmittingProposal] = useState(false)
   const [proposalSuccess, setProposalSuccess] = useState<string | null>(null)
@@ -93,12 +97,18 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
     Boolean(currentUser?.es_aliado)
 
   useEffect(() => {
+    fetchBusinesses?.()
+  }, [fetchBusinesses])
+
+  useEffect(() => {
     if (typeof window !== "undefined") {
       const b2bActive = sessionStorage.getItem("palenque_b2b_mode") === "true"
       const promoterActive = sessionStorage.getItem("palenque_promoter_mode") === "true"
+      const driverActive = sessionStorage.getItem("palenque_driver_apply_mode") === "true"
 
       setIsB2BMode(Boolean(b2bActive && isAliadoUser))
       setIsPromoterMode(Boolean(promoterActive))
+      setIsDriverApplyMode(Boolean(driverActive))
     }
   }, [currentUser, isAliadoUser])
 
@@ -107,6 +117,7 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
       if (typeof window !== "undefined" && !isOpeningStoreDetailRef.current) {
         sessionStorage.removeItem("palenque_b2b_mode")
         sessionStorage.removeItem("palenque_promoter_mode")
+        sessionStorage.removeItem("palenque_driver_apply_mode")
       }
     }
   }, [])
@@ -115,6 +126,7 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
     if (typeof window !== "undefined") {
       sessionStorage.removeItem("palenque_b2b_mode")
       sessionStorage.removeItem("palenque_promoter_mode")
+      sessionStorage.removeItem("palenque_driver_apply_mode")
     }
     onNavigate?.(tab)
   }
@@ -132,6 +144,37 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
 
     try {
       const token = accessToken || useAppStore.getState().accessToken
+
+      if (invitationCategory === "CHOFER") {
+        const res = await fetch("/api-proxy/transport/postular-chofer/", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            tienda_id: targetStore.id,
+            nombre: applicantName.trim() || currentUser?.name || "",
+            telefono_whatsapp: contactPhone.trim(),
+            vehiculo_propuesto: vehicleDetails.trim(),
+            mensaje: proposalMessage.trim(),
+          }),
+        })
+        const data = await res.json()
+        if (res.ok) {
+          setProposalSuccess(
+            data.message ||
+              `¡Tu postulación como chofer fue enviada a ${targetStore.name}! La empresa revisará tus datos y te contactará pronto.`,
+          )
+          if (typeof window !== "undefined") {
+            sessionStorage.removeItem("palenque_driver_apply_mode")
+          }
+        } else {
+          setProposalError(data.error || data.detail || "No fue posible enviar tu postulación.")
+        }
+        return
+      }
+
       const res = await fetch("/api-proxy/marketing/solicitar-promotor/", {
         method: "POST",
         headers: {
@@ -165,6 +208,11 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
   }
 
   const filteredBusinesses = businesses.filter((business) => {
+    // Si está en Modo Postulación de Chofer, mostrar ÚNICAMENTE empresas que buscan choferes actualmente
+    if (isDriverApplyMode && !business.buscandoChofer) {
+      return false
+    }
+
     // Category filter
     if (selectedCategory !== "all" && !matchesBusinessCategory(business.category, selectedCategory)) {
       return false
@@ -291,6 +339,36 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
         </div>
       )}
 
+      {/* Banner de Modo Postulación de Chofer */}
+      {isDriverApplyMode && (
+        <div className="mx-4 mb-2 bg-[#eaf0e2] dark:bg-[#105238]/30 border border-[#91c44a]/60 rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shrink-0">
+              <Car className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-extrabold text-[#105238] dark:text-[#eaf0e2]">
+                Empresas que Buscan Choferes Actualmente
+              </p>
+              <p className="text-[11px] text-[#105238]/80 dark:text-[#eaf0e2]/80 truncate">
+                Pulsa &quot;Me postulo&quot; sobre la empresa de transporte para enviar tus datos y contacto.
+              </p>
+            </div>
+          </div>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              sessionStorage.removeItem("palenque_driver_apply_mode")
+              setIsDriverApplyMode(false)
+            }}
+            className="text-[#105238] dark:text-[#eaf0e2] hover:bg-[#105238]/10 border border-[#105238]/30 text-xs h-7 px-2.5 rounded-lg shrink-0 cursor-pointer"
+          >
+            Ver todos
+          </Button>
+        </div>
+      )}
+
       {/* Categories */}
       <div className="px-4 py-4">
         <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
@@ -361,6 +439,29 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
                 <Badge className="absolute top-3 left-3 bg-primary text-primary-foreground">
                   {business.category}
                 </Badge>
+
+                {/* Botón sobre la imagen para Modo Postulación de Chofer */}
+                {isDriverApplyMode && business.buscandoChofer && (
+                  <Button
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setTargetStore(business)
+                      setInvitationCategory("CHOFER")
+                      setApplicantName(currentUser?.name || "")
+                      setContactPhone(currentUser?.telefono || "")
+                      setVehicleDetails("")
+                      setProposalMessage("")
+                      setProposalSuccess(null)
+                      setProposalError(null)
+                      setShowApplyModal(true)
+                    }}
+                    className="absolute bottom-2.5 right-2.5 bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-extrabold text-xs h-8 px-3.5 rounded-xl shadow-lg flex items-center gap-1.5 cursor-pointer z-20 border border-[#8ee01a]/50"
+                  >
+                    <Car className="w-3.5 h-3.5" />
+                    <span>Me postulo</span>
+                  </Button>
+                )}
 
                 {/* Botón sobre la imagen para Modo B2B */}
                 {isB2BMode && isAliadoUser && (
@@ -503,8 +604,32 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
             </div>
           ))
         ) : (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">No se encontraron tiendas</p>
+          <div className="col-span-full bg-card border border-border rounded-3xl p-8 text-center space-y-3 max-w-lg mx-auto my-4 shadow-2xs">
+            <div className="w-12 h-12 rounded-2xl bg-[#eaf0e2] text-[#105238] flex items-center justify-center mx-auto">
+              {isDriverApplyMode ? <Car className="w-6 h-6" /> : <Search className="w-6 h-6" />}
+            </div>
+            <h3 className="font-extrabold text-base text-foreground">
+              {isDriverApplyMode
+                ? "Por el momento no hay vacantes de chofer abiertas"
+                : "No se encontraron tiendas"}
+            </h3>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              {isDriverApplyMode
+                ? "Aquí aparecen únicamente las empresas de transporte y rutas que han activado 'Buscando Chofer' en su cuenta comercial. Vuelve pronto o explora el directorio general."
+                : "Prueba ajustando los filtros o el término de búsqueda."}
+            </p>
+            {isDriverApplyMode && (
+              <Button
+                type="button"
+                onClick={() => {
+                  sessionStorage.removeItem("palenque_driver_apply_mode")
+                  setIsDriverApplyMode(false)
+                }}
+                className="h-9 px-4 rounded-full bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-black text-xs cursor-pointer"
+              >
+                Ver todos los comercios
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -531,11 +656,15 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
             <div className="flex items-center gap-2.5 mb-2">
               <div className={cn(
                 "w-10 h-10 rounded-xl flex items-center justify-center border",
-                invitationCategory === "ALIADO_B2B"
-                  ? "bg-[#91c44a]/20 text-[#105238] dark:text-[#8ee01a] border-[#91c44a]/30"
-                  : "bg-emerald-600/10 text-emerald-700 dark:text-emerald-400 border-emerald-600/20"
+                invitationCategory === "CHOFER"
+                  ? "bg-[#105238] text-[#8ee01a] border-[#105238]"
+                  : invitationCategory === "ALIADO_B2B"
+                    ? "bg-[#91c44a]/20 text-[#105238] dark:text-[#8ee01a] border-[#91c44a]/30"
+                    : "bg-emerald-600/10 text-emerald-700 dark:text-emerald-400 border-emerald-600/20"
               )}>
-                {invitationCategory === "ALIADO_B2B" ? (
+                {invitationCategory === "CHOFER" ? (
+                  <Car className="w-5 h-5" />
+                ) : invitationCategory === "ALIADO_B2B" ? (
                   <Building2 className="w-5 h-5" />
                 ) : (
                   <Sparkles className="w-5 h-5" />
@@ -543,23 +672,29 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
               </div>
               <div>
                 <h3 className="text-base font-bold text-foreground">
-                  {invitationCategory === "ALIADO_B2B" ? "Proponer Alianza Comercial B2B" : "Postular como Embajador"}
+                  {invitationCategory === "CHOFER"
+                    ? "Postularme como Chofer"
+                    : invitationCategory === "ALIADO_B2B"
+                      ? "Proponer Alianza Comercial B2B"
+                      : "Postular como Embajador"}
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  {invitationCategory === "ALIADO_B2B"
-                    ? "Alianzas estratégicas entre negocios de la red PalenqueGo"
-                    : "Promociona este comercio a tus grupos y gana comisiones"}
+                  {invitationCategory === "CHOFER"
+                    ? "Envía tus datos y unidad para trabajar con esta empresa"
+                    : invitationCategory === "ALIADO_B2B"
+                      ? "Alianzas estratégicas entre negocios de la red PalenqueGo"
+                      : "Promociona este comercio a tus grupos y gana comisiones"}
                 </p>
               </div>
             </div>
 
             {proposalSuccess ? (
               <div className="py-6 text-center space-y-4">
-                <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+                <div className="w-14 h-14 rounded-full bg-[#eaf0e2] text-[#105238] flex items-center justify-center mx-auto">
                   <CheckCircle2 className="w-8 h-8" />
                 </div>
                 <div className="space-y-1">
-                  <h4 className="font-bold text-foreground text-sm">¡Solicitud Enviada con Éxito!</h4>
+                  <h4 className="font-bold text-foreground text-sm">¡Postulación Enviada con Éxito!</h4>
                   <p className="text-xs text-muted-foreground leading-relaxed px-4">
                     {proposalSuccess}
                   </p>
@@ -570,12 +705,14 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
                     setProposalSuccess(null)
                     setIsB2BMode(false)
                     setIsPromoterMode(false)
+                    setIsDriverApplyMode(false)
                     if (typeof window !== "undefined") {
                       sessionStorage.removeItem("palenque_b2b_mode")
                       sessionStorage.removeItem("palenque_promoter_mode")
+                      sessionStorage.removeItem("palenque_driver_apply_mode")
                     }
                   }}
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-10 rounded-xl cursor-pointer"
+                  className="w-full bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-bold h-10 rounded-xl cursor-pointer"
                 >
                   Entendido
                 </Button>
@@ -583,26 +720,28 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
             ) : (
               <form onSubmit={handleSendProposal} className="space-y-3.5 mt-4">
                 {proposalError && (
-                  <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 text-xs font-semibold">
+                  <div className="p-3 rounded-xl bg-muted border border-border text-foreground text-xs font-semibold">
                     {proposalError}
                   </div>
                 )}
 
                 <div>
                   <label className="block text-xs font-bold text-foreground mb-1">
-                    {invitationCategory === "ALIADO_B2B"
-                      ? "Negocio Aliado al que deseas vincularte"
-                      : "Comercio que deseas promocionar"}
+                    {invitationCategory === "CHOFER"
+                      ? "Empresa de transporte a la que te postulas"
+                      : invitationCategory === "ALIADO_B2B"
+                        ? "Negocio Aliado al que deseas vincularte"
+                        : "Comercio que deseas promocionar"}
                   </label>
                   <div className={cn(
                     "p-3 rounded-2xl flex items-center gap-3 border",
-                    invitationCategory === "ALIADO_B2B"
+                    invitationCategory === "ALIADO_B2B" || invitationCategory === "CHOFER"
                       ? "bg-[#eaf0e2] dark:bg-[#105238]/30 border-[#91c44a]/40"
                       : "bg-muted/40 border-border"
                   )}>
                     <Avatar className="h-11 w-11 rounded-xl border border-border shadow-xs shrink-0">
                       <AvatarImage src={formatImageUrl(targetStore.logo)} alt={targetStore.name} className="object-cover" />
-                      <AvatarFallback className="font-bold text-xs bg-emerald-700 text-white uppercase">
+                      <AvatarFallback className="font-bold text-xs bg-[#105238] text-white uppercase">
                         {targetStore.name.substring(0, 2)}
                       </AvatarFallback>
                     </Avatar>
@@ -612,6 +751,22 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
                     </div>
                   </div>
                 </div>
+
+                {invitationCategory === "CHOFER" && (
+                  <div>
+                    <label className="block text-xs font-bold text-foreground mb-1">
+                      Tu Nombre Completo *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={applicantName}
+                      onChange={(e) => setApplicantName(e.target.value)}
+                      placeholder="Nombre y apellido del conductor"
+                      className="w-full px-3.5 py-2.5 bg-muted/50 border border-border rounded-xl text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-[#105238]"
+                    />
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-bold text-foreground mb-1">
@@ -635,26 +790,46 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
                     value={contactPhone}
                     onChange={(e) => setContactPhone(e.target.value)}
                     placeholder="ej: +503 7000 0000"
-                    className="w-full px-3.5 py-2.5 bg-muted/50 border border-border rounded-xl text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2.5 bg-muted/50 border border-border rounded-xl text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-[#105238]"
                   />
                 </div>
 
+                {invitationCategory === "CHOFER" && (
+                  <div>
+                    <label className="block text-xs font-bold text-foreground mb-1">
+                      Vehículo Propio o Tipo de Licencia *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={vehicleDetails}
+                      onChange={(e) => setVehicleDetails(e.target.value)}
+                      placeholder="Ej: Microbús 15 pax / Sedán propio / Licencia Liviana o Pesada"
+                      className="w-full px-3.5 py-2.5 bg-muted/50 border border-border rounded-xl text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-[#105238]"
+                    />
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-xs font-bold text-foreground mb-1">
-                    {invitationCategory === "ALIADO_B2B"
-                      ? "Propuesta de Alianza / Paquetes Combinados"
-                      : "Propuesta o Mensaje (Opcional)"}
+                    {invitationCategory === "CHOFER"
+                      ? "Experiencia y Disponibilidad"
+                      : invitationCategory === "ALIADO_B2B"
+                        ? "Propuesta de Alianza / Paquetes Combinados"
+                        : "Propuesta o Mensaje (Opcional)"}
                   </label>
                   <textarea
                     rows={3}
                     value={proposalMessage}
                     onChange={(e) => setProposalMessage(e.target.value)}
                     placeholder={
-                      invitationCategory === "ALIADO_B2B"
-                        ? "Ej: Somos Hotel El Tunco y nos gustaría ofrecer sus tours a nuestros huéspedes y publicar sus paquetes en nuestra recepción para comisionar mutuamente..."
-                        : "Hola, organizo grupos y viajo frecuentemente con amigos. Me gustaría ser embajador y compartir sus servicios..."
+                      invitationCategory === "CHOFER"
+                        ? "Cuéntale a la empresa tu experiencia en rutas o traslados turísticos, zonas donde operas y horarios disponibles..."
+                        : invitationCategory === "ALIADO_B2B"
+                          ? "Ej: Somos Hotel El Tunco y nos gustaría ofrecer sus tours a nuestros huéspedes y publicar sus paquetes en nuestra recepción para comisionar mutuamente..."
+                          : "Hola, organizo grupos y viajo frecuentemente con amigos. Me gustaría ser embajador y compartir sus servicios..."
                     }
-                    className="w-full px-3.5 py-2.5 bg-muted/50 border border-border rounded-xl text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"
+                    className="w-full px-3.5 py-2.5 bg-muted/50 border border-border rounded-xl text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-[#105238] resize-none"
                   />
                 </div>
 
@@ -672,21 +847,31 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
                     disabled={submittingProposal}
                     className={cn(
                       "w-2/3 h-10 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-md",
-                      invitationCategory === "ALIADO_B2B"
-                        ? "bg-[#91c44a] hover:bg-[#82b43e] text-[#105238]"
-                        : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                      invitationCategory === "CHOFER"
+                        ? "bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a]"
+                        : invitationCategory === "ALIADO_B2B"
+                          ? "bg-[#91c44a] hover:bg-[#82b43e] text-[#105238]"
+                          : "bg-emerald-600 hover:bg-emerald-700 text-white"
                     )}
                   >
                     {submittingProposal ? (
                       <span>Enviando...</span>
                     ) : (
                       <>
-                        {invitationCategory === "ALIADO_B2B" ? (
+                        {invitationCategory === "CHOFER" ? (
+                          <Car className="w-3.5 h-3.5" />
+                        ) : invitationCategory === "ALIADO_B2B" ? (
                           <Building2 className="w-3.5 h-3.5" />
                         ) : (
                           <Sparkles className="w-3.5 h-3.5" />
                         )}
-                        <span>{invitationCategory === "ALIADO_B2B" ? "Enviar Propuesta B2B" : "Enviar Solicitud"}</span>
+                        <span>
+                          {invitationCategory === "CHOFER"
+                            ? "Enviar Postulación"
+                            : invitationCategory === "ALIADO_B2B"
+                              ? "Enviar Propuesta B2B"
+                              : "Enviar Solicitud"}
+                        </span>
                       </>
                     )}
                   </Button>

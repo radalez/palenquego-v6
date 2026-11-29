@@ -665,6 +665,10 @@ export interface Business {
 
   image?: string
 
+  buscandoChofer?: boolean
+
+  esEmpresaTransporte?: boolean
+
   socialLinks: {
 
     whatsapp?: string
@@ -2262,6 +2266,10 @@ export const useAppStore = create<AppState>()(
               cloudinary_upload_preset: b.cloudinary_upload_preset || "",
 
               aliado_id: b.aliado_id || null,
+
+              buscandoChofer: Boolean(b.buscando_chofer ?? b.buscandoChofer),
+
+              esEmpresaTransporte: Boolean(b.es_empresa_transporte ?? b.esEmpresaTransporte),
 
               socialLinks: b.socialLinks || {
                 whatsapp: b.telefono_contacto || "",

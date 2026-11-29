@@ -546,9 +546,19 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
                                 return
                               }
 
-                              // CASO 3: ADMIN (Alianzas B2B y solicitudes)
+                              // CASO 3: ADMIN (Alianzas B2B, Postulaciones de Chofer y reservas en Back Django)
                               if (notif.enlace_accion === "admin" || notif.enlace_accion?.includes("admin")) {
-                                window.open("https://palenquego.com/admin/marketing/promoterinvitation/", "_blank")
+                                const targetPath =
+                                  notif.enlace_accion?.startsWith("/admin/")
+                                    ? notif.enlace_accion
+                                    : "/admin/marketing/promoterinvitation/"
+                                const token =
+                                  useAppStore.getState().accessToken ||
+                                  (typeof window !== "undefined" ? localStorage.getItem("access_token") : null)
+                                const ssoUrl = token
+                                  ? `https://palenquego.com/admin/sso/?token=${token}&next=${encodeURIComponent(targetPath)}`
+                                  : `https://palenquego.com${targetPath}`
+                                window.open(ssoUrl, "_blank")
                                 return
                               }
 
