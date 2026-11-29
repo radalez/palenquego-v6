@@ -34,7 +34,9 @@ import {
 
   Building2,
 
-  Store
+  Store,
+
+  QrCode
 
 } from "lucide-react"
 
@@ -79,6 +81,8 @@ export function RecommendationsScreen({ onBack }: RecommendationsScreenProps) {
   
 
   const [showShareModal, setShowShareModal] = useState(false)
+
+  const [shareModalInitialTab, setShareModalInitialTab] = useState<"link" | "qr">("link")
 
   const [selectedRecommendation, setSelectedRecommendation] = useState<string | null>(null)
 
@@ -429,23 +433,38 @@ export function RecommendationsScreen({ onBack }: RecommendationsScreenProps) {
                     </div>
                   </div>
 
-                  <div className="flex gap-2 pt-1">
+                  <div className="flex gap-2 pt-1 flex-wrap sm:flex-nowrap">
                     {(rec as any).esta_expirado ? (
                       <div className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 bg-slate-100 text-slate-500 rounded-xl text-xs font-semibold border border-slate-200">
                         <Clock className="w-3.5 h-3.5" />
                         Oferta Concluida
                       </div>
                     ) : (
-                      <Button 
-                        className="flex-1 bg-[#105238] hover:bg-[#0c3e2a] text-white rounded-xl gap-2 text-sm font-semibold shadow-sm transition-all"
-                        onClick={() => {
-                          setSelectedRecommendation(rec.id)
-                          setShowShareModal(true)
-                        }}
-                      >
-                        <LinkIcon className="w-4 h-4" />
-                        Compartir Link
-                      </Button>
+                      <>
+                        <Button 
+                          className="flex-1 bg-[#105238] hover:bg-[#0c3e2a] text-white rounded-xl gap-2 text-sm font-semibold shadow-sm transition-all"
+                          onClick={() => {
+                            setShareModalInitialTab("link")
+                            setSelectedRecommendation(rec.id)
+                            setShowShareModal(true)
+                          }}
+                        >
+                          <LinkIcon className="w-4 h-4" />
+                          Compartir Link
+                        </Button>
+                        <Button
+                          variant="outline"
+                          className="border-[#105238] bg-[#eaf0e2]/65 hover:bg-[#eaf0e2] text-[#105238] rounded-xl gap-1.5 text-sm font-bold shadow-2xs transition-all"
+                          onClick={() => {
+                            setShareModalInitialTab("qr")
+                            setSelectedRecommendation(rec.id)
+                            setShowShareModal(true)
+                          }}
+                        >
+                          <QrCode className="w-4 h-4 text-[#105238]" />
+                          Compartir QR
+                        </Button>
+                      </>
                     )}
                     {rec.stats.paymentStatus === "PENDIENTE" && (
                       <Button
@@ -531,6 +550,8 @@ export function RecommendationsScreen({ onBack }: RecommendationsScreenProps) {
               // Ahora SOLO le pasamos recommendationData, sin serviceName ni discount aparte
 
               recommendation={recommendationData}
+
+              initialTab={shareModalInitialTab}
 
               onClose={() => {
 

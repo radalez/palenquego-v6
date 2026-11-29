@@ -4,11 +4,13 @@
 
 import { useState, useEffect } from "react"
 
-import { Bell, Mail, MessageSquare, Check, Sparkles, ShieldAlert, ShieldCheck, Users, Car, Store, ExternalLink, CheckCheck, Moon, Clock, Tag, Building2 } from "lucide-react"
+import { Bell, Mail, MessageSquare, Check, Sparkles, ShieldAlert, ShieldCheck, Users, Car, Store, ExternalLink, CheckCheck, Moon, Clock, Tag, Building2, QrCode } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 
 import { useAppStore, InAppNotification } from "@/lib/store"
+
+import { PromoQRModal, type PromoQRShareCardProps } from "@/components/promo-qr-share-card"
 
 
 
@@ -70,6 +72,8 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
   const [activeSubTab, setActiveSubTab] = useState<"inbox" | "settings">("inbox")
 
   const [inboxFilter, setInboxFilter] = useState<"ALL" | "PROMOCION" | "COMISION" | "RESERVA" | "SAFEFLOW" | "POOL">("ALL")
+
+  const [qrModalData, setQrModalData] = useState<PromoQRShareCardProps | null>(null)
 
   const { 
 
@@ -419,7 +423,7 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
 
               { id: "ALL", label: "Todas" },
 
-              { id: "PROMOCION", label: "⚡ Ofertas Flash & Promos" },
+              { id: "PROMOCION", label: "Ofertas Flash y Promos" },
 
               { id: "RESERVA", label: "Reservas" },
 
@@ -495,6 +499,21 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
               const isPromoterOrAlly = isPromoterOrAllyNotification(notif)
               const isFlash = isFlashOfferNotification(notif)
 
+              // Detectar enlace de embajador/aliado (/ref/<slug>) o enlace promocional (/s/<id>) para habilitar botón QR
+              const msgText = notif.mensaje || ""
+              const refMatch = msgText.match(/(https?:\/\/[^\s"'<>]+\/ref\/[a-zA-Z0-9_-]+)/i)
+              const originUrl = typeof window !== "undefined" ? window.location.origin : "https://palenquego.com"
+              const directPromoUrl = refMatch
+                ? refMatch[1].replace(/[.,;)]+$/, "")
+                : notif.enlace_accion?.startsWith("/ref/")
+                ? `${originUrl}${notif.enlace_accion}`
+                : isFlash && notif.enlace_accion?.startsWith("/s/")
+                ? `${originUrl}${notif.enlace_accion}`
+                : null
+
+              const discountMatch = `${notif.titulo || ""} ${msgText}`.match(/(\d{1,2})\s*%\s*(?:OFF|de descuento)/i)
+              const extractedDiscount = discountMatch ? Number(discountMatch[1]) : 0
+
               return (
                 <div
                   key={notif.id}
@@ -510,7 +529,7 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
                         <div className="flex items-center gap-1.5 min-w-0">
                           <h4 className="font-black text-sm text-foreground truncate">{notif.titulo}</h4>
                           {isFlash && (
-                            <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-600 font-extrabold text-[10px] tracking-wide shrink-0">
+                            <span className="px-2 py-0.5 rounded-full bg-[#eaf0e2] border border-[#aeb6a1] text-[#105238] font-extrabold text-[10px] tracking-wide shrink-0">
                               OFERTA FLASH
                             </span>
                           )}
@@ -521,12 +540,37 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
                       </div>
                       <p className="text-xs text-muted-foreground leading-relaxed mb-3">{notif.mensaje}</p>
 
-                      <div className="flex items-center justify-between pt-2 border-t border-border/50 text-[11px] text-muted-foreground">
+                      <div className="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-border/50 text-[11px] text-muted-foreground">
                         <span>
                           {notif.creado_el 
                             ? new Date(notif.creado_el).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) + " - " + new Date(notif.creado_el).toLocaleDateString([], { day: '2-digit', month: '2-digit', year: 'numeric' })
                             : "Reciente"}
                         </span>
+
+                        <div className="flex items-center gap-2.5 ml-auto">
+                          {directPromoUrl && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setQrModalData({
+                                  shareUrl: directPromoUrl,
+                                  title: notif.titulo || "Promoción PalenqueGo",
+                                  discount: extractedDiscount,
+                                  isFlashOffer: isFlash,
+                                  badgeLabel: isPromoterOrAlly
+                                    ? isFlash
+                                      ? "Oferta Flash · Enlace de Socio"
+                                      : "Enlace de Socio / Embajador"
+                                    : undefined,
+                                })
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#eaf0e2] hover:bg-[#105238] text-[#105238] hover:text-[#8ee01a] border border-[#aeb6a1]/70 font-extrabold text-[11px] transition-colors"
+                            >
+                              <QrCode className="w-3.5 h-3.5" />
+                              Compartir QR
+                            </button>
+                          )}
 
                         {notif.enlace_accion && (
                           <a
@@ -578,7 +622,7 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
                                 return
                               }
 
-                              // CASO 5: Navegaci?n interna segura
+                              // CASO 5: Navegación interna segura
                               if (notif.enlace_accion && onNavigate) {
                                 if (notif.enlace_accion === "servicios") {
                                   onNavigate("marketplace")
@@ -587,13 +631,7 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
                                 }
                               }
                             }}
-                            className={`font-bold hover:underline flex items-center gap-1 ${
-                              isPromoterOrAlly
-                                ? "text-[#105238]"
-                                : (notif.tipo === "PROMOCION" || notif.enlace_accion?.startsWith("/s/"))
-                                ? "text-amber-600"
-                                : "text-[#105238]"
-                            }`}
+                            className="font-bold hover:underline flex items-center gap-1 text-[#105238]"
                           >
                             {isPromoterOrAlly
                               ? "Ver en Mis Enlaces"
@@ -607,6 +645,7 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
                             <ExternalLink className="w-3 h-3" />
                           </a>
                         )}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -915,6 +954,13 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
 
         </div>
 
+      )}
+
+      {qrModalData && (
+        <PromoQRModal
+          {...qrModalData}
+          onClose={() => setQrModalData(null)}
+        />
       )}
 
     </div>
