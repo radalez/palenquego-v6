@@ -3647,7 +3647,13 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
       if (res.ok) {
         const data = await res.json()
         if (Array.isArray(data?.momentos)) {
-          setMomentosGo(data.momentos)
+          const nowMs = Date.now()
+          const valid24h = data.momentos.filter((m: MomentoGoItem) => {
+            if (m.expira_el && new Date(m.expira_el).getTime() <= nowMs) return false
+            if (m.creado_el && nowMs - new Date(m.creado_el).getTime() >= 24 * 60 * 60 * 1000) return false
+            return true
+          })
+          setMomentosGo(valid24h)
         }
       }
     } catch {

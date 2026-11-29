@@ -832,7 +832,7 @@ export function MomentosGoCreateModal({
           {
             id: "PROMO" as const,
             title: "Reservar (Promo)",
-            subtitle: "Promo fija de tu tienda",
+            subtitle: "Promo de tu tienda · 24h",
             icon: Sparkles,
             gradient: "from-emerald-600 via-teal-600 to-slate-800",
           },
@@ -1019,10 +1019,7 @@ export function MomentosGoCreateModal({
               </p>
               <div className="p-3 rounded-2xl bg-slate-50 dark:bg-muted/40 border border-slate-200/70 space-y-1.5 text-xs text-slate-600">
                 <p className="font-bold text-slate-800 dark:text-foreground">¿Cómo funciona?</p>
-                <p>• <strong>Momento</strong> y <strong>Desafío</strong> duran 24 horas.</p>
-                {myStores.length > 0 && (
-                  <p>• <strong>Reservar</strong> queda fija vinculada a tu servicio.</p>
-                )}
+                <p>• Todos los <strong>Momentos Go</strong> duran exactamente <strong>24 horas</strong> y luego se eliminan de forma automática.</p>
               </div>
             </div>
           ) : (
@@ -1281,7 +1278,7 @@ export function MomentosGoCreateModal({
                     </span>
                   )}
                   <span className="text-[10px] font-bold text-white/80 bg-black/45 px-2 py-0.5 rounded-full">
-                    {modalidad === "PROMO" ? "Fija" : "24h"}
+                    24h
                   </span>
                 </div>
 
