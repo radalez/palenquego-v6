@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useEffect, useRef } from "react"
+import { createPortal } from "react-dom"
 import {
   Play,
   Pause,
@@ -14,6 +15,7 @@ import {
   Sparkles,
   ShieldCheck,
   Video,
+  Maximize2,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -37,9 +39,13 @@ export interface SystemVideoGroup {
   videos: SystemVideoItem[]
 }
 
+/**
+ * Usa `so_35p` (35% de avance del video) para capturar siempre la escena real
+ * del presentador y las diapositivas en lugar de la cortinilla inicial.
+ */
 function buildPosterFromCloudinaryVideo(videoUrl: string): string {
   return videoUrl
-    .replace("/video/upload/", "/video/upload/so_1/")
+    .replace("/video/upload/", "/video/upload/so_35p/")
     .replace(/\.mp4(\?.*)?$/i, ".jpg")
 }
 
@@ -47,9 +53,9 @@ export const SYSTEM_VIDEO_ITEMS: SystemVideoItem[] = [
   {
     id: "sys-vid-1",
     index: 1,
-    stepBadge: "Video 1 · Bienvenida",
-    title: "Descubre cabañas, hoteles y experiencias reales",
-    description: "Explora alojamientos y rincones auténticos verificados dentro de PalenqueGo.",
+    stepBadge: "Episodio 1 · Naturaleza",
+    title: "Turismo regenerativo, costa y comunidad local",
+    description: "Cómo conectamos playas, montañas y productores locales en experiencias reales.",
     videoUrl: "https://res.cloudinary.com/de4vznty1/video/upload/v1795962444/Caba%C3%B1a_1.mp4",
     posterUrl: buildPosterFromCloudinaryVideo(
       "https://res.cloudinary.com/de4vznty1/video/upload/v1795962444/Caba%C3%B1a_1.mp4",
@@ -58,9 +64,9 @@ export const SYSTEM_VIDEO_ITEMS: SystemVideoItem[] = [
   {
     id: "sys-vid-2",
     index: 2,
-    stepBadge: "Video 2 · Reserva Ágil",
-    title: "Reserva en segundos con tarifas claras /p",
-    description: "Elige tu fecha, horario y número de personas sin costos ocultos.",
+    stepBadge: "Episodio 2 · Movilidad",
+    title: "El cerebro de la Movilidad Soberana",
+    description: "Tecnología pensada para conectar guías, rutas seguras y viajeros desde el móvil.",
     videoUrl: "https://res.cloudinary.com/de4vznty1/video/upload/v1795962473/Caba%C3%B1a_2.mp4",
     posterUrl: buildPosterFromCloudinaryVideo(
       "https://res.cloudinary.com/de4vznty1/video/upload/v1795962473/Caba%C3%B1a_2.mp4",
@@ -69,9 +75,9 @@ export const SYSTEM_VIDEO_ITEMS: SystemVideoItem[] = [
   {
     id: "sys-vid-3",
     index: 3,
-    stepBadge: "Video 3 · Voucher QR",
-    title: "Recibe tu código QR y contacto directo al instante",
-    description: "Presenta tu voucher digital al llegar al establecimiento con total respaldo.",
+    stepBadge: "Episodio 3 · Visión",
+    title: "Visión y liderazgo detrás de PalenqueGo",
+    description: "Conoce el propósito que impulsa nuestro ecosistema turístico colaborativo.",
     videoUrl: "https://res.cloudinary.com/de4vznty1/video/upload/v1795962503/caba%C3%B1a-3.mp4",
     posterUrl: buildPosterFromCloudinaryVideo(
       "https://res.cloudinary.com/de4vznty1/video/upload/v1795962503/caba%C3%B1a-3.mp4",
@@ -80,9 +86,9 @@ export const SYSTEM_VIDEO_ITEMS: SystemVideoItem[] = [
   {
     id: "sys-vid-4",
     index: 4,
-    stepBadge: "Video 4 · Pools en Grupo",
-    title: "Viaja en grupo con Pools y reduce tu tarifa /p",
-    description: "Súmate a grupos abiertos o lidera tu propia salida para ahorrar juntos.",
+    stepBadge: "Episodio 4 · Pools",
+    title: "Configura Pools grupales y gana como líder",
+    description: "Organiza salidas compartidas, reduce el precio /p y obtén recompensas.",
     videoUrl: "https://res.cloudinary.com/de4vznty1/video/upload/v1795962541/caba%C3%B1a-4.mp4",
     posterUrl: buildPosterFromCloudinaryVideo(
       "https://res.cloudinary.com/de4vznty1/video/upload/v1795962541/caba%C3%B1a-4.mp4",
@@ -91,9 +97,9 @@ export const SYSTEM_VIDEO_ITEMS: SystemVideoItem[] = [
   {
     id: "sys-vid-5",
     index: 5,
-    stepBadge: "Video 5 · Ofertas Flash",
-    title: "Caza promociones con reloj en vivo",
-    description: "Aprovecha cupos con descuento directo antes de que finalice la cuenta regresiva.",
+    stepBadge: "Episodio 5 · Embajadores",
+    title: "Decide quién te representa y prosperen juntos",
+    description: "Comercios y embajadores aliados colaborando bajo reglas claras y justas.",
     videoUrl: "https://res.cloudinary.com/de4vznty1/video/upload/v1795962572/caba%C3%B1a-5.mp4",
     posterUrl: buildPosterFromCloudinaryVideo(
       "https://res.cloudinary.com/de4vznty1/video/upload/v1795962572/caba%C3%B1a-5.mp4",
@@ -102,9 +108,9 @@ export const SYSTEM_VIDEO_ITEMS: SystemVideoItem[] = [
   {
     id: "sys-vid-6",
     index: 6,
-    stepBadge: "Video 6 · Rutas Safe-Flow",
-    title: "Monitorea tu ruta y transporte con GPS en vivo",
-    description: "Viaja con tranquilidad siguiendo paradas y ubicación en tiempo real.",
+    stepBadge: "Episodio 6 · Cabañas",
+    title: "Arquitecto de experiencias y cabañas de bambú",
+    description: "Pon tu terreno a valer con cabañas ecológicas y tecnología para llenarlas de viajeros.",
     videoUrl: "https://res.cloudinary.com/de4vznty1/video/upload/v1795962600/caba%C3%B1a-6.mp4",
     posterUrl: buildPosterFromCloudinaryVideo(
       "https://res.cloudinary.com/de4vznty1/video/upload/v1795962600/caba%C3%B1a-6.mp4",
@@ -113,9 +119,9 @@ export const SYSTEM_VIDEO_ITEMS: SystemVideoItem[] = [
   {
     id: "sys-vid-7",
     index: 7,
-    stepBadge: "Video 7 · Palenque Go",
-    title: "Explora rápido y entrena tus recomendaciones",
-    description: "Guarda tus lugares favoritos con un toque y recibe avisos de grupos.",
+    stepBadge: "Episodio 7 · Hucha Palenque",
+    title: "La Nueva Siembra: Hucha Palenque (1% verde)",
+    description: "Transformamos el flujo digital en bosques de bambú que recuperan acuíferos.",
     videoUrl: "https://res.cloudinary.com/de4vznty1/video/upload/v1795962622/caba%C3%B1a-7.mp4",
     posterUrl: buildPosterFromCloudinaryVideo(
       "https://res.cloudinary.com/de4vznty1/video/upload/v1795962622/caba%C3%B1a-7.mp4",
@@ -124,9 +130,9 @@ export const SYSTEM_VIDEO_ITEMS: SystemVideoItem[] = [
   {
     id: "sys-vid-8",
     index: 8,
-    stepBadge: "Video 8 · Red de Comercios",
-    title: "Conecta con negocios locales y alianzas",
-    description: "Hoteles, cabañas, gastronomía y transporte unidos en una sola plataforma.",
+    stepBadge: "Episodio 8 · Taller Palenque",
+    title: "Taller Palenque: ingeniería sostenible en bambú",
+    description: "Producción con estándares de calidad para construir estancias duraderas.",
     videoUrl: "https://res.cloudinary.com/de4vznty1/video/upload/v1795962657/caba%C3%B1a-8.mp4",
     posterUrl: buildPosterFromCloudinaryVideo(
       "https://res.cloudinary.com/de4vznty1/video/upload/v1795962657/caba%C3%B1a-8.mp4",
@@ -135,9 +141,9 @@ export const SYSTEM_VIDEO_ITEMS: SystemVideoItem[] = [
   {
     id: "sys-vid-9",
     index: 9,
-    stepBadge: "Video 9 · Comunidad",
-    title: "Comparte experiencias y crece como Embajador",
-    description: "Recomienda tus sitios preferidos de PalenqueGo y genera recompensas.",
+    stepBadge: "Episodio 9 · Recompensas",
+    title: "Fichas de viaje y beneficios sin fricción",
+    description: "Pagos ágiles en transporte, estancias y gastronomía con premios por conservar.",
     videoUrl: "https://res.cloudinary.com/de4vznty1/video/upload/v1795962682/caba%C3%B1a-9.mp4",
     posterUrl: buildPosterFromCloudinaryVideo(
       "https://res.cloudinary.com/de4vznty1/video/upload/v1795962682/caba%C3%B1a-9.mp4",
@@ -148,28 +154,28 @@ export const SYSTEM_VIDEO_ITEMS: SystemVideoItem[] = [
 export const SYSTEM_VIDEO_REEL_GROUPS: SystemVideoGroup[] = [
   {
     id: "sys-video-group-1",
-    badge: "PRESENTACIÓN PALENQUEGO · PARTE 1",
-    heading: "Conoce en video cómo descubrir y reservar estancias",
-    subtitle: "Pasa el cursor para previsualizar o haz clic para reproducir",
-    ctaLabel: "Ver Reel (3)",
+    badge: "CONOCE PALENQUEGO · SERIE 1 DE 3",
+    heading: "Descubre nuestra visión y movilidad inteligente",
+    subtitle: "Pasa el cursor sobre un video para previsualizar o haz clic para verlo con audio",
+    ctaLabel: "Reproducir (3)",
     icon: Compass,
     videos: SYSTEM_VIDEO_ITEMS.slice(0, 3),
   },
   {
     id: "sys-video-group-2",
-    badge: "PRESENTACIÓN PALENQUEGO · PARTE 2",
-    heading: "Ahorra en grupo, caza ofertas y viaja seguro",
-    subtitle: "Pasa el cursor para previsualizar o haz clic para reproducir",
-    ctaLabel: "Ver Reel (3)",
+    badge: "CONOCE PALENQUEGO · SERIE 2 DE 3",
+    heading: "Pools grupales, embajadores y cabañas aliadas",
+    subtitle: "Pasa el cursor sobre un video para previsualizar o haz clic para verlo con audio",
+    ctaLabel: "Reproducir (3)",
     icon: ShieldCheck,
     videos: SYSTEM_VIDEO_ITEMS.slice(3, 6),
   },
   {
     id: "sys-video-group-3",
-    badge: "PRESENTACIÓN PALENQUEGO · PARTE 3",
-    heading: "Explora nuestra comunidad de viajeros y comercios",
-    subtitle: "Pasa el cursor para previsualizar o haz clic para reproducir",
-    ctaLabel: "Ver Reel (3)",
+    badge: "CONOCE PALENQUEGO · SERIE 3 DE 3",
+    heading: "Impacto ambiental, Taller Palenque y beneficios",
+    subtitle: "Pasa el cursor sobre un video para previsualizar o haz clic para verlo con audio",
+    ctaLabel: "Reproducir (3)",
     icon: Sparkles,
     videos: SYSTEM_VIDEO_ITEMS.slice(6, 9),
   },
@@ -225,20 +231,22 @@ export function useSeenSystemVideos() {
 }
 
 /**
- * Tarjeta individual de video con auto-reproducción silenciosa al hacer hover
- * y apertura del visor completo estilo Reel al hacer clic.
+ * Tarjeta horizontal 16:9 sin recortes para videos panorámicos:
+ * - Arriba: Marco `aspect-video` (16:9 exacto) que muestra el 100% del encuadre horizontal.
+ * - Al hacer hover: Reproduce vista previa silenciosa adelantando la cortinilla inicial.
+ * - Abajo: Pie limpio con título y botón sin tapar las diapositivas del video.
  */
-function SystemVideoHoverCard({
+function SystemVideoLandscapeCard({
   item,
   positionLabel,
   isSeen,
-  compact = false,
+  layoutMode = "carousel",
   onSelect,
 }: {
   item: SystemVideoItem
   positionLabel: string
   isSeen: boolean
-  compact?: boolean
+  layoutMode?: "grid3" | "carousel"
   onSelect: () => void
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
@@ -249,6 +257,13 @@ function SystemVideoHoverCard({
     const vid = videoRef.current
     if (vid) {
       vid.muted = true
+      if (vid.currentTime < 2) {
+        try {
+          vid.currentTime = 2.5
+        } catch {
+          // ignore if metadata not loaded yet
+        }
+      }
       vid.play().catch(() => {})
     }
   }
@@ -272,76 +287,92 @@ function SystemVideoHoverCard({
       onMouseLeave={handleMouseLeave}
       onClick={onSelect}
       className={cn(
-        "shrink-0 snap-start rounded-2xl overflow-hidden relative group bg-[#072619] border shadow-sm flex flex-col justify-between p-3.5 text-left cursor-pointer select-none transition-all duration-300",
-        compact
-          ? "w-[175px] sm:w-[195px] h-[270px] sm:h-[290px]"
-          : "w-[210px] sm:w-[225px] h-[300px] sm:h-[315px]",
+        "rounded-2xl overflow-hidden bg-white dark:bg-background border transition-all duration-200 flex flex-col cursor-pointer select-none group shrink-0 snap-start",
+        layoutMode === "grid3"
+          ? "w-[260px] sm:w-[285px]"
+          : "w-[255px] sm:w-[280px]",
         isHovering
-          ? "border-[#8ee01a] shadow-[0_12px_28px_rgba(16,82,56,0.22)] -translate-y-0.5"
-          : "border-[#105238]/25",
+          ? "border-[#105238] shadow-[0_12px_28px_rgba(16,82,56,0.16)] -translate-y-0.5"
+          : "border-slate-200/90 dark:border-border shadow-2xs hover:border-[#105238]/45",
       )}
     >
-      <video
-        ref={videoRef}
-        src={item.videoUrl}
-        poster={item.posterUrl}
-        muted
-        loop
-        playsInline
-        preload="metadata"
-        className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-      />
+      {/* Marco panorámico 16:9 exacto (0% de recorte sobre el video horizontal) */}
+      <div className="relative aspect-video w-full bg-[#072619] overflow-hidden">
+        <video
+          ref={videoRef}
+          src={item.videoUrl}
+          poster={item.posterUrl}
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          onLoadedMetadata={(e) => {
+            if (isHovering && e.currentTarget.currentTime < 2) {
+              try {
+                e.currentTarget.currentTime = 2.5
+              } catch {
+                // ignore
+              }
+            }
+          }}
+          className="w-full h-full object-contain bg-black"
+        />
 
-      <div className="absolute inset-0 bg-gradient-to-t from-[#072619]/95 via-[#072619]/35 to-black/35 pointer-events-none" />
+        {/* Sombra muy sutil solo arriba para legibilidad de pastillas */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-black/50 to-transparent" />
 
-      {/* Fila superior: Pastilla de paso + Contador / Estado */}
-      <div className="relative z-10 flex items-center justify-between gap-1.5">
+        {/* Pastilla de episodio arriba a la izquierda */}
         <span
           className={cn(
-            "text-[10px] font-black px-2.5 py-1 rounded-full shadow-xs inline-flex items-center gap-1",
+            "absolute top-2 left-2 z-10 text-[10px] font-black px-2 py-0.5 rounded-full inline-flex items-center gap-1 shadow-xs transition-colors",
             isHovering
               ? "bg-[#8ee01a] text-[#105238]"
-              : "bg-[#eaf0e2]/95 text-[#105238]",
+              : "bg-[#105238]/90 text-white backdrop-blur-xs",
           )}
         >
           <Play className="w-2.5 h-2.5 fill-current" />
-          <span className="truncate max-w-[125px]">{item.stepBadge}</span>
+          <span>{item.stepBadge}</span>
         </span>
 
+        {/* Contador / Visto arriba a la derecha */}
         <span
           className={cn(
-            "h-6 px-2 rounded-full text-[10px] font-bold flex items-center justify-center gap-0.5 border",
+            "absolute top-2 right-2 z-10 h-5 px-2 rounded-full text-[10px] font-extrabold inline-flex items-center gap-0.5 border",
             isSeen
-              ? "bg-[#105238]/90 text-[#8ee01a] border-[#8ee01a]/40"
-              : "bg-black/45 text-white border-white/20",
+              ? "bg-[#eaf0e2]/95 text-[#105238] border-[#8ee01a]"
+              : "bg-black/60 text-white border-white/20",
           )}
-          title={isSeen ? "Ya visto" : "Pendiente por ver"}
         >
           {isSeen && <Check className="w-2.5 h-2.5" />}
           <span>{positionLabel}</span>
         </span>
+
+        {/* Botón central de Play (desaparece al reproducir en hover para dejar limpio el video) */}
+        <div
+          className={cn(
+            "pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-200",
+            isHovering ? "opacity-0" : "opacity-100",
+          )}
+        >
+          <span className="w-10 h-10 rounded-full bg-[#105238]/90 border-2 border-[#8ee01a] text-[#8ee01a] flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
+            <Play className="w-4 h-4 fill-current ml-0.5" />
+          </span>
+        </div>
       </div>
 
-      {/* Botón central sutil cuando no está en hover */}
-      <div
-        className={cn(
-          "relative z-10 self-center w-11 h-11 rounded-full bg-[#105238]/85 border border-[#8ee01a]/70 text-[#8ee01a] flex items-center justify-center shadow-lg transition-all duration-200 pointer-events-none",
-          isHovering ? "opacity-0 scale-90" : "opacity-95 scale-100",
-        )}
-      >
-        <Play className="w-4 h-4 fill-current ml-0.5" />
-      </div>
+      {/* Pie inferior limpio debajo del video (no tapa caras ni textos de la presentación) */}
+      <div className="p-3 flex-1 flex flex-col justify-between gap-1.5">
+        <div>
+          <h5 className="text-xs sm:text-[13px] font-extrabold text-slate-900 dark:text-foreground leading-snug line-clamp-2 group-hover:text-[#105238] dark:group-hover:text-[#8ee01a] transition-colors">
+            {item.title}
+          </h5>
+          <p className="text-[11px] text-slate-500 dark:text-muted-foreground line-clamp-2 mt-0.5 leading-relaxed">
+            {item.description}
+          </p>
+        </div>
 
-      {/* Texto inferior */}
-      <div className="relative z-10 space-y-1.5">
-        <h5 className="text-xs sm:text-[13px] font-extrabold text-white leading-snug line-clamp-2">
-          {item.title}
-        </h5>
-        <p className="text-[11px] text-white/80 leading-relaxed line-clamp-2">
-          {item.description}
-        </p>
-        <div className="pt-0.5 flex items-center gap-1 text-[11px] font-extrabold text-[#8ee01a]">
-          <span>{isHovering ? "Clic para abrir con audio" : "Ver video completo"}</span>
+        <div className="pt-1.5 border-t border-slate-100 dark:border-border flex items-center justify-between text-[11px] font-extrabold text-[#105238] dark:text-[#8ee01a]">
+          <span>{isHovering ? "Clic para activar sonido" : "Ver presentación"}</span>
           <ChevronRight className="w-3.5 h-3.5" />
         </div>
       </div>
@@ -350,7 +381,10 @@ function SystemVideoHoverCard({
 }
 
 /**
- * Visor vertical pantalla completa (estilo Reel / Momento, pero independiente de Momentos Go).
+ * Reproductor Panorámico 16:9 en Portal (`document.body` con z-[99999]):
+ * - Jamás queda tapado por barras fijas ni tarjetas del feed.
+ * - Muestra el video horizontal 16:9 completo (`object-contain`) tanto en escritorio como en móvil.
+ * - Incluye botón de pantalla completa nativa para girar en móvil si se desea.
  */
 export function SystemVideoViewerModal({
   videos,
@@ -361,6 +395,7 @@ export function SystemVideoViewerModal({
   initialIndex: number
   onClose: () => void
 }) {
+  const [mounted, setMounted] = useState(false)
   const [currentIndex, setCurrentIndex] = useState(initialIndex)
   const [isMuted, setIsMuted] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
@@ -368,6 +403,15 @@ export function SystemVideoViewerModal({
   const videoRef = useRef<HTMLVideoElement | null>(null)
 
   const currentVideo = videos[currentIndex] || videos[0]
+
+  useEffect(() => {
+    setMounted(true)
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    return () => {
+      document.body.style.overflow = prevOverflow
+    }
+  }, [])
 
   useEffect(() => {
     if (currentVideo) {
@@ -383,12 +427,11 @@ export function SystemVideoViewerModal({
     vid.currentTime = 0
     vid.muted = isMuted
     vid.play().catch(() => {
-      // Si el navegador exige silencio inicial, reproducimos silenciado
       vid.muted = true
       setIsMuted(true)
       vid.play().catch(() => {})
     })
-  }, [currentIndex])
+  }, [currentIndex, mounted])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -404,7 +447,7 @@ export function SystemVideoViewerModal({
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [currentIndex, videos.length, onClose])
 
-  if (!currentVideo) return null
+  if (!mounted || !currentVideo || typeof document === "undefined") return null
 
   const togglePlayPause = () => {
     const vid = videoRef.current
@@ -426,6 +469,17 @@ export function SystemVideoViewerModal({
     if (vid) vid.muted = next
   }
 
+  const requestNativeFullscreen = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    const vid = videoRef.current as any
+    if (!vid) return
+    if (vid.requestFullscreen) {
+      vid.requestFullscreen().catch(() => {})
+    } else if (vid.webkitEnterFullscreen) {
+      vid.webkitEnterFullscreen()
+    }
+  }
+
   const goPrev = (e: React.MouseEvent) => {
     e.stopPropagation()
     if (currentIndex > 0) setCurrentIndex((i) => i - 1)
@@ -440,62 +494,38 @@ export function SystemVideoViewerModal({
     }
   }
 
-  return (
+  return createPortal(
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[9999] bg-black/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 z-[99999] bg-black/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-150"
     >
       {/* Flecha anterior en escritorio */}
       {currentIndex > 0 && (
         <button
           type="button"
           onClick={goPrev}
-          className="hidden sm:flex w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white items-center justify-center mr-4 transition-colors cursor-pointer shrink-0"
+          className="hidden lg:flex w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white items-center justify-center mr-4 transition-colors cursor-pointer shrink-0"
           aria-label="Video anterior"
         >
           <ChevronLeft className="w-6 h-6" />
         </button>
       )}
 
-      {/* Marco vertical tipo Reel */}
+      {/* Contenedor Teatro Panorámico (16:9 intacto en escritorio y móvil) */}
       <div
-        onClick={(e) => {
-          e.stopPropagation()
-          togglePlayPause()
-        }}
-        className="relative w-full max-w-[390px] h-[88vh] max-h-[740px] rounded-3xl overflow-hidden bg-[#072619] border border-white/15 shadow-2xl flex flex-col justify-between cursor-pointer select-none"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-4xl rounded-3xl overflow-hidden bg-[#072619] border border-white/15 shadow-[0_25px_70px_rgba(0,0,0,0.75)] flex flex-col"
       >
-        <video
-          ref={videoRef}
-          src={currentVideo.videoUrl}
-          poster={currentVideo.posterUrl}
-          playsInline
-          muted={isMuted}
-          onTimeUpdate={(e) => {
-            const el = e.currentTarget
-            if (el.duration > 0) {
-              setProgress(Math.min(100, (el.currentTime / el.duration) * 100))
-            }
-          }}
-          onEnded={() => goNext()}
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/55 pointer-events-none" />
-
-        {/* Barras superiores de progreso por segmento + controles */}
-        <div className="relative z-20 p-3.5 space-y-3">
-          <div className="flex items-center gap-1">
+        {/* Cabecera superior con segmentos tipo historia + controles */}
+        <div className="px-4 pt-3.5 pb-3 bg-[#092b1d] border-b border-white/10 space-y-2.5">
+          <div className="flex items-center gap-1.5">
             {videos.map((v, idx) => (
               <button
                 key={v.id}
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setCurrentIndex(idx)
-                }}
-                className="h-1 flex-1 rounded-full bg-white/30 overflow-hidden cursor-pointer"
-                aria-label={`Ir al video ${idx + 1}`}
+                onClick={() => setCurrentIndex(idx)}
+                className="h-1.5 flex-1 rounded-full bg-white/25 overflow-hidden cursor-pointer"
+                aria-label={`Ir al episodio ${idx + 1}`}
               >
                 <div
                   className="h-full bg-[#8ee01a] transition-all duration-150"
@@ -513,16 +543,16 @@ export function SystemVideoViewerModal({
           </div>
 
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
               <span className="w-8 h-8 rounded-xl bg-[#105238] border border-[#8ee01a]/50 text-[#8ee01a] flex items-center justify-center shrink-0">
                 <Video className="w-4 h-4" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-extrabold text-white truncate">
+                <p className="text-xs sm:text-sm font-extrabold text-white truncate">
                   PalenqueGo · Quiénes Somos
                 </p>
-                <p className="text-[10px] text-[#8ee01a] font-bold">
-                  {currentVideo.stepBadge} ({currentIndex + 1}/{videos.length})
+                <p className="text-[11px] text-[#8ee01a] font-bold truncate">
+                  {currentVideo.stepBadge} ({currentIndex + 1} de {videos.length})
                 </p>
               </div>
             </div>
@@ -530,20 +560,36 @@ export function SystemVideoViewerModal({
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
+                onClick={togglePlayPause}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center border border-white/15 cursor-pointer"
+                aria-label={isPaused ? "Reproducir" : "Pausar"}
+                title={isPaused ? "Reproducir" : "Pausar"}
+              >
+                {isPaused ? <Play className="w-4 h-4 fill-current" /> : <Pause className="w-4 h-4" />}
+              </button>
+              <button
+                type="button"
                 onClick={toggleMute}
-                className="w-8 h-8 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center border border-white/15 cursor-pointer"
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center border border-white/15 cursor-pointer"
                 aria-label={isMuted ? "Activar sonido" : "Silenciar"}
+                title={isMuted ? "Activar sonido" : "Silenciar"}
               >
                 {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
               </button>
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onClose()
-                }}
-                className="w-8 h-8 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center border border-white/15 cursor-pointer"
-                aria-label="Cerrar visor"
+                onClick={requestNativeFullscreen}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center border border-white/15 cursor-pointer"
+                aria-label="Pantalla completa"
+                title="Pantalla completa"
+              >
+                <Maximize2 className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center border border-white/15 cursor-pointer"
+                aria-label="Cerrar reproductor"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -551,33 +597,56 @@ export function SystemVideoViewerModal({
           </div>
         </div>
 
-        {/* Indicador central de pausa */}
-        {isPaused && (
-          <div className="relative z-20 self-center w-14 h-14 rounded-full bg-black/60 border border-white/25 text-white flex items-center justify-center pointer-events-none">
-            <Pause className="w-6 h-6" />
-          </div>
-        )}
+        {/* Escenario de Video 16:9 Completo (0% recorte tanto en PC como en celular) */}
+        <div
+          onClick={togglePlayPause}
+          className="relative w-full aspect-video bg-black flex items-center justify-center cursor-pointer"
+        >
+          <video
+            ref={videoRef}
+            src={currentVideo.videoUrl}
+            poster={currentVideo.posterUrl}
+            playsInline
+            muted={isMuted}
+            onTimeUpdate={(e) => {
+              const el = e.currentTarget
+              if (el.duration > 0) {
+                setProgress(Math.min(100, (el.currentTime / el.duration) * 100))
+              }
+            }}
+            onEnded={() => goNext()}
+            className="w-full h-full object-contain"
+          />
 
-        {/* Zonas táctiles laterales en móvil + Pie informativo */}
-        <div className="relative z-20 p-4 space-y-3">
-          <div className="space-y-1">
-            <h4 className="text-base font-black text-white leading-snug">
+          {isPaused && (
+            <div className="pointer-events-none absolute inset-0 bg-black/30 flex items-center justify-center">
+              <span className="w-14 h-14 rounded-full bg-[#105238]/90 border-2 border-[#8ee01a] text-[#8ee01a] flex items-center justify-center shadow-xl">
+                <Play className="w-6 h-6 fill-current ml-0.5" />
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Pie inferior informativo y navegación entre videos */}
+        <div className="p-4 sm:px-5 sm:py-4 bg-[#092b1d] border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <h4 className="text-sm sm:text-base font-black text-white leading-snug">
               {currentVideo.title}
             </h4>
-            <p className="text-xs text-white/85 leading-relaxed">
+            <p className="text-xs text-white/75 mt-0.5 leading-relaxed">
               {currentVideo.description}
             </p>
           </div>
 
-          <div className="flex items-center justify-between gap-2 pt-1">
+          <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
             <button
               type="button"
               disabled={currentIndex === 0}
               onClick={goPrev}
-              className="h-9 px-3.5 rounded-full bg-white/15 hover:bg-white/25 disabled:opacity-35 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
+              className="h-9 px-3.5 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
             >
               <ChevronLeft className="w-4 h-4" />
-              Anterior
+              <span>Anterior</span>
             </button>
 
             <button
@@ -585,7 +654,7 @@ export function SystemVideoViewerModal({
               onClick={(e) => goNext(e)}
               className="h-9 px-4 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center gap-1 cursor-pointer shadow-md"
             >
-              <span>{currentIndex < videos.length - 1 ? "Siguiente video" : "Finalizar"}</span>
+              <span>{currentIndex < videos.length - 1 ? "Siguiente episodio" : "Finalizar"}</span>
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -597,18 +666,21 @@ export function SystemVideoViewerModal({
         <button
           type="button"
           onClick={(e) => goNext(e)}
-          className="hidden sm:flex w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white items-center justify-center ml-4 transition-colors cursor-pointer shrink-0"
+          className="hidden lg:flex w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white items-center justify-center ml-4 transition-colors cursor-pointer shrink-0"
           aria-label="Siguiente video"
         >
           <ChevronRight className="w-6 h-6" />
         </button>
       )}
-    </div>
+    </div>,
+    document.body,
   )
 }
 
 /**
- * Tira de presentación de 3 videos para el Feed (no Momentos Go).
+ * Bloque de presentación de 3 en 3 para el Feed:
+ * - En escritorio: Grilla proporcional de 3 tarjetas horizontales 16:9 lado a lado.
+ * - En móvil: Carrusel horizontal deslizable 16:9.
  */
 export function SystemVideoFeedReelStrip({ group }: { group: SystemVideoGroup }) {
   const trackRef = useRef<HTMLDivElement | null>(null)
@@ -618,22 +690,22 @@ export function SystemVideoFeedReelStrip({ group }: { group: SystemVideoGroup })
 
   const scrollTrack = (dir: "left" | "right") => {
     if (!trackRef.current) return
-    trackRef.current.scrollBy({ left: dir === "right" ? 240 : -240, behavior: "smooth" })
+    trackRef.current.scrollBy({ left: dir === "right" ? 295 : -295, behavior: "smooth" })
   }
 
   return (
     <>
-      <div className="bg-card border border-[#105238]/25 rounded-3xl p-4 shadow-[0_8px_24px_rgba(16,82,56,0.07)] space-y-3">
+      <div className="bg-gradient-to-br from-[#eaf0e2]/70 via-white to-[#f6f9f2] dark:from-card dark:to-card border border-[#105238]/20 rounded-3xl p-4 shadow-[0_8px_24px_rgba(16,82,56,0.06)] space-y-3.5">
         <div className="flex items-start sm:items-center justify-between gap-3">
           <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
-            <span className="w-9 h-9 rounded-2xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shadow-sm shrink-0 mt-0.5 sm:mt-0">
+            <span className="w-9 h-9 rounded-2xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shadow-xs shrink-0 mt-0.5 sm:mt-0">
               <GroupIcon className="w-4 h-4" />
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-[10px] font-black uppercase tracking-wider text-[#105238] dark:text-[#8ee01a] truncate">
                 {group.badge}
               </p>
-              <h4 className="text-sm sm:text-[15px] font-extrabold text-foreground leading-snug line-clamp-2">
+              <h4 className="text-sm sm:text-[15px] font-extrabold text-slate-900 dark:text-foreground leading-snug line-clamp-2">
                 {group.heading}
               </h4>
             </div>
@@ -659,7 +731,7 @@ export function SystemVideoFeedReelStrip({ group }: { group: SystemVideoGroup })
             <button
               type="button"
               onClick={() => setViewerIndex(0)}
-              className="text-xs font-black bg-[#105238] text-[#8ee01a] px-3.5 py-1.5 rounded-full hover:bg-[#0c3e2b] transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1"
+              className="text-xs font-black bg-[#105238] text-[#8ee01a] px-3.5 py-1.5 rounded-full hover:bg-[#0c3e2b] transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5"
             >
               <Play className="w-3 h-3 fill-current" />
               <span>{group.ctaLabel}</span>
@@ -667,16 +739,18 @@ export function SystemVideoFeedReelStrip({ group }: { group: SystemVideoGroup })
           </div>
         </div>
 
+        {/* Carrusel panorámico 16:9 amplio para ver con total nitidez presentador y diapositivas */}
         <div
           ref={trackRef}
-          className="flex items-stretch gap-3 overflow-x-auto scrollbar-hide snap-x py-1"
+          className="flex items-stretch gap-3.5 overflow-x-auto scrollbar-hide snap-x py-1"
         >
           {group.videos.map((vid, idx) => (
-            <SystemVideoHoverCard
+            <SystemVideoLandscapeCard
               key={vid.id}
               item={vid}
-              positionLabel={`${idx + 1}/${group.videos.length}`}
+              positionLabel={`${idx + 1}/3`}
               isSeen={seenIds.includes(vid.id)}
+              layoutMode="grid3"
               onSelect={() => setViewerIndex(idx)}
             />
           ))}
@@ -695,7 +769,7 @@ export function SystemVideoFeedReelStrip({ group }: { group: SystemVideoGroup })
 }
 
 /**
- * Sección permanente "¿Quiénes Somos?" para Mi Perfil del usuario con el Reel completo de 9 videos.
+ * Sección permanente "¿Quiénes Somos?" en Mi Perfil del usuario con los 9 videos horizontales 16:9.
  */
 export function QuienesSomosProfileReelSection() {
   const trackRef = useRef<HTMLDivElement | null>(null)
@@ -704,7 +778,7 @@ export function QuienesSomosProfileReelSection() {
 
   const scrollTrack = (dir: "left" | "right") => {
     if (!trackRef.current) return
-    trackRef.current.scrollBy({ left: dir === "right" ? 260 : -260, behavior: "smooth" })
+    trackRef.current.scrollBy({ left: dir === "right" ? 300 : -300, behavior: "smooth" })
   }
 
   return (
@@ -720,10 +794,10 @@ export function QuienesSomosProfileReelSection() {
                 QUIÉNES SOMOS · CONOCE PALENQUEGO
               </p>
               <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-foreground leading-snug">
-                Descubre cómo funciona nuestro ecosistema en 9 videos cortos
+                Conoce nuestro ecosistema completo en 9 presentaciones cortas
               </h4>
               <p className="text-xs text-slate-600 dark:text-muted-foreground mt-0.5">
-                Pasa el cursor sobre cualquier tarjeta para previsualizar o haz clic para ver la guía en formato Reel.
+                Pasa el cursor sobre cualquier tarjeta para previsualizar o haz clic para abrir el reproductor panorámico.
               </p>
             </div>
           </div>
@@ -758,15 +832,15 @@ export function QuienesSomosProfileReelSection() {
 
         <div
           ref={trackRef}
-          className="flex items-stretch gap-3 overflow-x-auto scrollbar-hide snap-x py-1"
+          className="flex items-stretch gap-3.5 overflow-x-auto scrollbar-hide snap-x py-1"
         >
           {SYSTEM_VIDEO_ITEMS.map((vid, idx) => (
-            <SystemVideoHoverCard
+            <SystemVideoLandscapeCard
               key={vid.id}
               item={vid}
               positionLabel={`${idx + 1}/9`}
               isSeen={seenIds.includes(vid.id)}
-              compact
+              layoutMode="carousel"
               onSelect={() => setViewerIndex(idx)}
             />
           ))}
