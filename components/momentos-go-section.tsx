@@ -580,7 +580,9 @@ export function MomentosGoViewerModal({
 }: MomentosGoViewerModalProps) {
   const [muted, setMuted] = useState(false)
   const [photoIdx, setPhotoIdx] = useState(0)
-  const [isDesktop, setIsDesktop] = useState(true)
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(min-width: 768px)").matches : true,
+  )
   const [showShareMenu, setShowShareMenu] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
   const [downloadingWm, setDownloadingWm] = useState(false)
