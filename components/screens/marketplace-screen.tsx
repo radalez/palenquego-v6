@@ -607,6 +607,24 @@ export const CHOFER_REEL_CLOUDINARY_IMAGES = {
   step3: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795969108/palenque_chofer_reels/03-activa-tu-perfil.webp",
 } as const
 
+export const POOLS_REEL_CLOUDINARY_IMAGES = {
+  step1: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795971723/palenque_pools_reels/01-elige-tu-destino.webp",
+  step2: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795971724/palenque_pools_reels/02-unete-o-crea.webp",
+  step3: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795971725/palenque_pools_reels/03-lider-de-pool.webp",
+} as const
+
+export const FLASH_REEL_CLOUDINARY_IMAGES = {
+  step1: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795971726/palenque_flash_reels/01-reloj-en-vivo.webp",
+  step2: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795971727/palenque_flash_reels/02-cupos-contados.webp",
+  step3: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795971728/palenque_flash_reels/03-filtra-en-un-clic.webp",
+} as const
+
+export const EQUIPO_REEL_CLOUDINARY_IMAGES = {
+  step1: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795971728/palenque_equipo_reels/01-delega-seguro.webp",
+  step2: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795971729/palenque_equipo_reels/02-control-total.webp",
+  step3: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795971730/palenque_equipo_reels/03-agrega-personal.webp",
+} as const
+
 export interface SmartReelDefinition {
   id: string
   badge: string
@@ -3017,25 +3035,28 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
       steps: [
         {
           stepBadge: "Paso 1 · Elige tu destino",
-          title: "¿Te gustó una experiencia? No pagues tarifa completa solo",
+          title: "Viaja acompañado y ahorra en la tarifa",
           description:
-            "Cuando viajas en grupo o te sumas a otros viajeros, el costo por persona baja automáticamente.",
-          image: pickImage(1, "https://images.unsplash.com/photo-1539635278303-d4002c07eae3?w=600&q=80"),
+            "Al viajar en grupo con otros viajeros, el costo /p baja automáticamente.",
+          image: POOLS_REEL_CLOUDINARY_IMAGES.step1,
+          customArtwork: true,
         },
         {
           stepBadge: "Paso 2 · Únete o crea",
-          title: "Participa en Pools abiertos o arma el tuyo sin plan de pago",
+          title: "Únete a Pools abiertos o arma el tuyo gratis",
           description:
-            "Revisa qué Pools tienen cupos disponibles para este fin de semana o inicia uno nuevo con tu fecha ideal.",
-          image: pickImage(2, "https://images.unsplash.com/photo-1527631746610-bca00a040d60?w=600&q=80"),
+            "Revisa cupos disponibles para este fin de semana o inicia tu propia fecha.",
+          image: POOLS_REEL_CLOUDINARY_IMAGES.step2,
+          customArtwork: true,
         },
         {
-          stepBadge: "Paso 3 · Ver / Crear Pool",
-          title: "Entra directo a la pestaña de Pools y gana hasta 7% como líder",
+          stepBadge: "Paso 3 · Líder de Pool",
+          title: "Entra a Pools y gana hasta 7% como líder",
           description:
-            "Toca aquí para ir directo a Pools en Mis Viajes, unirte a un grupo o crear el tuyo.",
-          image: pickImage(3, "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=600&q=80"),
+            "Ve directo a Pools en Mis Viajes para unirte a un grupo o crear el tuyo.",
+          image: POOLS_REEL_CLOUDINARY_IMAGES.step3,
           isActionCard: true,
+          customArtwork: true,
         },
       ],
     }
@@ -3191,25 +3212,28 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
       steps: [
         {
           stepBadge: "Paso 1 · Delega seguro",
-          title: "No atiendas todas las reservas y validaciones QR tú solo",
+          title: "No valides todas las reservas y QR tú solo",
           description:
-            "Habilita a un empleado registrado en PalenqueGo para escanear Voucher QR y confirmar pagos en puerta.",
-          image: pickImage(10, "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=600&q=80"),
+            "Habilita a tu personal para escanear Vouchers QR y confirmar llegadas.",
+          image: EQUIPO_REEL_CLOUDINARY_IMAGES.step1,
+          customArtwork: true,
         },
         {
           stepBadge: "Paso 2 · Control Total",
-          title: "Tu personal valida llegadas sin acceso a tus finanzas ni configuración",
+          title: "Validan entradas sin ver tus finanzas ni ajustes",
           description:
-            "Cada miembro opera desde la sección Validar QR / Recepción con los permisos que tú decidas.",
-          image: pickImage(11, "https://images.unsplash.com/photo-1556740749-887f6717d7e4?w=600&q=80"),
+            "Operan desde Validar QR / Recepción solo con los permisos que elijas.",
+          image: EQUIPO_REEL_CLOUDINARY_IMAGES.step2,
+          customArtwork: true,
         },
         {
           stepBadge: "Paso 3 · Agregar Personal",
-          title: "Abre la pestaña Equipo en Recepción y habilita a tu personal",
+          title: "Activa a tu personal en la pestaña Equipo",
           description:
-            "Toca aquí para ir directo a Recepción -> Equipo e ingresar el correo o teléfono de tu colaborador.",
-          image: pickImage(12, "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?w=600&q=80"),
+            "Toca aquí para ir a Recepción -> Equipo y vincular a tu colaborador.",
+          image: EQUIPO_REEL_CLOUDINARY_IMAGES.step3,
           isActionCard: true,
+          customArtwork: true,
         },
       ],
     }
@@ -3351,25 +3375,28 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
       steps: [
         {
           stepBadge: "Paso 1 · Reloj en vivo",
-          title: "Descuentos reales por tiempo limitado en experiencias top",
+          title: "Descuentos reales por tiempo limitado",
           description:
-            "Los comercios aliados lanzan cupos promocionales con ahorro directo sobre la tarifa base.",
-          image: pickImage(22, "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=600&q=80"),
+            "Comercios aliados lanzan cupos promocionales con ahorro directo hoy.",
+          image: FLASH_REEL_CLOUDINARY_IMAGES.step1,
+          customArtwork: true,
         },
         {
           stepBadge: "Paso 2 · Cupos contados",
           title: "Asegura tus lugares antes de que se agoten",
           description:
-            "Cada tarjeta muestra el reloj regresivo y cuántos cupos flash quedan disponibles en este instante.",
-          image: pickImage(23, "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=600&q=80"),
+            "Mira en vivo el reloj regresivo y los cupos flash disponibles al instante.",
+          image: FLASH_REEL_CLOUDINARY_IMAGES.step2,
+          customArtwork: true,
         },
         {
           stepBadge: "Paso 3 · Filtra en 1 clic",
-          title: "Explora todas las Ofertas Flash activas ahora mismo",
+          title: "Explora todas las Ofertas Flash activas",
           description:
-            "Toca aquí para filtrar únicamente las promociones relámpago vigentes hoy.",
-          image: pickImage(24, "https://images.unsplash.com/photo-1530789253388-582c481c54b0?w=600&q=80"),
+            "Filtra en un clic únicamente las promociones relámpago vigentes ahora.",
+          image: FLASH_REEL_CLOUDINARY_IMAGES.step3,
           isActionCard: true,
+          customArtwork: true,
         },
       ],
     }
@@ -3403,7 +3430,7 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
       reelGoSwiper,
       ...(isBusinessUser ? [reelAlianzas] : []),
       reelFlashMapas,
-      ...(hasTeamConfigured ? [] : [reelEquipo]),
+      ...(isBusinessUser && !hasTeamConfigured ? [reelEquipo] : []),
       ...(isOnBronzeFreePlan ? [reelPlanBronce] : []),
       ...(isOnBronzeFreePlan && canShowUpgradeReel ? [reelUpgradePlan] : []),
       ...(isDriverUser ? [reelChofer] : []),

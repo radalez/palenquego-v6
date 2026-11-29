@@ -44,6 +44,7 @@ import {
   type SmartReelDefinition,
   B2B_REEL_CLOUDINARY_IMAGES,
   CHOFER_REEL_CLOUDINARY_IMAGES,
+  POOLS_REEL_CLOUDINARY_IMAGES,
 } from "./marketplace-screen"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -466,21 +467,24 @@ export function RoutesScreen({ onNavigate }: RoutesScreenProps) {
         {
           stepBadge: "Paso 1 · Elige Ruta",
           title: "Selecciona tu destino o tour favorito",
-          description: "Las rutas participantes muestran descuento grupal automático al completar cupos.",
-          image: pickRouteImg(6, "https://images.unsplash.com/photo-1501555088652-021faa106b9b?w=600&q=80"),
+          description: "Las rutas participantes aplican descuento grupal automático al completar cupos.",
+          image: POOLS_REEL_CLOUDINARY_IMAGES.step1,
+          customArtwork: true,
         },
         {
           stepBadge: "Paso 2 · Comparte",
-          title: "Invita a tus amigos o únete a viajeros en la misma ruta",
-          description: "Cada integrante paga su parte de forma segura y recibe su boleto QR individual.",
-          image: pickRouteImg(7, "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=600&q=80"),
+          title: "Únete a viajeros en tu misma ruta",
+          description: "Cada integrante paga su parte segura y recibe su boleto QR individual.",
+          image: POOLS_REEL_CLOUDINARY_IMAGES.step2,
+          customArtwork: true,
         },
         {
           stepBadge: "Paso 3 · Ir a Mis Viajes",
           title: "Revisa los Pools activos ahora mismo",
           description: "Consulta horarios de salida y cupos disponibles en la sección Mis Viajes.",
-          image: pickRouteImg(8, "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=600&q=80"),
+          image: POOLS_REEL_CLOUDINARY_IMAGES.step3,
           isActionCard: true,
+          customArtwork: true,
         },
       ],
     }
