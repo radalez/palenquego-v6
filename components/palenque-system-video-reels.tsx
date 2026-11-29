@@ -40,14 +40,34 @@ export interface SystemVideoGroup {
 }
 
 /**
+ * Convierte el video original (HEVC/hvc1) a H.264 universal (`vc_h264,q_auto` -> `avc1`)
+ * para garantizar reproducción fluida de imagen y audio en Windows, Mac, Android e iOS.
+ */
+function buildH264VideoFromCloudinary(rawVideoUrl: string): string {
+  return rawVideoUrl.replace("/video/upload/", "/video/upload/vc_h264,q_auto/")
+}
+
+/**
  * Usa `so_35p` (35% de avance del video) para capturar siempre la escena real
  * del presentador y las diapositivas en lugar de la cortinilla inicial.
  */
-function buildPosterFromCloudinaryVideo(videoUrl: string): string {
-  return videoUrl
+function buildPosterFromCloudinaryVideo(rawVideoUrl: string): string {
+  return rawVideoUrl
     .replace("/video/upload/", "/video/upload/so_35p/")
     .replace(/\.mp4(\?.*)?$/i, ".jpg")
 }
+
+const RAW_VIDEO_URLS = [
+  "https://res.cloudinary.com/de4vznty1/video/upload/v1795962444/Caba%C3%B1a_1.mp4",
+  "https://res.cloudinary.com/de4vznty1/video/upload/v1795962473/Caba%C3%B1a_2.mp4",
+  "https://res.cloudinary.com/de4vznty1/video/upload/v1795962503/caba%C3%B1a-3.mp4",
+  "https://res.cloudinary.com/de4vznty1/video/upload/v1795962541/caba%C3%B1a-4.mp4",
+  "https://res.cloudinary.com/de4vznty1/video/upload/v1795962572/caba%C3%B1a-5.mp4",
+  "https://res.cloudinary.com/de4vznty1/video/upload/v1795962600/caba%C3%B1a-6.mp4",
+  "https://res.cloudinary.com/de4vznty1/video/upload/v1795962622/caba%C3%B1a-7.mp4",
+  "https://res.cloudinary.com/de4vznty1/video/upload/v1795962657/caba%C3%B1a-8.mp4",
+  "https://res.cloudinary.com/de4vznty1/video/upload/v1795962682/caba%C3%B1a-9.mp4",
+] as const
 
 export const SYSTEM_VIDEO_ITEMS: SystemVideoItem[] = [
   {
@@ -56,10 +76,8 @@ export const SYSTEM_VIDEO_ITEMS: SystemVideoItem[] = [
     stepBadge: "Episodio 1 · Naturaleza",
     title: "Turismo regenerativo, costa y comunidad local",
     description: "Cómo conectamos playas, montañas y productores locales en experiencias reales.",
-    videoUrl: "https://res.cloudinary.com/de4vznty1/video/upload/v1795962444/Caba%C3%B1a_1.mp4",
-    posterUrl: buildPosterFromCloudinaryVideo(
-      "https://res.cloudinary.com/de4vznty1/video/upload/v1795962444/Caba%C3%B1a_1.mp4",
-    ),
+    videoUrl: buildH264VideoFromCloudinary(RAW_VIDEO_URLS[0]),
+    posterUrl: buildPosterFromCloudinaryVideo(RAW_VIDEO_URLS[0]),
   },
   {
     id: "sys-vid-2",
@@ -67,10 +85,8 @@ export const SYSTEM_VIDEO_ITEMS: SystemVideoItem[] = [
     stepBadge: "Episodio 2 · Movilidad",
     title: "El cerebro de la Movilidad Soberana",
     description: "Tecnología pensada para conectar guías, rutas seguras y viajeros desde el móvil.",
-    videoUrl: "https://res.cloudinary.com/de4vznty1/video/upload/v1795962473/Caba%C3%B1a_2.mp4",
-    posterUrl: buildPosterFromCloudinaryVideo(
-      "https://res.cloudinary.com/de4vznty1/video/upload/v1795962473/Caba%C3%B1a_2.mp4",
-    ),
+    videoUrl: buildH264VideoFromCloudinary(RAW_VIDEO_URLS[1]),
+    posterUrl: buildPosterFromCloudinaryVideo(RAW_VIDEO_URLS[1]),
   },
   {
     id: "sys-vid-3",
@@ -78,10 +94,8 @@ export const SYSTEM_VIDEO_ITEMS: SystemVideoItem[] = [
     stepBadge: "Episodio 3 · Visión",
     title: "Visión y liderazgo detrás de PalenqueGo",
     description: "Conoce el propósito que impulsa nuestro ecosistema turístico colaborativo.",
-    videoUrl: "https://res.cloudinary.com/de4vznty1/video/upload/v1795962503/caba%C3%B1a-3.mp4",
-    posterUrl: buildPosterFromCloudinaryVideo(
-      "https://res.cloudinary.com/de4vznty1/video/upload/v1795962503/caba%C3%B1a-3.mp4",
-    ),
+    videoUrl: buildH264VideoFromCloudinary(RAW_VIDEO_URLS[2]),
+    posterUrl: buildPosterFromCloudinaryVideo(RAW_VIDEO_URLS[2]),
   },
   {
     id: "sys-vid-4",
@@ -89,10 +103,8 @@ export const SYSTEM_VIDEO_ITEMS: SystemVideoItem[] = [
     stepBadge: "Episodio 4 · Pools",
     title: "Configura Pools grupales y gana como líder",
     description: "Organiza salidas compartidas, reduce el precio /p y obtén recompensas.",
-    videoUrl: "https://res.cloudinary.com/de4vznty1/video/upload/v1795962541/caba%C3%B1a-4.mp4",
-    posterUrl: buildPosterFromCloudinaryVideo(
-      "https://res.cloudinary.com/de4vznty1/video/upload/v1795962541/caba%C3%B1a-4.mp4",
-    ),
+    videoUrl: buildH264VideoFromCloudinary(RAW_VIDEO_URLS[3]),
+    posterUrl: buildPosterFromCloudinaryVideo(RAW_VIDEO_URLS[3]),
   },
   {
     id: "sys-vid-5",
@@ -100,10 +112,8 @@ export const SYSTEM_VIDEO_ITEMS: SystemVideoItem[] = [
     stepBadge: "Episodio 5 · Embajadores",
     title: "Decide quién te representa y prosperen juntos",
     description: "Comercios y embajadores aliados colaborando bajo reglas claras y justas.",
-    videoUrl: "https://res.cloudinary.com/de4vznty1/video/upload/v1795962572/caba%C3%B1a-5.mp4",
-    posterUrl: buildPosterFromCloudinaryVideo(
-      "https://res.cloudinary.com/de4vznty1/video/upload/v1795962572/caba%C3%B1a-5.mp4",
-    ),
+    videoUrl: buildH264VideoFromCloudinary(RAW_VIDEO_URLS[4]),
+    posterUrl: buildPosterFromCloudinaryVideo(RAW_VIDEO_URLS[4]),
   },
   {
     id: "sys-vid-6",
@@ -111,10 +121,8 @@ export const SYSTEM_VIDEO_ITEMS: SystemVideoItem[] = [
     stepBadge: "Episodio 6 · Cabañas",
     title: "Arquitecto de experiencias y cabañas de bambú",
     description: "Pon tu terreno a valer con cabañas ecológicas y tecnología para llenarlas de viajeros.",
-    videoUrl: "https://res.cloudinary.com/de4vznty1/video/upload/v1795962600/caba%C3%B1a-6.mp4",
-    posterUrl: buildPosterFromCloudinaryVideo(
-      "https://res.cloudinary.com/de4vznty1/video/upload/v1795962600/caba%C3%B1a-6.mp4",
-    ),
+    videoUrl: buildH264VideoFromCloudinary(RAW_VIDEO_URLS[5]),
+    posterUrl: buildPosterFromCloudinaryVideo(RAW_VIDEO_URLS[5]),
   },
   {
     id: "sys-vid-7",
@@ -122,10 +130,8 @@ export const SYSTEM_VIDEO_ITEMS: SystemVideoItem[] = [
     stepBadge: "Episodio 7 · Hucha Palenque",
     title: "La Nueva Siembra: Hucha Palenque (1% verde)",
     description: "Transformamos el flujo digital en bosques de bambú que recuperan acuíferos.",
-    videoUrl: "https://res.cloudinary.com/de4vznty1/video/upload/v1795962622/caba%C3%B1a-7.mp4",
-    posterUrl: buildPosterFromCloudinaryVideo(
-      "https://res.cloudinary.com/de4vznty1/video/upload/v1795962622/caba%C3%B1a-7.mp4",
-    ),
+    videoUrl: buildH264VideoFromCloudinary(RAW_VIDEO_URLS[6]),
+    posterUrl: buildPosterFromCloudinaryVideo(RAW_VIDEO_URLS[6]),
   },
   {
     id: "sys-vid-8",
@@ -133,10 +139,8 @@ export const SYSTEM_VIDEO_ITEMS: SystemVideoItem[] = [
     stepBadge: "Episodio 8 · Taller Palenque",
     title: "Taller Palenque: ingeniería sostenible en bambú",
     description: "Producción con estándares de calidad para construir estancias duraderas.",
-    videoUrl: "https://res.cloudinary.com/de4vznty1/video/upload/v1795962657/caba%C3%B1a-8.mp4",
-    posterUrl: buildPosterFromCloudinaryVideo(
-      "https://res.cloudinary.com/de4vznty1/video/upload/v1795962657/caba%C3%B1a-8.mp4",
-    ),
+    videoUrl: buildH264VideoFromCloudinary(RAW_VIDEO_URLS[7]),
+    posterUrl: buildPosterFromCloudinaryVideo(RAW_VIDEO_URLS[7]),
   },
   {
     id: "sys-vid-9",
@@ -144,10 +148,8 @@ export const SYSTEM_VIDEO_ITEMS: SystemVideoItem[] = [
     stepBadge: "Episodio 9 · Recompensas",
     title: "Fichas de viaje y beneficios sin fricción",
     description: "Pagos ágiles en transporte, estancias y gastronomía con premios por conservar.",
-    videoUrl: "https://res.cloudinary.com/de4vznty1/video/upload/v1795962682/caba%C3%B1a-9.mp4",
-    posterUrl: buildPosterFromCloudinaryVideo(
-      "https://res.cloudinary.com/de4vznty1/video/upload/v1795962682/caba%C3%B1a-9.mp4",
-    ),
+    videoUrl: buildH264VideoFromCloudinary(RAW_VIDEO_URLS[8]),
+    posterUrl: buildPosterFromCloudinaryVideo(RAW_VIDEO_URLS[8]),
   },
 ]
 
@@ -395,7 +397,6 @@ export function SystemVideoViewerModal({
   initialIndex: number
   onClose: () => void
 }) {
-  const [mounted, setMounted] = useState(false)
   const [currentIndex, setCurrentIndex] = useState(initialIndex)
   const [isMuted, setIsMuted] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
@@ -405,7 +406,6 @@ export function SystemVideoViewerModal({
   const currentVideo = videos[currentIndex] || videos[0]
 
   useEffect(() => {
-    setMounted(true)
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = "hidden"
     return () => {
@@ -424,14 +424,16 @@ export function SystemVideoViewerModal({
   useEffect(() => {
     const vid = videoRef.current
     if (!vid) return
-    vid.currentTime = 0
     vid.muted = isMuted
-    vid.play().catch(() => {
-      vid.muted = true
-      setIsMuted(true)
-      vid.play().catch(() => {})
-    })
-  }, [currentIndex, mounted])
+    const playPromise = vid.play()
+    if (playPromise !== undefined) {
+      playPromise.catch(() => {
+        vid.muted = true
+        setIsMuted(true)
+        vid.play().catch(() => {})
+      })
+    }
+  }, [currentIndex])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -447,7 +449,7 @@ export function SystemVideoViewerModal({
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [currentIndex, videos.length, onClose])
 
-  if (!mounted || !currentVideo || typeof document === "undefined") return null
+  if (!currentVideo || typeof document === "undefined") return null
 
   const togglePlayPause = () => {
     const vid = videoRef.current
@@ -497,34 +499,34 @@ export function SystemVideoViewerModal({
   return createPortal(
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[99999] bg-black/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-150"
+      className="fixed inset-0 z-[99999] bg-black/85 backdrop-blur-md flex items-center justify-center px-3 py-6 sm:px-6 sm:py-8 animate-in fade-in duration-150"
     >
       {/* Flecha anterior en escritorio */}
       {currentIndex > 0 && (
         <button
           type="button"
           onClick={goPrev}
-          className="hidden lg:flex w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white items-center justify-center mr-4 transition-colors cursor-pointer shrink-0"
+          className="hidden lg:flex w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white items-center justify-center mr-4 transition-colors cursor-pointer shrink-0"
           aria-label="Video anterior"
         >
-          <ChevronLeft className="w-6 h-6" />
+          <ChevronLeft className="w-5 h-5" />
         </button>
       )}
 
-      {/* Contenedor Teatro Panorámico (16:9 intacto en escritorio y móvil) */}
+      {/* Contenedor Teatro Panorámico con aire garantizado arriba y abajo en cualquier resolución */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-4xl rounded-3xl overflow-hidden bg-[#072619] border border-white/15 shadow-[0_25px_70px_rgba(0,0,0,0.75)] flex flex-col"
+        className="w-full sm:max-w-[min(820px,calc((82vh-116px)*16/9))] max-h-[84vh] rounded-3xl overflow-hidden bg-[#072619] border border-white/15 shadow-[0_25px_70px_rgba(0,0,0,0.75)] flex flex-col"
       >
-        {/* Cabecera superior con segmentos tipo historia + controles */}
-        <div className="px-4 pt-3.5 pb-3 bg-[#092b1d] border-b border-white/10 space-y-2.5">
+        {/* Cabecera superior compacta con segmentos tipo historia + controles */}
+        <div className="px-4 py-2.5 bg-[#092b1d] border-b border-white/10 space-y-2 shrink-0">
           <div className="flex items-center gap-1.5">
             {videos.map((v, idx) => (
               <button
                 key={v.id}
                 type="button"
                 onClick={() => setCurrentIndex(idx)}
-                className="h-1.5 flex-1 rounded-full bg-white/25 overflow-hidden cursor-pointer"
+                className="h-1 flex-1 rounded-full bg-white/25 overflow-hidden cursor-pointer"
                 aria-label={`Ir al episodio ${idx + 1}`}
               >
                 <div
@@ -543,15 +545,15 @@ export function SystemVideoViewerModal({
           </div>
 
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-8 h-8 rounded-xl bg-[#105238] border border-[#8ee01a]/50 text-[#8ee01a] flex items-center justify-center shrink-0">
-                <Video className="w-4 h-4" />
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-7 h-7 rounded-xl bg-[#105238] border border-[#8ee01a]/50 text-[#8ee01a] flex items-center justify-center shrink-0">
+                <Video className="w-3.5 h-3.5" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-extrabold text-white truncate">
+                <p className="text-xs font-extrabold text-white truncate leading-tight">
                   PalenqueGo · Quiénes Somos
                 </p>
-                <p className="text-[11px] text-[#8ee01a] font-bold truncate">
+                <p className="text-[10px] text-[#8ee01a] font-bold truncate leading-tight">
                   {currentVideo.stepBadge} ({currentIndex + 1} de {videos.length})
                 </p>
               </div>
@@ -565,7 +567,7 @@ export function SystemVideoViewerModal({
                 aria-label={isPaused ? "Reproducir" : "Pausar"}
                 title={isPaused ? "Reproducir" : "Pausar"}
               >
-                {isPaused ? <Play className="w-4 h-4 fill-current" /> : <Pause className="w-4 h-4" />}
+                {isPaused ? <Play className="w-3.5 h-3.5 fill-current" /> : <Pause className="w-3.5 h-3.5" />}
               </button>
               <button
                 type="button"
@@ -574,7 +576,7 @@ export function SystemVideoViewerModal({
                 aria-label={isMuted ? "Activar sonido" : "Silenciar"}
                 title={isMuted ? "Activar sonido" : "Silenciar"}
               >
-                {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
               </button>
               <button
                 type="button"
@@ -600,14 +602,18 @@ export function SystemVideoViewerModal({
         {/* Escenario de Video 16:9 Completo (0% recorte tanto en PC como en celular) */}
         <div
           onClick={togglePlayPause}
-          className="relative w-full aspect-video bg-black flex items-center justify-center cursor-pointer"
+          className="relative w-full aspect-video bg-black flex items-center justify-center cursor-pointer min-h-0"
         >
           <video
+            key={currentVideo.id}
             ref={videoRef}
             src={currentVideo.videoUrl}
             poster={currentVideo.posterUrl}
+            autoPlay
             playsInline
             muted={isMuted}
+            onPlay={() => setIsPaused(false)}
+            onPause={() => setIsPaused(true)}
             onTimeUpdate={(e) => {
               const el = e.currentTarget
               if (el.duration > 0) {
@@ -627,13 +633,13 @@ export function SystemVideoViewerModal({
           )}
         </div>
 
-        {/* Pie inferior informativo y navegación entre videos */}
-        <div className="p-4 sm:px-5 sm:py-4 bg-[#092b1d] border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        {/* Pie inferior compacto con navegación */}
+        <div className="px-4 py-3 bg-[#092b1d] border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
           <div className="min-w-0 flex-1">
-            <h4 className="text-sm sm:text-base font-black text-white leading-snug">
+            <h4 className="text-xs sm:text-sm font-black text-white leading-snug truncate">
               {currentVideo.title}
             </h4>
-            <p className="text-xs text-white/75 mt-0.5 leading-relaxed">
+            <p className="text-[11px] text-white/75 leading-snug line-clamp-1 mt-0.5">
               {currentVideo.description}
             </p>
           </div>
@@ -643,19 +649,19 @@ export function SystemVideoViewerModal({
               type="button"
               disabled={currentIndex === 0}
               onClick={goPrev}
-              className="h-9 px-3.5 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
+              className="h-8 px-3 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-3.5 h-3.5" />
               <span>Anterior</span>
             </button>
 
             <button
               type="button"
               onClick={(e) => goNext(e)}
-              className="h-9 px-4 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center gap-1 cursor-pointer shadow-md"
+              className="h-8 px-3.5 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center gap-1 cursor-pointer shadow-md"
             >
               <span>{currentIndex < videos.length - 1 ? "Siguiente episodio" : "Finalizar"}</span>
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
@@ -666,10 +672,10 @@ export function SystemVideoViewerModal({
         <button
           type="button"
           onClick={(e) => goNext(e)}
-          className="hidden lg:flex w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white items-center justify-center ml-4 transition-colors cursor-pointer shrink-0"
+          className="hidden lg:flex w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white items-center justify-center ml-4 transition-colors cursor-pointer shrink-0"
           aria-label="Siguiente video"
         >
-          <ChevronRight className="w-6 h-6" />
+          <ChevronRight className="w-5 h-5" />
         </button>
       )}
     </div>,
