@@ -391,9 +391,9 @@ export function RoutesScreen({ onNavigate }: RoutesScreenProps) {
     const reelAlianzasB2B: SmartReelDefinition = {
       id: "routes-alianzas-b2b",
       badge: "REEL ALIANZAS B2B · SOCIO COMERCIAL",
-      heading: "¿Te gustaría colaborar con otros negocios?",
+      heading: "¿Quieres aliarte con otros negocios y ganar juntos?",
       subtitle: "Conecta tu comercio o ruta con hoteles, restaurantes y tours aliados",
-      ctaLabel: "Elegir Socio en Comercios",
+      ctaLabel: "Elegir Socio Comercial",
       icon: Store,
       onAction: () => {
         if (!isAliado) {
@@ -412,22 +412,22 @@ export function RoutesScreen({ onNavigate }: RoutesScreenProps) {
       steps: [
         {
           stepBadge: "Paso 1 · Alianza B2B",
-          title: "Conecta tu transporte con hoteles y experiencias",
-          description: "Un comercio o transportista puede aliarse con hoteles o restaurantes para ofrecer paquetes combinados.",
+          title: "Conecta con hoteles, tours y transporte",
+          description: "Ofrezcan paquetes combinados entre negocios aliados para atraer más viajeros.",
           image: B2B_REEL_CLOUDINARY_IMAGES.step1,
           customArtwork: true,
         },
         {
           stepBadge: "Paso 2 · Ganancia Mutua",
-          title: "Compartan porcentajes llevando viajeros entre sí",
-          description: "Acuerden comisiones por referido entre negocios aliados y crezcan juntos en toda la red.",
+          title: "Compartan porcentajes por cada cliente",
+          description: "Acuerden comisiones mutuas por referido y crezcan juntos en toda la red.",
           image: B2B_REEL_CLOUDINARY_IMAGES.step2,
           customArtwork: true,
         },
         {
           stepBadge: "Paso 3 · Elegir Socio",
-          title: "Busca otros negocios y elígelos como socios comerciales",
-          description: "Abre el catálogo de Comercios con el botón 'Elegir como socio comercial' listo para conectar.",
+          title: "Elige tus socios en el directorio",
+          description: "Entra al catálogo de Comercios con el selector de socio comercial activo.",
           image: B2B_REEL_CLOUDINARY_IMAGES.step3,
           isActionCard: true,
           customArtwork: true,

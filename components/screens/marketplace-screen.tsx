@@ -627,21 +627,21 @@ export function SmartAppReelStrip({ reel }: { reel: SmartReelDefinition }) {
 
   return (
     <div className="bg-card border border-[#105238]/25 rounded-3xl p-4 shadow-[0_8px_24px_rgba(16,82,56,0.07)] space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-9 h-9 rounded-2xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shadow-sm shrink-0">
+      <div className="flex items-start sm:items-center justify-between gap-3">
+        <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
+          <span className="w-9 h-9 rounded-2xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shadow-sm shrink-0 mt-0.5 sm:mt-0">
             <ReelIcon className="w-4 h-4" />
           </span>
-          <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-wider text-[#105238] dark:text-[#8ee01a]">
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-black uppercase tracking-wider text-[#105238] dark:text-[#8ee01a] truncate">
               {reel.badge}
             </p>
-            <h4 className="text-sm sm:text-base font-extrabold text-foreground truncate">
+            <h4 className="text-sm sm:text-[15px] font-extrabold text-foreground leading-snug line-clamp-2">
               {reel.heading}
             </h4>
           </div>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0 pt-0.5 sm:pt-0">
           <button
             type="button"
             onClick={() => scrollTrack("left")}
@@ -661,7 +661,7 @@ export function SmartAppReelStrip({ reel }: { reel: SmartReelDefinition }) {
           <button
             type="button"
             onClick={reel.onAction}
-            className="text-xs font-black bg-[#105238] text-[#8ee01a] px-3.5 py-1.5 rounded-full hover:bg-[#0c3e2b] transition-colors cursor-pointer"
+            className="text-xs font-black bg-[#105238] text-[#8ee01a] px-3.5 py-1.5 rounded-full hover:bg-[#0c3e2b] transition-colors cursor-pointer whitespace-nowrap"
           >
             {reel.ctaLabel}
           </button>
@@ -3109,9 +3109,9 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
     const reelAlianzas: SmartReelDefinition = {
       id: "alianzas-comisiones",
       badge: "REEL ALIANZAS B2B · SOCIO COMERCIAL",
-      heading: "¿Te gustaría colaborar con otros negocios como Aliado Comercial?",
+      heading: "¿Quieres aliarte con otros negocios y ganar juntos?",
       subtitle: "Forma alianzas B2B con hoteles, tours y transporte para compartir ganancias",
-      ctaLabel: "Elegir Socio en Comercios",
+      ctaLabel: "Elegir Socio Comercial",
       icon: StoreIcon,
       onAction: () => {
         const isAliado =
@@ -3134,25 +3134,25 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
       steps: [
         {
           stepBadge: "Paso 1 · Alianza B2B",
-          title: "Conecta tu negocio o transporte con hoteles y experiencias",
+          title: "Conecta con hoteles, tours y transporte",
           description:
-            "Un comercio o transportista puede aliarse con hoteles, restaurantes o tours para ofrecer paquetes combinados.",
+            "Ofrezcan paquetes combinados entre negocios aliados para atraer más viajeros.",
           image: B2B_REEL_CLOUDINARY_IMAGES.step1,
           customArtwork: true,
         },
         {
           stepBadge: "Paso 2 · Ganancia Mutua",
-          title: "Compartan porcentajes llevando viajeros entre sí",
+          title: "Compartan porcentajes por cada cliente",
           description:
-            "Acuerden comisiones por referido entre negocios aliados y crezcan juntos en toda la red.",
+            "Acuerden comisiones mutuas por referido y crezcan juntos en toda la red.",
           image: B2B_REEL_CLOUDINARY_IMAGES.step2,
           customArtwork: true,
         },
         {
           stepBadge: "Paso 3 · Elegir Socio",
-          title: "Busca otros negocios y elígelos como socios comerciales",
+          title: "Elige tus socios en el directorio",
           description:
-            "Te llevamos directo al catálogo de Comercios con el botón 'Elegir como socio comercial' activo.",
+            "Entra al catálogo de Comercios con el selector de socio comercial activo.",
           image: B2B_REEL_CLOUDINARY_IMAGES.step3,
           isActionCard: true,
           customArtwork: true,
