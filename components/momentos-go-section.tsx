@@ -157,7 +157,7 @@ export function PalenqueFloatingShareButton({
 }: {
   title: string
   shareUrl: string
-  align?: "left" | "center"
+  align?: "left" | "center" | "right"
   className?: string
 }) {
   const [open, setOpen] = useState(false)
@@ -205,7 +205,11 @@ export function PalenqueFloatingShareButton({
           onMouseLeave={handleLeave}
           className={cn(
             "absolute bottom-full pb-2.5 z-50",
-            align === "left" ? "left-0" : "left-1/2 -translate-x-1/2",
+            align === "left"
+              ? "left-0"
+              : align === "right"
+                ? "right-0"
+                : "left-1/2 -translate-x-1/2",
           )}
         >
           <div className="flex items-center gap-1.5 sm:gap-2 bg-white/95 backdrop-blur-md px-3 py-2 rounded-full shadow-[0_12px_32px_rgba(16,82,56,0.22)] border border-[#aeb6a1]/60 whitespace-nowrap animate-in fade-in zoom-in-95 duration-150">

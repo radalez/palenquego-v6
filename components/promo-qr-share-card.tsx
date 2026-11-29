@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState, useCallback } from "react"
+import { createPortal } from "react-dom"
 import QRCode from "qrcode"
 import { Download, Share2, Copy, Check, QrCode, X, Sparkles, Zap } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -498,9 +499,9 @@ export interface PromoQRModalProps extends PromoQRShareCardProps {
 }
 
 export function PromoQRModal({ onClose, ...cardProps }: PromoQRModalProps) {
-  return (
+  const modalNode = (
     <div
-      className="fixed inset-0 bg-black/55 backdrop-blur-2xs flex items-center justify-center z-[110] p-4"
+      className="fixed inset-0 bg-black/60 backdrop-blur-2xs flex items-center justify-center z-[100020] p-4"
       onClick={onClose}
     >
       <div
@@ -517,7 +518,7 @@ export function PromoQRModal({ onClose, ...cardProps }: PromoQRModalProps) {
                 Código QR para Compartir
               </h3>
               <p className="text-[11px] text-muted-foreground">
-                Atribución activa para embajador y aliado
+                Escaneo público directo en PalenqueGo
               </p>
             </div>
           </div>
@@ -536,4 +537,9 @@ export function PromoQRModal({ onClose, ...cardProps }: PromoQRModalProps) {
       </div>
     </div>
   )
+
+  if (typeof document !== "undefined") {
+    return createPortal(modalNode, document.body)
+  }
+  return modalNode
 }

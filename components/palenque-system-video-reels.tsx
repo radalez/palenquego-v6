@@ -16,8 +16,26 @@ import {
   ShieldCheck,
   Video,
   Maximize2,
+  QrCode,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useAppStore } from "@/lib/store"
+import { PalenqueFloatingShareButton } from "@/components/momentos-go-section"
+import { PromoQRModal } from "@/components/promo-qr-share-card"
+
+export function buildQuienesSomosShareUrl(episodeIndex?: number, ambassadorCode?: string | null): string {
+  const origin =
+    typeof window !== "undefined" ? window.location.origin : "https://palenquego.com"
+  const params = new URLSearchParams()
+  if (episodeIndex && episodeIndex >= 1 && episodeIndex <= 9) {
+    params.set("ep", String(episodeIndex))
+  }
+  if (ambassadorCode && ambassadorCode.trim()) {
+    params.set("ref", ambassadorCode.trim())
+  }
+  const qs = params.toString()
+  return `${origin}/quienes-somos${qs ? `?${qs}` : ""}`
+}
 
 export interface SystemVideoItem {
   id: string
@@ -401,9 +419,15 @@ export function SystemVideoViewerModal({
   const [isMuted, setIsMuted] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
   const [progress, setProgress] = useState(0)
+  const [showQrModal, setShowQrModal] = useState(false)
   const videoRef = useRef<HTMLVideoElement | null>(null)
+  const recommendations = useAppStore((s) => s.recommendations)
+  const ambassadorCode = (recommendations?.[0] as any)?.codigo_embajador || null
 
   const currentVideo = videos[currentIndex] || videos[0]
+  const currentEpisodeShareUrl = currentVideo
+    ? buildQuienesSomosShareUrl(currentVideo.index, ambassadorCode)
+    : buildQuienesSomosShareUrl(undefined, ambassadorCode)
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow
@@ -516,10 +540,10 @@ export function SystemVideoViewerModal({
       {/* Contenedor Teatro Panorámico con aire garantizado arriba y abajo en cualquier resolución */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-[min(820px,calc((82vh-116px)*16/9))] max-h-[84vh] rounded-3xl overflow-hidden bg-[#072619] border border-white/15 shadow-[0_25px_70px_rgba(0,0,0,0.75)] flex flex-col"
+        className="w-full sm:max-w-[min(820px,calc((82vh-116px)*16/9))] max-h-[86vh] rounded-3xl bg-[#072619] border border-white/15 shadow-[0_25px_70px_rgba(0,0,0,0.75)] flex flex-col"
       >
         {/* Cabecera superior compacta con segmentos tipo historia + controles */}
-        <div className="px-4 py-2.5 bg-[#092b1d] border-b border-white/10 space-y-2 shrink-0">
+        <div className="px-4 py-2.5 bg-[#092b1d] border-b border-white/10 space-y-2 shrink-0 rounded-t-3xl">
           <div className="flex items-center gap-1.5">
             {videos.map((v, idx) => (
               <button
@@ -633,8 +657,8 @@ export function SystemVideoViewerModal({
           )}
         </div>
 
-        {/* Pie inferior compacto con navegación */}
-        <div className="px-4 py-3 bg-[#092b1d] border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
+        {/* Pie inferior compacto con Compartir (pastilla oficial + QR) y navegación */}
+        <div className="px-4 py-3 bg-[#092b1d] border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0 rounded-b-3xl">
           <div className="min-w-0 flex-1">
             <h4 className="text-xs sm:text-sm font-black text-white leading-snug truncate">
               {currentVideo.title}
@@ -644,28 +668,60 @@ export function SystemVideoViewerModal({
             </p>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
-            <button
-              type="button"
-              disabled={currentIndex === 0}
-              onClick={goPrev}
-              className="h-8 px-3 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-              <span>Anterior</span>
-            </button>
+          <div className="flex items-center justify-between sm:justify-end gap-1.5 flex-wrap shrink-0">
+            <div className="flex items-center gap-1.5">
+              <PalenqueFloatingShareButton
+                title={`${currentVideo.stepBadge} · ${currentVideo.title}`}
+                shareUrl={currentEpisodeShareUrl}
+                align="center"
+              />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setShowQrModal(true)
+                }}
+                title="Código QR público de esta presentación"
+                className="h-8 px-2.5 rounded-full bg-white/10 hover:bg-white/20 text-[#8ee01a] border border-white/15 text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors"
+              >
+                <QrCode className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">QR</span>
+              </button>
+            </div>
 
-            <button
-              type="button"
-              onClick={(e) => goNext(e)}
-              className="h-8 px-3.5 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center gap-1 cursor-pointer shadow-md"
-            >
-              <span>{currentIndex < videos.length - 1 ? "Siguiente episodio" : "Finalizar"}</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={currentIndex === 0}
+                onClick={goPrev}
+                className="h-8 px-3 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Anterior</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={(e) => goNext(e)}
+                className="h-8 px-3.5 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center gap-1 cursor-pointer shadow-md"
+              >
+                <span>{currentIndex < videos.length - 1 ? "Siguiente episodio" : "Finalizar"}</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
+
+      {showQrModal && (
+        <PromoQRModal
+          shareUrl={currentEpisodeShareUrl}
+          title={`${currentVideo.stepBadge} · ${currentVideo.title}`}
+          subtitle="Presentación pública de PalenqueGo (9 episodios)"
+          badgeLabel="Quiénes Somos · PalenqueGo"
+          onClose={() => setShowQrModal(false)}
+        />
+      )}
 
       {/* Flecha siguiente en escritorio */}
       {currentIndex < videos.length - 1 && (
@@ -781,6 +837,10 @@ export function QuienesSomosProfileReelSection() {
   const trackRef = useRef<HTMLDivElement | null>(null)
   const { seenIds } = useSeenSystemVideos()
   const [viewerIndex, setViewerIndex] = useState<number | null>(null)
+  const [showSeriesQr, setShowSeriesQr] = useState(false)
+  const recommendations = useAppStore((s) => s.recommendations)
+  const ambassadorCode = (recommendations?.[0] as any)?.codigo_embajador || null
+  const seriesShareUrl = buildQuienesSomosShareUrl(undefined, ambassadorCode)
 
   const scrollTrack = (dir: "left" | "right") => {
     if (!trackRef.current) return
@@ -803,12 +863,26 @@ export function QuienesSomosProfileReelSection() {
                 Conoce nuestro ecosistema completo en 9 presentaciones cortas
               </h4>
               <p className="text-xs text-slate-600 dark:text-muted-foreground mt-0.5">
-                Pasa el cursor sobre cualquier tarjeta para previsualizar o haz clic para abrir el reproductor panorámico.
+                Pasa el cursor sobre cualquier tarjeta para previsualizar, abre el reproductor o comparte la presentación pública.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+            <PalenqueFloatingShareButton
+              title="Quiénes Somos · Conoce el Ecosistema PalenqueGo (9 videos)"
+              shareUrl={seriesShareUrl}
+              align="right"
+            />
+            <button
+              type="button"
+              onClick={() => setShowSeriesQr(true)}
+              title="Compartir QR de Quiénes Somos"
+              className="h-9 px-3 rounded-full bg-white hover:bg-[#eaf0e2] border border-[#105238]/30 text-[#105238] text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+            >
+              <QrCode className="w-3.5 h-3.5" />
+              <span>QR</span>
+            </button>
             <button
               type="button"
               onClick={() => scrollTrack("left")}
@@ -858,6 +932,16 @@ export function QuienesSomosProfileReelSection() {
           videos={SYSTEM_VIDEO_ITEMS}
           initialIndex={viewerIndex}
           onClose={() => setViewerIndex(null)}
+        />
+      )}
+
+      {showSeriesQr && (
+        <PromoQRModal
+          shareUrl={seriesShareUrl}
+          title="Quiénes Somos · Conoce el Ecosistema PalenqueGo"
+          subtitle="9 presentaciones oficiales sobre turismo, movilidad y alianzas"
+          badgeLabel="Presentación Oficial · 9 Videos"
+          onClose={() => setShowSeriesQr(false)}
         />
       )}
     </>
