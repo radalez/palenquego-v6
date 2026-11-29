@@ -820,29 +820,19 @@ export function SystemVideoFeedReelStrip({ group }: { group: SystemVideoGroup })
           </div>
         </div>
 
-        {/* Cabecera Móvil (< sm): Icono + Botón arriba, y Encabezado + Título completos abajo sin cortes */}
-        <div className="sm:hidden space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="w-9 h-9 rounded-2xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shadow-xs shrink-0">
-              <GroupIcon className="w-4 h-4" />
-            </span>
-            <button
-              type="button"
-              onClick={() => setViewerIndex(0)}
-              className="text-xs font-black bg-[#105238] text-[#8ee01a] px-3.5 py-1.5 rounded-full hover:bg-[#0c3e2b] transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5"
-            >
-              <Play className="w-3 h-3 fill-current" />
-              <span>{group.ctaLabel}</span>
-            </button>
-          </div>
-          <div className="w-full">
-            <p className="text-[10px] font-black uppercase tracking-wider text-[#105238] dark:text-[#8ee01a] leading-snug">
-              {group.badge}
-            </p>
-            <h4 className="text-[15px] font-extrabold text-slate-900 dark:text-foreground leading-snug mt-0.5">
-              {group.heading}
-            </h4>
-          </div>
+        {/* Cabecera Móvil (< sm): Solo Icono + Botón arriba */}
+        <div className="sm:hidden flex items-center justify-between gap-2">
+          <span className="w-9 h-9 rounded-2xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shadow-xs shrink-0">
+            <GroupIcon className="w-4 h-4" />
+          </span>
+          <button
+            type="button"
+            onClick={() => setViewerIndex(0)}
+            className="text-xs font-black bg-[#105238] text-[#8ee01a] px-3.5 py-1.5 rounded-full hover:bg-[#0c3e2b] transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5"
+          >
+            <Play className="w-3 h-3 fill-current" />
+            <span>{group.ctaLabel}</span>
+          </button>
         </div>
 
         {/* Carrusel panorámico 16:9 amplio para ver con total nitidez presentador y diapositivas */}
@@ -860,6 +850,16 @@ export function SystemVideoFeedReelStrip({ group }: { group: SystemVideoGroup })
               onSelect={() => setViewerIndex(idx)}
             />
           ))}
+        </div>
+
+        {/* Pie Móvil (< sm): Encabezado y Título completos ABAJO de las tarjetas */}
+        <div className="sm:hidden w-full pt-1.5 border-t border-[#105238]/15">
+          <p className="text-[10px] font-black uppercase tracking-wider text-[#105238] dark:text-[#8ee01a] leading-snug">
+            {group.badge}
+          </p>
+          <h4 className="text-[15px] font-extrabold text-slate-900 dark:text-foreground leading-snug mt-0.5">
+            {group.heading}
+          </h4>
         </div>
       </div>
 

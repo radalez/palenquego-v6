@@ -710,28 +710,18 @@ export function SmartAppReelStrip({ reel }: { reel: SmartReelDefinition }) {
         </div>
       </div>
 
-      {/* Cabecera Móvil (< sm): Icono + Botón arriba, y Encabezado + Título completos abajo sin cortes */}
-      <div className="sm:hidden space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <span className="w-9 h-9 rounded-2xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shadow-sm shrink-0">
-            <ReelIcon className="w-4 h-4" />
-          </span>
-          <button
-            type="button"
-            onClick={reel.onAction}
-            className="text-xs font-black bg-[#105238] text-[#8ee01a] px-3.5 py-1.5 rounded-full hover:bg-[#0c3e2b] transition-colors cursor-pointer whitespace-nowrap"
-          >
-            {reel.ctaLabel}
-          </button>
-        </div>
-        <div className="w-full">
-          <p className="text-[10px] font-black uppercase tracking-wider text-[#105238] dark:text-[#8ee01a] leading-snug">
-            {reel.badge}
-          </p>
-          <h4 className="text-[15px] font-extrabold text-foreground leading-snug mt-0.5">
-            {reel.heading}
-          </h4>
-        </div>
+      {/* Cabecera Móvil (< sm): Solo Icono + Botón arriba */}
+      <div className="sm:hidden flex items-center justify-between gap-2">
+        <span className="w-9 h-9 rounded-2xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shadow-sm shrink-0">
+          <ReelIcon className="w-4 h-4" />
+        </span>
+        <button
+          type="button"
+          onClick={reel.onAction}
+          className="text-xs font-black bg-[#105238] text-[#8ee01a] px-3.5 py-1.5 rounded-full hover:bg-[#0c3e2b] transition-colors cursor-pointer whitespace-nowrap"
+        >
+          {reel.ctaLabel}
+        </button>
       </div>
 
       <div ref={trackRef} className="flex items-stretch gap-3 overflow-x-auto scrollbar-hide snap-x py-1">
@@ -815,6 +805,16 @@ export function SmartAppReelStrip({ reel }: { reel: SmartReelDefinition }) {
             </div>
           )
         })}
+      </div>
+
+      {/* Pie Móvil (< sm): Encabezado y Título completos ABAJO de las tarjetas */}
+      <div className="sm:hidden w-full pt-1.5 border-t border-[#105238]/10">
+        <p className="text-[10px] font-black uppercase tracking-wider text-[#105238] dark:text-[#8ee01a] leading-snug">
+          {reel.badge}
+        </p>
+        <h4 className="text-[15px] font-extrabold text-foreground leading-snug mt-0.5">
+          {reel.heading}
+        </h4>
       </div>
     </div>
   )
@@ -1072,41 +1072,31 @@ function StoresReelStrip({
         </div>
       </div>
 
-      {/* Cabecera Móvil (< sm): Encabezado y Título completos abajo */}
-      <div className="sm:hidden space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="w-9 h-9 rounded-2xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shrink-0 shadow-xs">
-            <StoreIcon className="w-4 h-4" />
-          </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                setLocalShuffle((s) => s + 1)
-                trackRef.current?.scrollTo({ left: 0, behavior: "smooth" })
-              }}
-              title="Mostrar otros negocios"
-              className="w-8 h-8 rounded-full bg-[#eaf0e2] hover:bg-[#dce6cf] text-[#105238] flex items-center justify-center shadow-2xs transition-all cursor-pointer"
-              aria-label="Mostrar otros negocios"
-            >
-              <Shuffle className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={onViewAllStores}
-              className="text-xs font-black bg-[#105238] text-[#8ee01a] px-3.5 py-1.5 rounded-full hover:bg-[#0c3e2b] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              Ver tiendas
-            </button>
-          </div>
+      {/* Cabecera Móvil (< sm): Solo Icono + Botones arriba */}
+      <div className="sm:hidden flex items-center justify-between gap-2">
+        <div className="w-9 h-9 rounded-2xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shrink-0 shadow-xs">
+          <StoreIcon className="w-4 h-4" />
         </div>
-        <div className="w-full">
-          <p className="text-[10px] font-black uppercase tracking-wider text-[#105238]/85 dark:text-[#8ee01a] leading-snug">
-            REEL DE COMERCIOS · DESCUBRIMIENTO DINÁMICO
-          </p>
-          <h4 className="text-[15px] font-extrabold text-foreground leading-snug mt-0.5">
-            {activeHeading}
-          </h4>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setLocalShuffle((s) => s + 1)
+              trackRef.current?.scrollTo({ left: 0, behavior: "smooth" })
+            }}
+            title="Mostrar otros negocios"
+            className="w-8 h-8 rounded-full bg-[#eaf0e2] hover:bg-[#dce6cf] text-[#105238] flex items-center justify-center shadow-2xs transition-all cursor-pointer"
+            aria-label="Mostrar otros negocios"
+          >
+            <Shuffle className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={onViewAllStores}
+            className="text-xs font-black bg-[#105238] text-[#8ee01a] px-3.5 py-1.5 rounded-full hover:bg-[#0c3e2b] transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Ver tiendas
+          </button>
         </div>
       </div>
 
@@ -1171,6 +1161,16 @@ function StoresReelStrip({
             </button>
           )
         })}
+      </div>
+
+      {/* Pie Móvil (< sm): Encabezado y Título completos ABAJO de las tarjetas */}
+      <div className="sm:hidden w-full pt-1.5 border-t border-[#aeb6a1]/40">
+        <p className="text-[10px] font-black uppercase tracking-wider text-[#105238]/85 dark:text-[#8ee01a] leading-snug">
+          REEL DE COMERCIOS · DESCUBRIMIENTO DINÁMICO
+        </p>
+        <h4 className="text-[15px] font-extrabold text-foreground leading-snug mt-0.5">
+          {activeHeading}
+        </h4>
       </div>
     </div>
   )
@@ -1323,28 +1323,18 @@ function PersonalizedTasteReelStrip({
         </div>
       </div>
 
-      {/* Cabecera Móvil (< sm): Encabezado y Título completos abajo */}
-      <div className="sm:hidden space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="w-9 h-9 rounded-2xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shrink-0">
-            <Heart className="w-4 h-4 fill-[#8ee01a]" />
-          </div>
-          <button
-            type="button"
-            onClick={onResetCraving}
-            className="text-xs font-bold bg-[#eaf0e2] text-[#105238] px-3.5 py-1.5 rounded-full hover:bg-[#105238] hover:text-[#8ee01a] transition-colors cursor-pointer whitespace-nowrap"
-          >
-            Cambiar destino
-          </button>
+      {/* Cabecera Móvil (< sm): Solo Icono + Botón arriba */}
+      <div className="sm:hidden flex items-center justify-between gap-2">
+        <div className="w-9 h-9 rounded-2xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shrink-0">
+          <Heart className="w-4 h-4 fill-[#8ee01a]" />
         </div>
-        <div className="w-full">
-          <p className="text-[10px] font-black uppercase tracking-wider text-[#105238] leading-snug">
-            BASADO EN TUS GUSTOS · SELECCIÓN PERSONALIZADA
-          </p>
-          <h4 className="text-[15px] font-extrabold text-foreground leading-snug mt-0.5">
-            Te recomendamos esto: {cravingLabel}
-          </h4>
-        </div>
+        <button
+          type="button"
+          onClick={onResetCraving}
+          className="text-xs font-bold bg-[#eaf0e2] text-[#105238] px-3.5 py-1.5 rounded-full hover:bg-[#105238] hover:text-[#8ee01a] transition-colors cursor-pointer whitespace-nowrap"
+        >
+          Cambiar destino
+        </button>
       </div>
 
       <div ref={trackRef} className="flex items-stretch gap-3 overflow-x-auto scrollbar-hide snap-x py-1">
@@ -1395,6 +1385,16 @@ function PersonalizedTasteReelStrip({
             </button>
           )
         })}
+      </div>
+
+      {/* Pie Móvil (< sm): Encabezado y Título completos ABAJO de las tarjetas */}
+      <div className="sm:hidden w-full pt-1.5 border-t border-[#105238]/15">
+        <p className="text-[10px] font-black uppercase tracking-wider text-[#105238] leading-snug">
+          BASADO EN TUS GUSTOS · SELECCIÓN PERSONALIZADA
+        </p>
+        <h4 className="text-[15px] font-extrabold text-foreground leading-snug mt-0.5">
+          Te recomendamos esto: {cravingLabel}
+        </h4>
       </div>
     </div>
   )
