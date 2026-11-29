@@ -10,6 +10,9 @@ import {
   ChevronRight,
   ChevronUp,
   ChevronDown,
+  ArrowUp,
+  ArrowDown,
+  Info,
   X,
   Volume2,
   VolumeX,
@@ -708,7 +711,7 @@ export function MomentosGoViewerModal({
       onWheel={handleWheel}
       className="fixed inset-0 z-[99999] bg-black/85 backdrop-blur-md flex items-center justify-center md:px-6 md:py-7"
     >
-      {/* MOBILE REELS VIEWER (100dvh TikTok style - only mounted on mobile) */}
+      {/* MOBILE REELS VIEWER (100dvh Service Reels style - only mounted on mobile) */}
       {!isDesktop && (
       <div
         onClick={(e) => e.stopPropagation()}
@@ -723,10 +726,10 @@ export function MomentosGoViewerModal({
           else if (diff < -55) stepMomento("prev")
           touchStartY.current = null
         }}
-        className="md:hidden relative w-full h-[100dvh] bg-black overflow-hidden flex flex-col justify-between"
+        className="md:hidden relative w-full h-[100dvh] bg-black overflow-hidden"
       >
         {getYouTubeEmbedUrl(item.media_cloudinary_url) ? (
-          <div className="absolute inset-x-0 top-16 bottom-36 z-20 flex items-center justify-center bg-black">
+          <div className="absolute inset-x-0 top-16 bottom-36 z-10 flex items-center justify-center bg-black">
             <iframe
               key={item.media_cloudinary_url}
               src={getYouTubeEmbedUrl(item.media_cloudinary_url)!}
@@ -754,25 +757,26 @@ export function MomentosGoViewerModal({
             className="absolute inset-0 w-full h-full object-cover"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-black/60 pointer-events-none" />
+        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/75 to-transparent pointer-events-none z-10" />
 
-        {/* Top bar */}
-        <div className="relative z-10 p-4 flex items-center justify-between">
+        {/* Top bar (estilo limpio idéntico a Service Reels) */}
+        <div className="absolute top-0 left-0 right-0 z-30 p-3.5 pt-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className={cn("px-2.5 py-1 rounded-full text-[11px] font-black flex items-center gap-1", meta.badgeClass)}>
+            <span className={cn("px-2.5 py-1 rounded-full text-[11px] font-black flex items-center gap-1 shadow-md", meta.badgeClass)}>
               <MetaIcon className="w-3 h-3" />
               {meta.badge}
             </span>
-            <span className="text-[11px] font-bold text-white/80 bg-black/45 px-2.5 py-1 rounded-full">
+            <span className="text-[11px] font-extrabold text-white bg-black/60 backdrop-blur-md border border-white/15 px-2.5 py-1 rounded-full">
               {activeIndex + 1}/{momentos.length}
             </span>
           </div>
           <div className="flex items-center gap-2">
-            {item.es_video && (
+            {item.es_video && !getYouTubeEmbedUrl(item.media_cloudinary_url) && (
               <button
                 type="button"
                 onClick={() => setMuted((m) => !m)}
-                className="w-9 h-9 rounded-full bg-black/50 text-white flex items-center justify-center"
+                className="w-9 h-9 rounded-full bg-black/60 backdrop-blur-md hover:bg-black/80 text-white border border-white/20 flex items-center justify-center shadow-lg cursor-pointer"
+                aria-label={muted ? "Activar sonido" : "Silenciar"}
               >
                 {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
               </button>
@@ -780,94 +784,143 @@ export function MomentosGoViewerModal({
             <button
               type="button"
               onClick={onClose}
-              className="w-9 h-9 rounded-full bg-black/50 text-white flex items-center justify-center"
+              className="w-9 h-9 rounded-full bg-black/60 backdrop-blur-md hover:bg-black/80 text-white border border-white/25 flex items-center justify-center shadow-lg cursor-pointer"
+              aria-label="Cerrar"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* Right vertical step + share/download buttons on mobile */}
-        <div className="relative z-30 px-4 flex justify-end">
-          <div className="flex flex-col gap-2.5 items-center">
-            <button
-              type="button"
-              onClick={() => {
-                if (typeof navigator !== "undefined" && typeof (navigator as any).share === "function") {
-                  handleShareMomento("native")
-                } else {
-                  handleShareMomento("copy")
-                }
-              }}
-              className="w-10 h-10 rounded-full bg-[#105238]/90 border border-[#8ee01a]/50 text-[#8ee01a] flex items-center justify-center shadow-md"
-              title="Compartir enlace público"
+        {/* Riel lateral derecho inferior idéntico al visor de Servicios (botones oscuros translúcidos con etiqueta + flecha blanca arriba y verde abajo) */}
+        <div
+          className={cn(
+            "absolute right-3 z-30 flex flex-col items-center gap-3.5",
+            item.modalidad !== "HISTORIA" ? "bottom-20" : "bottom-6",
+          )}
+        >
+          {/* Compartir */}
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof navigator !== "undefined" && typeof (navigator as any).share === "function") {
+                handleShareMomento("native")
+              } else {
+                handleShareMomento("copy")
+              }
+            }}
+            className="flex flex-col items-center gap-1 cursor-pointer group"
+            aria-label="Compartir"
+          >
+            <span
+              className={cn(
+                "w-12 h-12 rounded-full flex items-center justify-center border shadow-xl transition-transform active:scale-90",
+                copiedLink
+                  ? "bg-white text-[#105238] border-white"
+                  : "bg-black/70 backdrop-blur-md text-white border-white/25",
+              )}
             >
-              {copiedLink ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
-            </button>
-            {item.download_watermarked_url && (
-              <button
-                type="button"
-                onClick={handleDownloadWatermarked}
-                className="w-10 h-10 rounded-full bg-[#eaf0e2] text-[#105238] flex items-center justify-center shadow-md"
-                title="Descargar con marca PalenqueGo"
-              >
-                <Download className="w-4 h-4" />
-              </button>
-            )}
-            <button
-              type="button"
-              disabled={activeIndex === 0}
-              onClick={() => stepMomento("prev")}
-              className="w-10 h-10 rounded-full bg-black/50 text-white flex items-center justify-center disabled:opacity-30"
-            >
-              <ChevronUp className="w-5 h-5" />
-            </button>
-            <button
-              type="button"
-              disabled={activeIndex >= momentos.length - 1}
-              onClick={() => stepMomento("next")}
-              className="w-10 h-10 rounded-full bg-black/50 text-white flex items-center justify-center disabled:opacity-30"
-            >
-              <ChevronDown className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
+              {copiedLink ? <Check className="w-5 h-5" /> : <Share2 className="w-5 h-5" />}
+            </span>
+            <span className="text-[11px] font-bold text-white drop-shadow">
+              {copiedLink ? "Copiado" : "Compartir"}
+            </span>
+          </button>
 
-        {/* Bottom info + CTA */}
-        <div className="relative z-10 p-4 pb-6 space-y-2.5">
-          {item.tienda && item.tienda_nombre ? (
+          {/* Ver info del comercio (si tiene tienda vinculada) */}
+          {item.tienda && (
             <button
               type="button"
               onClick={() => {
                 onClose()
                 onOpenBusiness(item.tienda!)
               }}
-              className="inline-flex items-center gap-2 text-xs font-extrabold text-white/95 hover:underline"
+              className="flex flex-col items-center gap-1 cursor-pointer"
+              aria-label="Ver info"
             >
-              <StoreIcon className="w-3.5 h-3.5 text-[#8ee01a]" />
-              <span>{item.tienda_nombre}</span>
-            </button>
-          ) : (
-            <p className="text-xs font-bold text-white/90">{item.autor_nombre}</p>
-          )}
-          <h3 className="text-lg font-black text-white leading-tight">{item.titulo}</h3>
-          {item.descripcion && (
-            <p className="text-xs text-white/85 line-clamp-2">{item.descripcion}</p>
-          )}
-          {item.pool_detalle && (
-            <div className="flex items-center gap-3 text-xs text-[#8ee01a] font-bold">
-              <span>
-                {item.pool_detalle.miembros_count}/{item.pool_detalle.meta_personas} viajeros
+              <span className="w-12 h-12 rounded-full bg-black/70 backdrop-blur-md text-white border border-white/25 flex items-center justify-center shadow-xl transition-transform active:scale-90">
+                <Info className="w-5 h-5" />
               </span>
-              <span>•</span>
-              <span>${item.pool_detalle.precio_persona.toFixed(2)} /p</span>
-            </div>
+              <span className="text-[11px] font-bold text-white drop-shadow">Ver info</span>
+            </button>
           )}
+
+          {/* Guardar video/foto con marca PalenqueGo (si aplica) */}
+          {item.download_watermarked_url && (
+            <button
+              type="button"
+              onClick={handleDownloadWatermarked}
+              className="flex flex-col items-center gap-1 cursor-pointer"
+              aria-label="Guardar con marca PalenqueGo"
+            >
+              <span className="w-12 h-12 rounded-full bg-black/70 backdrop-blur-md text-white border border-white/25 flex items-center justify-center shadow-xl transition-transform active:scale-90">
+                <Download className="w-5 h-5" />
+              </span>
+              <span className="text-[11px] font-bold text-white drop-shadow">Guardar</span>
+            </button>
+          )}
+
+          {/* Flechas Arriba (blanca) y Abajo (verde #105238 + #8ee01a) */}
+          <div className="flex flex-col items-center gap-2.5 pt-0.5">
+            <button
+              type="button"
+              disabled={activeIndex === 0}
+              onClick={() => stepMomento("prev")}
+              className="w-12 h-12 rounded-full bg-white/95 text-slate-900 border border-black/10 flex items-center justify-center shadow-xl active:scale-90 transition-transform disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+              aria-label="Momento anterior"
+            >
+              <ArrowUp className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              disabled={activeIndex >= momentos.length - 1}
+              onClick={() => stepMomento("next")}
+              className="w-12 h-12 rounded-full bg-[#105238] text-[#8ee01a] border border-white/25 flex items-center justify-center shadow-xl active:scale-90 transition-transform disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+              aria-label="Siguiente momento"
+            >
+              <ArrowDown className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Bottom info + CTA (con pr-16 en el texto para no chocar jamás con el riel derecho) */}
+        <div className="absolute bottom-0 left-0 right-0 z-20 bg-gradient-to-t from-black/95 via-black/80 to-transparent pt-12 pb-5 px-4 space-y-2.5">
+          <div className="space-y-1.5 pr-16">
+            {item.tienda && item.tienda_nombre ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose()
+                  onOpenBusiness(item.tienda!)
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-extrabold text-white/95 hover:underline cursor-pointer"
+              >
+                <StoreIcon className="w-3.5 h-3.5 text-[#8ee01a] shrink-0" />
+                <span className="truncate max-w-[220px]">{item.tienda_nombre}</span>
+              </button>
+            ) : (
+              <p className="text-xs font-bold text-white/90">{item.autor_nombre}</p>
+            )}
+            <h3 className="text-lg font-black text-white leading-tight line-clamp-2">{item.titulo}</h3>
+            {item.descripcion && (
+              <p className="text-xs text-white/85 line-clamp-2 leading-relaxed">{item.descripcion}</p>
+            )}
+            {item.pool_detalle && (
+              <div className="flex items-center gap-2.5 text-xs text-[#8ee01a] font-bold pt-0.5">
+                <span>
+                  {item.pool_detalle.miembros_count}/{item.pool_detalle.meta_personas} viajeros
+                </span>
+                <span>•</span>
+                <span>${item.pool_detalle.precio_persona.toFixed(2)} /p</span>
+              </div>
+            )}
+          </div>
+
           {item.modalidad !== "HISTORIA" && (
             <Button
               type="button"
               onClick={() => onExecuteAction(item)}
-              className="w-full h-11 rounded-2xl bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-black text-sm"
+              className="w-full h-11 rounded-2xl bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-black text-sm shadow-lg"
             >
               {meta.cta}
             </Button>
@@ -1055,28 +1108,28 @@ export function MomentosGoViewerModal({
           </div>
         </div>
 
-        {/* Outside Desktop Scroll Arrows (like Service Detail Modal) */}
-        <div className="flex flex-col items-center gap-2 shrink-0">
+        {/* Outside Desktop Scroll Arrows (mismo estilo firma: flecha blanca ↑ y flecha verde #105238 ↓) */}
+        <div className="flex flex-col items-center gap-2.5 shrink-0">
           <button
             type="button"
             disabled={activeIndex === 0}
             onClick={() => stepMomento("prev")}
-            className="w-11 h-11 rounded-full bg-white/90 hover:bg-white text-[#105238] flex items-center justify-center shadow-lg disabled:opacity-35 cursor-pointer"
+            className="w-12 h-12 rounded-full bg-white/95 hover:bg-white text-slate-900 border border-black/10 flex items-center justify-center shadow-xl active:scale-90 transition-transform disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
             aria-label="Momento anterior"
           >
-            <ChevronUp className="w-5 h-5" />
+            <ArrowUp className="w-5 h-5" />
           </button>
-          <span className="px-2.5 py-1 rounded-full bg-black/70 text-white text-xs font-black">
+          <span className="px-2.5 py-1 rounded-full bg-black/70 border border-white/15 text-white text-xs font-black">
             {activeIndex + 1}/{momentos.length}
           </span>
           <button
             type="button"
             disabled={activeIndex >= momentos.length - 1}
             onClick={() => stepMomento("next")}
-            className="w-11 h-11 rounded-full bg-white/90 hover:bg-white text-[#105238] flex items-center justify-center shadow-lg disabled:opacity-35 cursor-pointer"
+            className="w-12 h-12 rounded-full bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] border border-white/25 flex items-center justify-center shadow-xl active:scale-90 transition-transform disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
             aria-label="Siguiente momento"
           >
-            <ChevronDown className="w-5 h-5" />
+            <ArrowDown className="w-5 h-5" />
           </button>
         </div>
       </div>
