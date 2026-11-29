@@ -337,8 +337,17 @@ export default function ServiceDetailPage({ params }: ServiceDetailPageProps) {
       {/* Desktop Top Navbar */}
       <header className="hidden md:block sticky top-0 z-30 bg-white/95 dark:bg-card/95 backdrop-blur-md border-b border-border/80">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
-          {/* Brand + Volver right next to Logo */}
+          {/* Icono Volver a la izquierda + Logo PalenqueGo */}
           <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={handleBack}
+              title="Volver"
+              aria-label="Volver"
+              className="w-9 h-9 rounded-full border border-[#aeb6a1]/70 bg-background hover:bg-[#eaf0e2] hover:border-[#105238]/40 text-foreground hover:text-[#105238] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            >
+              <ChevronLeft className="w-4 h-4 stroke-[2.25]" />
+            </button>
             <button
               type="button"
               onClick={() => navigateToTab("map-explorer")}
@@ -349,15 +358,6 @@ export default function ServiceDetailPage({ params }: ServiceDetailPageProps) {
                 PalenqueGo
               </span>
             </button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleBack}
-              className="rounded-xl text-xs font-semibold gap-1 cursor-pointer border-[#aeb6a1]/70 hover:bg-[#eaf0e2] hover:text-[#105238]"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              Volver
-            </Button>
           </div>
 
           {/* Internal Section Navigation Links */}
