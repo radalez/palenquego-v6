@@ -667,8 +667,8 @@ export function SystemVideoViewerModal({
           )}
         </div>
 
-        {/* Pie inferior compacto con Compartir (pastilla oficial + QR) y navegación optimizada para móvil y escritorio */}
-        <div className="px-3.5 sm:px-4 py-3 bg-[#092b1d] border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0 rounded-b-3xl">
+        {/* Pie inferior con 1 sola fila uniforme de botones h-9 rounded-full en móvil y escritorio */}
+        <div className="px-4 py-3 bg-[#092b1d] border-t border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 shrink-0 rounded-b-3xl">
           <div className="min-w-0 flex-1">
             <h4 className="text-xs sm:text-sm font-black text-white leading-snug line-clamp-1">
               {currentVideo.title}
@@ -678,7 +678,7 @@ export function SystemVideoViewerModal({
             </p>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-1.5 w-full sm:w-auto shrink-0">
+          <div className="flex items-center justify-between lg:justify-end gap-2 w-full lg:w-auto pt-2 lg:pt-0 border-t border-white/10 lg:border-t-0 shrink-0">
             <div className="flex items-center gap-1.5">
               <PalenqueFloatingShareButton
                 title={`${currentVideo.stepBadge} · ${currentVideo.title}`}
@@ -686,7 +686,8 @@ export function SystemVideoViewerModal({
                 align="left"
                 variant="dark"
                 size="pill"
-                buttonClassName="h-8 px-2.5 sm:px-3.5 w-auto"
+                className="w-auto"
+                buttonClassName="h-9 px-3 sm:px-3.5 w-auto rounded-full whitespace-nowrap"
               />
               <button
                 type="button"
@@ -695,9 +696,9 @@ export function SystemVideoViewerModal({
                   setShowQrModal(true)
                 }}
                 title="Código QR público de esta presentación"
-                className="h-8 px-2.5 rounded-full bg-white/10 hover:bg-white/20 text-[#8ee01a] border border-white/15 text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                className="h-9 px-3 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
               >
-                <QrCode className="w-3.5 h-3.5" />
+                <QrCode className="w-3.5 h-3.5 text-[#8ee01a] shrink-0" />
                 <span>QR</span>
               </button>
             </div>
@@ -707,16 +708,17 @@ export function SystemVideoViewerModal({
                 type="button"
                 disabled={currentIndex === 0}
                 onClick={goPrev}
-                className="h-8 px-2.5 sm:px-3 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 text-white text-xs font-bold inline-flex items-center gap-0.5 cursor-pointer disabled:cursor-not-allowed"
+                aria-label="Episodio anterior"
+                className="h-9 w-9 sm:w-auto sm:px-3.5 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 text-white text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:cursor-not-allowed transition-colors"
               >
-                <ChevronLeft className="w-3.5 h-3.5" />
-                <span className="hidden xs:inline sm:inline">Ant.</span>
+                <ChevronLeft className="w-4 h-4 shrink-0" />
+                <span className="hidden sm:inline">Anterior</span>
               </button>
 
               <button
                 type="button"
                 onClick={(e) => goNext(e)}
-                className="h-8 px-3 sm:px-3.5 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center gap-1 cursor-pointer shadow-md"
+                className="h-9 px-3.5 sm:px-4 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center justify-center gap-1 cursor-pointer shadow-md whitespace-nowrap transition-colors"
               >
                 <span>
                   {currentIndex < videos.length - 1 ? (
@@ -728,7 +730,7 @@ export function SystemVideoViewerModal({
                     "Finalizar"
                   )}
                 </span>
-                <ChevronRight className="w-3.5 h-3.5" />
+                <ChevronRight className="w-3.5 h-3.5 shrink-0" />
               </button>
             </div>
           </div>

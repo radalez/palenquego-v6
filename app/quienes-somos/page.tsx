@@ -140,56 +140,45 @@ function QuienesSomosPublicContent() {
 
   return (
     <div className="min-h-screen bg-[#f4f6f3] text-slate-900 flex flex-col">
-      {/* Cabecera pública corporativa PalenqueGo */}
+      {/* Cabecera pública corporativa PalenqueGo (limpia, sin QR arriba ni amontonamiento en móvil) */}
       <header className="sticky top-0 z-40 bg-[#105238] border-b border-white/10 text-white shadow-md">
-        <div className="max-w-6xl mx-auto px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2.5">
+        <div className="max-w-6xl mx-auto px-4 py-2.5 sm:py-3 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => router.push("/")}
             className="flex items-center gap-2.5 text-left cursor-pointer min-w-0"
           >
-            <span className="w-9 h-9 rounded-2xl bg-[#8ee01a] text-[#105238] flex items-center justify-center shadow-xs shrink-0">
+            <span className="w-9 h-9 rounded-xl bg-[#8ee01a] text-[#105238] flex items-center justify-center shadow-xs shrink-0">
               <Compass className="w-5 h-5" />
             </span>
             <div className="min-w-0">
-              <span className="text-sm sm:text-base font-black tracking-tight block leading-none text-white truncate">
+              <span className="text-sm sm:text-base font-black tracking-tight block leading-tight text-white truncate">
                 PalenqueGo
               </span>
-              <span className="text-[10px] sm:text-[11px] font-bold text-[#8ee01a] block mt-0.5 truncate">
-                Quiénes Somos · 9 Presentaciones
+              <span className="text-[11px] font-bold text-[#8ee01a] block leading-tight truncate">
+                Quiénes Somos
               </span>
             </div>
           </button>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowQrModal(true)}
-              className="h-9 px-2.5 sm:px-3 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-[#8ee01a] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-              title="Ver Código QR para compartir"
-            >
-              <QrCode className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Código QR</span>
-            </button>
-
+          <div className="flex items-center shrink-0">
             {isAuthenticated ? (
               <button
                 type="button"
                 onClick={() => router.push("/")}
-                className="h-9 px-3.5 sm:px-4 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
+                className="h-9 px-4 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
               >
-                <span>Mi cuenta</span>
+                <span>Ir a mi cuenta</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => router.push("/")}
-                className="h-9 px-3.5 sm:px-4 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
+                className="h-9 px-4 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
               >
-                <UserPlus className="w-3.5 h-3.5" />
-                <span className="sm:hidden">Unirme</span>
-                <span className="hidden sm:inline">Unirme / Iniciar sesión</span>
+                <UserPlus className="w-3.5 h-3.5 shrink-0" />
+                <span>Entrar / Crear cuenta</span>
               </button>
             )}
           </div>
@@ -316,8 +305,8 @@ function QuienesSomosPublicContent() {
               )}
             </div>
 
-            {/* Pie del reproductor con Compartir + Navegación */}
-            <div className="px-4 sm:px-5 py-3.5 bg-[#092b1d] border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-b-3xl">
+            {/* Pie del reproductor con 1 sola fila simétrica de botones h-9 rounded-full en móvil y escritorio */}
+            <div className="px-4 sm:px-5 py-3.5 bg-[#092b1d] border-t border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-b-3xl">
               <div className="min-w-0 flex-1">
                 <h1 className="text-sm sm:text-base font-black text-white leading-snug">
                   {currentVideo.title}
@@ -327,7 +316,7 @@ function QuienesSomosPublicContent() {
                 </p>
               </div>
 
-              <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto shrink-0">
+              <div className="flex items-center justify-between lg:justify-end gap-2 w-full lg:w-auto pt-2 lg:pt-0 border-t border-white/10 lg:border-t-0 shrink-0">
                 <div className="flex items-center gap-1.5">
                   <PalenqueFloatingShareButton
                     title={`${currentVideo.stepBadge} · ${currentVideo.title}`}
@@ -335,14 +324,15 @@ function QuienesSomosPublicContent() {
                     align="left"
                     variant="dark"
                     size="pill"
-                    buttonClassName="h-8 px-2.5 sm:px-3.5 w-auto"
+                    className="w-auto"
+                    buttonClassName="h-9 px-3 sm:px-3.5 w-auto rounded-full whitespace-nowrap"
                   />
                   <button
                     type="button"
                     onClick={() => setShowQrModal(true)}
-                    className="h-8 px-2.5 rounded-full bg-white/10 hover:bg-white/20 text-[#8ee01a] border border-white/15 text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                    className="h-9 px-3 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
                   >
-                    <QrCode className="w-3.5 h-3.5" />
+                    <QrCode className="w-3.5 h-3.5 text-[#8ee01a] shrink-0" />
                     <span>QR</span>
                   </button>
                 </div>
@@ -352,15 +342,16 @@ function QuienesSomosPublicContent() {
                     type="button"
                     disabled={currentIndex === 0}
                     onClick={goPrev}
-                    className="h-8 px-2.5 sm:px-3 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 text-white text-xs font-bold inline-flex items-center gap-0.5 cursor-pointer disabled:cursor-not-allowed"
+                    aria-label="Episodio anterior"
+                    className="h-9 w-9 sm:w-auto sm:px-3.5 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 text-white text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:cursor-not-allowed transition-colors"
                   >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                    <span>Ant.</span>
+                    <ChevronLeft className="w-4 h-4 shrink-0" />
+                    <span className="hidden sm:inline">Anterior</span>
                   </button>
                   <button
                     type="button"
                     onClick={goNext}
-                    className="h-8 px-3 sm:px-3.5 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center gap-1 cursor-pointer shadow-md"
+                    className="h-9 px-3.5 sm:px-4 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center justify-center gap-1 cursor-pointer shadow-md whitespace-nowrap transition-colors"
                   >
                     <span>
                       {currentIndex < SYSTEM_VIDEO_ITEMS.length - 1 ? (
@@ -372,7 +363,7 @@ function QuienesSomosPublicContent() {
                         "Volver al 1"
                       )}
                     </span>
-                    <ChevronRight className="w-3.5 h-3.5" />
+                    <ChevronRight className="w-3.5 h-3.5 shrink-0" />
                   </button>
                 </div>
               </div>
