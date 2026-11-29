@@ -30,6 +30,7 @@ import {
   X,
   Loader2,
   Sparkles,
+  User,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar"
@@ -615,16 +616,28 @@ export default function BusinessDetailPage({ params }: BusinessDetailPageProps) 
       {/* Desktop Top Navbar */}
       <header className="hidden md:block sticky top-0 z-30 bg-white/95 dark:bg-card/95 backdrop-blur-md border-b border-border/80">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
-          <button
-            type="button"
-            onClick={() => navigateToTab("map-explorer")}
-            className="flex items-center gap-2.5 cursor-pointer shrink-0"
-          >
-            <img src="/icon-192.png" alt="PalenqueGo" className="w-9 h-9 rounded-xl object-contain" />
-            <span className="font-extrabold text-base text-[#105238] dark:text-[#8ee01a] tracking-tight">
-              PalenqueGo
-            </span>
-          </button>
+          {/* Icono Volver a la izquierda + Logo PalenqueGo */}
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={handleBack}
+              title="Volver"
+              aria-label="Volver"
+              className="w-9 h-9 rounded-full border border-[#aeb6a1]/70 bg-background hover:bg-[#eaf0e2] hover:border-[#105238]/40 text-foreground hover:text-[#105238] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            >
+              <ChevronLeft className="w-4 h-4 stroke-[2.25]" />
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateToTab("map-explorer")}
+              className="flex items-center gap-2.5 cursor-pointer group shrink-0"
+            >
+              <img src="/icon-192.png" alt="PalenqueGo" className="w-9 h-9 rounded-xl object-contain" />
+              <span className="font-extrabold text-base text-[#105238] dark:text-[#8ee01a] tracking-tight">
+                PalenqueGo
+              </span>
+            </button>
+          </div>
 
           {/* Internal Section Navigation Links */}
           <nav className="flex items-center gap-6 h-full overflow-x-auto no-scrollbar">
@@ -645,14 +658,25 @@ export default function BusinessDetailPage({ params }: BusinessDetailPageProps) 
             ))}
           </nav>
 
+          {/* Right Quick Actions */}
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={handleBack}
-              className="h-9 px-3.5 rounded-full border border-border bg-background hover:bg-muted text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+              onClick={handleShare}
+              title="Compartir comercio"
+              aria-label="Compartir comercio"
+              className="w-9 h-9 rounded-full border border-border bg-background hover:bg-muted flex items-center justify-center transition-colors cursor-pointer"
             >
-              <ChevronLeft className="w-4 h-4" />
-              <span>Volver</span>
+              <Share2 className="w-4 h-4 text-foreground" />
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateToTab("profile")}
+              title="Mi Perfil"
+              aria-label="Mi Perfil"
+              className="w-9 h-9 rounded-full border border-border bg-background hover:bg-muted flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <User className="w-4 h-4 text-foreground" />
             </button>
           </div>
         </div>
