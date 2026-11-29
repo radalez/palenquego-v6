@@ -595,6 +595,12 @@ export const B2B_REEL_CLOUDINARY_IMAGES = {
   step3: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795965229/palenque_b2b_reels/03-catalogo-de-aliados.webp",
 } as const
 
+export const PALENQUE_GO_REEL_CLOUDINARY_IMAGES = {
+  step1: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795967892/palenque_go_reels/01-explora-rapido.webp",
+  step2: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795967893/palenque_go_reels/02-dale-like.webp",
+  step3: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795967894/palenque_go_reels/03-alerta-de-grupo.webp",
+} as const
+
 export interface SmartReelDefinition {
   id: string
   badge: string
@@ -3083,25 +3089,28 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
       steps: [
         {
           stepBadge: "Paso 1 · Explora rápido",
-          title: "¿No sabes a dónde ir? Juega con el descubridor visual",
+          title: "Juega con el descubridor visual de destinos",
           description:
-            "En Palenque Go ves tarjetas ágiles de hoteles, tours, playas y gastronomía para decidir sin esfuerzo.",
-          image: pickImage(4, "https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=600&q=80"),
+            "Explora tarjetas ágiles de hoteles, tours, playas y gastronomía sin esfuerzo.",
+          image: PALENQUE_GO_REEL_CLOUDINARY_IMAGES.step1,
+          customArtwork: true,
         },
         {
           stepBadge: "Paso 2 · Dale Like",
-          title: "Marca lo que te encanta y entrena tus recomendaciones",
+          title: "Marca lo que te encanta en tu radar",
           description:
-            "Cada Like guarda la experiencia en tu radar personal para que nunca pierdas de vista ese lugar.",
-          image: pickImage(5, "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=600&q=80"),
+            "Cada Like guarda tus lugares favoritos y entrena tus recomendaciones.",
+          image: PALENQUE_GO_REEL_CLOUDINARY_IMAGES.step2,
+          customArtwork: true,
         },
         {
-          stepBadge: "Paso 3 · Alerta automática",
-          title: "Si se crea un Pool de tus Likes, te avisamos al instante",
+          stepBadge: "Paso 3 · Alerta de Grupo",
+          title: "Recibe aviso apenas se abra un Pool",
           description:
-            "Así aprovechas el descuento grupal apenas se abre un grupo hacia el destino que te gustó.",
-          image: pickImage(6, "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=600&q=80"),
+            "Aprovecha el descuento grupal cuando se arme un viaje hacia tus favoritos.",
+          image: PALENQUE_GO_REEL_CLOUDINARY_IMAGES.step3,
           isActionCard: true,
+          customArtwork: true,
         },
       ],
     }
