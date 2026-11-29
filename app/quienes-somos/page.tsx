@@ -142,30 +142,30 @@ function QuienesSomosPublicContent() {
     <div className="min-h-screen bg-[#f4f6f3] text-slate-900 flex flex-col">
       {/* Cabecera pública corporativa PalenqueGo */}
       <header className="sticky top-0 z-40 bg-[#105238] border-b border-white/10 text-white shadow-md">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        <div className="max-w-6xl mx-auto px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={() => router.push("/")}
-            className="flex items-center gap-2.5 text-left cursor-pointer"
+            className="flex items-center gap-2.5 text-left cursor-pointer min-w-0"
           >
             <span className="w-9 h-9 rounded-2xl bg-[#8ee01a] text-[#105238] flex items-center justify-center shadow-xs shrink-0">
               <Compass className="w-5 h-5" />
             </span>
-            <div>
-              <span className="text-sm sm:text-base font-black tracking-tight block leading-none text-white">
+            <div className="min-w-0">
+              <span className="text-sm sm:text-base font-black tracking-tight block leading-none text-white truncate">
                 PalenqueGo
               </span>
-              <span className="text-[11px] font-bold text-[#8ee01a] block mt-0.5">
-                Quiénes Somos · 9 Presentaciones Oficiales
+              <span className="text-[10px] sm:text-[11px] font-bold text-[#8ee01a] block mt-0.5 truncate">
+                Quiénes Somos · 9 Presentaciones
               </span>
             </div>
           </button>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setShowQrModal(true)}
-              className="h-9 px-3 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-[#8ee01a] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="h-9 px-2.5 sm:px-3 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-[#8ee01a] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               title="Ver Código QR para compartir"
             >
               <QrCode className="w-3.5 h-3.5" />
@@ -176,19 +176,20 @@ function QuienesSomosPublicContent() {
               <button
                 type="button"
                 onClick={() => router.push("/")}
-                className="h-9 px-4 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
+                className="h-9 px-3.5 sm:px-4 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
               >
-                <span>Ir a mi cuenta</span>
+                <span>Mi cuenta</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => router.push("/")}
-                className="h-9 px-4 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
+                className="h-9 px-3.5 sm:px-4 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
               >
                 <UserPlus className="w-3.5 h-3.5" />
-                <span>Unirme / Iniciar sesión</span>
+                <span className="sm:hidden">Unirme</span>
+                <span className="hidden sm:inline">Unirme / Iniciar sesión</span>
               </button>
             )}
           </div>
@@ -326,12 +327,15 @@ function QuienesSomosPublicContent() {
                 </p>
               </div>
 
-              <div className="flex items-center justify-between sm:justify-end gap-2 flex-wrap shrink-0">
+              <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto shrink-0">
                 <div className="flex items-center gap-1.5">
                   <PalenqueFloatingShareButton
                     title={`${currentVideo.stepBadge} · ${currentVideo.title}`}
                     shareUrl={currentShareUrl}
-                    align="center"
+                    align="left"
+                    variant="dark"
+                    size="pill"
+                    buttonClassName="h-8 px-2.5 sm:px-3.5 w-auto"
                   />
                   <button
                     type="button"
@@ -348,20 +352,25 @@ function QuienesSomosPublicContent() {
                     type="button"
                     disabled={currentIndex === 0}
                     onClick={goPrev}
-                    className="h-8 px-3 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
+                    className="h-8 px-2.5 sm:px-3 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 text-white text-xs font-bold inline-flex items-center gap-0.5 cursor-pointer disabled:cursor-not-allowed"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
-                    <span>Anterior</span>
+                    <span>Ant.</span>
                   </button>
                   <button
                     type="button"
                     onClick={goNext}
-                    className="h-8 px-3.5 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center gap-1 cursor-pointer shadow-md"
+                    className="h-8 px-3 sm:px-3.5 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center gap-1 cursor-pointer shadow-md"
                   >
                     <span>
-                      {currentIndex < SYSTEM_VIDEO_ITEMS.length - 1
-                        ? "Siguiente episodio"
-                        : "Volver al 1"}
+                      {currentIndex < SYSTEM_VIDEO_ITEMS.length - 1 ? (
+                        <>
+                          <span className="sm:hidden">Siguiente</span>
+                          <span className="hidden sm:inline">Siguiente episodio</span>
+                        </>
+                      ) : (
+                        "Volver al 1"
+                      )}
                     </span>
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
@@ -383,11 +392,15 @@ function QuienesSomosPublicContent() {
               </h2>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
               <PalenqueFloatingShareButton
                 title="Quiénes Somos · Conoce el Ecosistema PalenqueGo (9 videos)"
                 shareUrl={fullSeriesShareUrl}
-                align="right"
+                align="responsive"
+                variant="light"
+                size="pill"
+                className="w-full sm:w-auto"
+                buttonClassName="h-10 sm:h-9 w-full sm:w-auto"
               />
             </div>
           </div>

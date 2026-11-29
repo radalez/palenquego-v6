@@ -153,12 +153,18 @@ export function PalenqueFloatingShareButton({
   title,
   shareUrl,
   align = "left",
+  variant = "dark",
+  size = "default",
   className,
+  buttonClassName,
 }: {
   title: string
   shareUrl: string
-  align?: "left" | "center" | "right"
+  align?: "left" | "center" | "right" | "responsive"
+  variant?: "dark" | "light"
+  size?: "default" | "pill"
   className?: string
+  buttonClassName?: string
 }) {
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -209,7 +215,9 @@ export function PalenqueFloatingShareButton({
               ? "left-0"
               : align === "right"
                 ? "right-0"
-                : "left-1/2 -translate-x-1/2",
+                : align === "responsive"
+                  ? "left-0 md:left-auto md:right-0"
+                  : "left-1/2 -translate-x-1/2",
           )}
         >
           <div className="flex items-center gap-1.5 sm:gap-2 bg-white/95 backdrop-blur-md px-3 py-2 rounded-full shadow-[0_12px_32px_rgba(16,82,56,0.22)] border border-[#aeb6a1]/60 whitespace-nowrap animate-in fade-in zoom-in-95 duration-150">
@@ -310,9 +318,21 @@ export function PalenqueFloatingShareButton({
       <button
         type="button"
         onClick={handleMainClick}
-        className="w-full h-11 px-4 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+        className={cn(
+          "text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer",
+          size === "pill" ? "w-full sm:w-auto h-9 px-3.5 rounded-full" : "w-full h-11 px-4 rounded-2xl",
+          variant === "light"
+            ? "bg-white hover:bg-[#eaf0e2] border border-[#105238]/25 text-[#105238] shadow-2xs"
+            : "bg-white/10 hover:bg-white/15 border border-white/15 text-white",
+          buttonClassName,
+        )}
       >
-        <Share2 className="w-4 h-4 shrink-0 text-[#8ee01a]" />
+        <Share2
+          className={cn(
+            "w-3.5 h-3.5 shrink-0",
+            variant === "light" ? "text-[#105238]" : "text-[#8ee01a]",
+          )}
+        />
         <span>{copied ? "¡Copiado!" : "Compartir"}</span>
       </button>
     </div>

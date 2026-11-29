@@ -338,6 +338,16 @@ function SystemVideoLandscapeCard({
           className="w-full h-full object-contain bg-black"
         />
 
+        {/* Miniatura fotográfica nítida siempre visible en reposo (evita que al salir del hover quede la cortinilla verde del segundo 0) */}
+        <img
+          src={item.posterUrl}
+          alt={item.title}
+          className={cn(
+            "pointer-events-none absolute inset-0 w-full h-full object-cover transition-opacity duration-200",
+            isHovering ? "opacity-0" : "opacity-100",
+          )}
+        />
+
         {/* Sombra muy sutil solo arriba para legibilidad de pastillas */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-black/50 to-transparent" />
 
@@ -657,10 +667,10 @@ export function SystemVideoViewerModal({
           )}
         </div>
 
-        {/* Pie inferior compacto con Compartir (pastilla oficial + QR) y navegación */}
-        <div className="px-4 py-3 bg-[#092b1d] border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0 rounded-b-3xl">
+        {/* Pie inferior compacto con Compartir (pastilla oficial + QR) y navegación optimizada para móvil y escritorio */}
+        <div className="px-3.5 sm:px-4 py-3 bg-[#092b1d] border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0 rounded-b-3xl">
           <div className="min-w-0 flex-1">
-            <h4 className="text-xs sm:text-sm font-black text-white leading-snug truncate">
+            <h4 className="text-xs sm:text-sm font-black text-white leading-snug line-clamp-1">
               {currentVideo.title}
             </h4>
             <p className="text-[11px] text-white/75 leading-snug line-clamp-1 mt-0.5">
@@ -668,12 +678,15 @@ export function SystemVideoViewerModal({
             </p>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-1.5 flex-wrap shrink-0">
+          <div className="flex items-center justify-between sm:justify-end gap-1.5 w-full sm:w-auto shrink-0">
             <div className="flex items-center gap-1.5">
               <PalenqueFloatingShareButton
                 title={`${currentVideo.stepBadge} · ${currentVideo.title}`}
                 shareUrl={currentEpisodeShareUrl}
-                align="center"
+                align="left"
+                variant="dark"
+                size="pill"
+                buttonClassName="h-8 px-2.5 sm:px-3.5 w-auto"
               />
               <button
                 type="button"
@@ -685,7 +698,7 @@ export function SystemVideoViewerModal({
                 className="h-8 px-2.5 rounded-full bg-white/10 hover:bg-white/20 text-[#8ee01a] border border-white/15 text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors"
               >
                 <QrCode className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">QR</span>
+                <span>QR</span>
               </button>
             </div>
 
@@ -694,18 +707,27 @@ export function SystemVideoViewerModal({
                 type="button"
                 disabled={currentIndex === 0}
                 onClick={goPrev}
-                className="h-8 px-3 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
+                className="h-8 px-2.5 sm:px-3 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 text-white text-xs font-bold inline-flex items-center gap-0.5 cursor-pointer disabled:cursor-not-allowed"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
-                <span>Anterior</span>
+                <span className="hidden xs:inline sm:inline">Ant.</span>
               </button>
 
               <button
                 type="button"
                 onClick={(e) => goNext(e)}
-                className="h-8 px-3.5 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center gap-1 cursor-pointer shadow-md"
+                className="h-8 px-3 sm:px-3.5 rounded-full bg-[#8ee01a] hover:bg-[#9dec2a] text-[#105238] text-xs font-black inline-flex items-center gap-1 cursor-pointer shadow-md"
               >
-                <span>{currentIndex < videos.length - 1 ? "Siguiente episodio" : "Finalizar"}</span>
+                <span>
+                  {currentIndex < videos.length - 1 ? (
+                    <>
+                      <span className="sm:hidden">Siguiente</span>
+                      <span className="hidden sm:inline">Siguiente episodio</span>
+                    </>
+                  ) : (
+                    "Finalizar"
+                  )}
+                </span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -849,81 +871,91 @@ export function QuienesSomosProfileReelSection() {
 
   return (
     <>
-      <div className="bg-gradient-to-br from-[#eaf0e2]/85 via-white to-[#f6f9f2] dark:from-card dark:to-card border border-[#105238]/20 rounded-3xl p-4 sm:p-5 shadow-[0_8px_24px_rgba(16,82,56,0.06)] space-y-3.5">
-        <div className="flex flex-wrap items-start sm:items-center justify-between gap-3">
-          <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
-            <div className="w-10 h-10 rounded-2xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shadow-xs shrink-0">
+      <div className="bg-gradient-to-br from-[#eaf0e2]/80 via-white to-[#f6f9f2] dark:from-card dark:to-card border border-[#105238]/20 rounded-3xl p-4 sm:p-5 shadow-[0_8px_24px_rgba(16,82,56,0.06)] space-y-4">
+        {/* Cabecera balanceada y espaciosa con contraste nítido en todos los botones */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5 pb-3 border-b border-[#105238]/10">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
+            <div className="w-10 h-10 rounded-2xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shadow-xs shrink-0 mt-0.5">
               <Compass className="w-5 h-5" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-[10px] font-black uppercase tracking-wider text-[#105238] dark:text-[#8ee01a]">
                 QUIÉNES SOMOS · CONOCE PALENQUEGO
               </p>
-              <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-foreground leading-snug">
-                Conoce nuestro ecosistema completo en 9 presentaciones cortas
+              <h4 className="text-base sm:text-[17px] font-extrabold text-slate-900 dark:text-foreground leading-snug">
+                Nuestro ecosistema en 9 presentaciones cortas
               </h4>
-              <p className="text-xs text-slate-600 dark:text-muted-foreground mt-0.5">
-                Pasa el cursor sobre cualquier tarjeta para previsualizar, abre el reproductor o comparte la presentación pública.
+              <p className="text-xs text-slate-600 dark:text-muted-foreground mt-0.5 leading-relaxed">
+                Pasa el cursor sobre un video para previsualizar, ábrelo con audio o compártelo en público.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+          <div className="grid grid-cols-[1fr_auto_1.25fr] sm:flex items-center gap-2 w-full md:w-auto shrink-0">
             <PalenqueFloatingShareButton
               title="Quiénes Somos · Conoce el Ecosistema PalenqueGo (9 videos)"
               shareUrl={seriesShareUrl}
-              align="right"
+              align="responsive"
+              variant="light"
+              size="pill"
+              className="w-full sm:w-auto"
+              buttonClassName="h-10 sm:h-9 px-3 sm:px-3.5 w-full sm:w-auto"
             />
             <button
               type="button"
               onClick={() => setShowSeriesQr(true)}
               title="Compartir QR de Quiénes Somos"
-              className="h-9 px-3 rounded-full bg-white hover:bg-[#eaf0e2] border border-[#105238]/30 text-[#105238] text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+              className="h-10 sm:h-9 px-3 sm:px-3.5 rounded-full bg-white hover:bg-[#eaf0e2] border border-[#105238]/25 text-[#105238] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
             >
-              <QrCode className="w-3.5 h-3.5" />
+              <QrCode className="w-3.5 h-3.5 shrink-0" />
               <span>QR</span>
             </button>
             <button
               type="button"
-              onClick={() => scrollTrack("left")}
-              className="hidden sm:flex w-8 h-8 rounded-full bg-white dark:bg-card border border-slate-200 items-center justify-center text-slate-600 hover:bg-[#f0f2f5] hover:text-slate-900 shadow-2xs transition-all cursor-pointer"
-              aria-label="Deslizar a la izquierda"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollTrack("right")}
-              className="hidden sm:flex w-8 h-8 rounded-full bg-white dark:bg-card border border-slate-200 items-center justify-center text-slate-600 hover:bg-[#f0f2f5] hover:text-slate-900 shadow-2xs transition-all cursor-pointer"
-              aria-label="Deslizar a la derecha"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
               onClick={() => setViewerIndex(0)}
-              className="h-9 px-4 rounded-full bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] text-xs font-black inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+              className="h-10 sm:h-9 px-3.5 sm:px-4 rounded-full bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] text-xs font-black inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs whitespace-nowrap"
             >
-              <Play className="w-3.5 h-3.5 fill-current" />
+              <Play className="w-3.5 h-3.5 fill-current shrink-0" />
               <span>Ver los 9 videos</span>
             </button>
           </div>
         </div>
 
-        <div
-          ref={trackRef}
-          className="flex items-stretch gap-3.5 overflow-x-auto scrollbar-hide snap-x py-1"
-        >
-          {SYSTEM_VIDEO_ITEMS.map((vid, idx) => (
-            <SystemVideoLandscapeCard
-              key={vid.id}
-              item={vid}
-              positionLabel={`${idx + 1}/9`}
-              isSeen={seenIds.includes(vid.id)}
-              layoutMode="carousel"
-              onSelect={() => setViewerIndex(idx)}
-            />
-          ))}
+        {/* Carrusel con flechas laterales limpias integradas en los bordes */}
+        <div className="relative group/qsreel">
+          <button
+            type="button"
+            onClick={() => scrollTrack("left")}
+            className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/95 hover:bg-[#105238] text-[#105238] hover:text-[#8ee01a] border border-[#105238]/20 items-center justify-center shadow-md transition-all opacity-0 group-hover/qsreel:opacity-100 cursor-pointer"
+            aria-label="Deslizar a la izquierda"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+
+          <div
+            ref={trackRef}
+            className="flex items-stretch gap-3.5 overflow-x-auto scrollbar-hide snap-x py-1"
+          >
+            {SYSTEM_VIDEO_ITEMS.map((vid, idx) => (
+              <SystemVideoLandscapeCard
+                key={vid.id}
+                item={vid}
+                positionLabel={`${idx + 1}/9`}
+                isSeen={seenIds.includes(vid.id)}
+                layoutMode="carousel"
+                onSelect={() => setViewerIndex(idx)}
+              />
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => scrollTrack("right")}
+            className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/95 hover:bg-[#105238] text-[#105238] hover:text-[#8ee01a] border border-[#105238]/20 items-center justify-center shadow-md transition-all opacity-0 group-hover/qsreel:opacity-100 cursor-pointer"
+            aria-label="Deslizar a la derecha"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
       </div>
 
