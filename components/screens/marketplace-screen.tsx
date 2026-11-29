@@ -586,7 +586,14 @@ interface SmartReelStep {
   description: string
   image: string
   isActionCard?: boolean
+  customArtwork?: boolean
 }
+
+export const B2B_REEL_CLOUDINARY_IMAGES = {
+  step1: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795965227/palenque_b2b_reels/01-alianza-transporte.webp",
+  step2: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795965228/palenque_b2b_reels/02-ganancia-mutua.webp",
+  step3: "https://res.cloudinary.com/dacanh1gn/image/upload/v1795965229/palenque_b2b_reels/03-catalogo-de-aliados.webp",
+} as const
 
 export interface SmartReelDefinition {
   id: string
@@ -673,12 +680,22 @@ export function SmartAppReelStrip({ reel }: { reel: SmartReelDefinition }) {
               <img
                 src={step.image || DEFAULT_STORE_COVER}
                 alt={step.title}
-                className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                className={cn(
+                  "absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500",
+                  step.customArtwork && "object-top",
+                )}
                 onError={(e) => {
                   e.currentTarget.src = DEFAULT_STORE_COVER
                 }}
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#072619] via-[#105238]/75 to-black/30" />
+              <div
+                className={cn(
+                  "absolute inset-0",
+                  step.customArtwork
+                    ? "bg-gradient-to-t from-[#072619]/90 via-[#072619]/20 via-45% to-transparent"
+                    : "bg-gradient-to-t from-[#072619] via-[#105238]/75 to-black/30",
+                )}
+              />
 
               <div className="relative z-10 flex items-center justify-between gap-1.5">
                 <span
@@ -691,7 +708,14 @@ export function SmartAppReelStrip({ reel }: { reel: SmartReelDefinition }) {
                 >
                   {step.stepBadge}
                 </span>
-                <span className="w-6 h-6 rounded-full bg-black/40 text-white text-[10px] font-bold flex items-center justify-center border border-white/20">
+                <span
+                  className={cn(
+                    "w-6 h-6 rounded-full text-white text-[10px] font-bold flex items-center justify-center border",
+                    step.customArtwork
+                      ? "bg-[#105238]/85 border-[#105238]/30 shadow-2xs"
+                      : "bg-black/40 border-white/20",
+                  )}
+                >
                   {idx + 1}/{reel.steps.length}
                 </span>
               </div>
@@ -2981,6 +3005,17 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
       ctaLabel: "Elegir Socio en Comercios",
       icon: StoreIcon,
       onAction: () => {
+        const isAliado =
+          currentUser?.tipo === "ALIADO" ||
+          Boolean((currentUser as any)?.is_aliado) ||
+          Boolean(currentUser?.es_aliado)
+        if (!isAliado) {
+          if (typeof window !== "undefined") {
+            sessionStorage.setItem("palenque_highlight_bronce", "true")
+          }
+          onNavigate?.("planes")
+          return
+        }
         if (typeof window !== "undefined") {
           sessionStorage.setItem("palenque_b2b_mode", "true")
           sessionStorage.removeItem("palenque_promoter_mode")
@@ -2990,25 +3025,28 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
       steps: [
         {
           stepBadge: "Paso 1 · Alianza B2B",
-          title: "¿Aún no eres socio comercial de otros negocios en PalenqueGo?",
+          title: "Conecta tu negocio o transporte con hoteles y experiencias",
           description:
-            "Un hotel puede aliarse con una agencia de tours, restaurante o transporte para ofrecer servicios combinados.",
-          image: pickImage(7, "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=600&q=80"),
+            "Un comercio o transportista puede aliarse con hoteles, restaurantes o tours para ofrecer paquetes combinados.",
+          image: B2B_REEL_CLOUDINARY_IMAGES.step1,
+          customArtwork: true,
         },
         {
           stepBadge: "Paso 2 · Ganancia Mutua",
-          title: "Compartan porcentajes de ganancia llevando clientes el uno al otro",
+          title: "Compartan porcentajes llevando viajeros entre sí",
           description:
             "Acuerden comisiones por referido entre negocios aliados y crezcan juntos en toda la red.",
-          image: pickImage(8, "https://images.unsplash.com/photo-1521791136064-7986c2920216?w=600&q=80"),
+          image: B2B_REEL_CLOUDINARY_IMAGES.step2,
+          customArtwork: true,
         },
         {
           stepBadge: "Paso 3 · Elegir Socio",
-          title: "Haz clic en 'Elegir como socio comercial' en el directorio",
+          title: "Busca otros negocios y elígelos como socios comerciales",
           description:
-            "Te llevamos directo a Comercios con el selector de Socio Comercial activo para enviar tu propuesta.",
-          image: pickImage(9, "https://images.unsplash.com/photo-1552664730-d307ca884978?w=600&q=80"),
+            "Te llevamos directo al catálogo de Comercios con el botón 'Elegir como socio comercial' activo.",
+          image: B2B_REEL_CLOUDINARY_IMAGES.step3,
           isActionCard: true,
+          customArtwork: true,
         },
       ],
     }
@@ -3225,7 +3263,7 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
       reelPools,
       reelEmbajador,
       reelGoSwiper,
-      reelAlianzas,
+      ...(isBusinessUser ? [reelAlianzas] : []),
       reelFlashMapas,
       ...(hasTeamConfigured ? [] : [reelEquipo]),
       ...(isOnBronzeFreePlan ? [reelPlanBronce] : []),

@@ -42,6 +42,7 @@ import {
   type ReactionKey,
   SmartAppReelStrip,
   type SmartReelDefinition,
+  B2B_REEL_CLOUDINARY_IMAGES,
 } from "./marketplace-screen"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -127,6 +128,7 @@ export function RoutesScreen({ onNavigate }: RoutesScreenProps) {
     activeTrackingRouteId,
     setActiveTrackingRouteId,
     currentUser,
+    userIntentions,
     bookings,
     fetchMyBookings,
   } = useAppStore()
@@ -342,105 +344,132 @@ export function RoutesScreen({ onNavigate }: RoutesScreenProps) {
     return () => observer.disconnect()
   }, [visibleCount, filteredRoutes.length])
 
-  // Reels inteligentes intercalados para Modo Rutas (sin mostrar "Tours en mapa", priorizando Chofer, Alianzas y Pools)
+  // Reels inteligentes intercalados para Modo Rutas (Alianzas B2B exclusivo y prioritario para perfiles de Comercio)
   const routeSmartReels = useMemo<SmartReelDefinition[]>(() => {
     const pickRouteImg = (idx: number, fallback: string) => {
       const r = allRoutes[idx % Math.max(1, allRoutes.length)]
       return r ? getRouteImageUrl(r) : fallback
     }
-    return [
-      {
-        id: "routes-modo-chofer",
-        badge: "REEL MOVILIDAD · MODO CHOFER",
-        heading: "Genera ingresos con tu unidad en rutas y traslados",
-        subtitle: "Pasajeros verificados, control de asientos y GPS en vivo",
-        ctaLabel: currentUser?.tipo === "CHOFER" ? "Panel de Chofer" : "Quiero ser Chofer",
-        icon: Bus,
-        onAction: () => onNavigate?.(currentUser?.tipo === "CHOFER" ? "conductor" : "profile"),
-        steps: [
-          {
-            stepBadge: "Paso 1 · Tu Unidad",
-            title: "Conecta tu vehículo, microbús o shuttle turístico",
-            description: "Atiende rutas turísticas, traslados al aeropuerto y viajes grupales dentro de PalenqueGo.",
-            image: pickRouteImg(0, "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=600&q=80"),
-          },
-          {
-            stepBadge: "Paso 2 · Control QR y GPS",
-            title: "Valida boletos QR al abordar y muestra tu ruta en vivo",
-            description: "Tus pasajeros ven la ubicación de tu unidad en tiempo real y tú controlas las plazas.",
-            image: pickRouteImg(1, "https://images.unsplash.com/photo-1506521781263-d8422e82f27a?w=600&q=80"),
-          },
-          {
-            stepBadge: "Paso 3 · Actívate",
-            title: "Configura tu perfil de Chofer y empieza a rodar",
-            description: "Entra a tu consola de conductor o activa tu interés de Chofer en Mi Perfil.",
-            image: pickRouteImg(2, "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=600&q=80"),
-            isActionCard: true,
-          },
-        ],
+
+    const isAliado =
+      currentUser?.tipo === "ALIADO" ||
+      Boolean((currentUser as any)?.is_aliado) ||
+      Boolean(currentUser?.es_aliado)
+    const isBusinessProfile = isAliado || Boolean(userIntentions?.isBusinessOwner)
+
+    const reelModoChofer: SmartReelDefinition = {
+      id: "routes-modo-chofer",
+      badge: "REEL MOVILIDAD · MODO CHOFER",
+      heading: "Genera ingresos con tu unidad en rutas y traslados",
+      subtitle: "Pasajeros verificados, control de asientos y GPS en vivo",
+      ctaLabel: currentUser?.tipo === "CHOFER" ? "Panel de Chofer" : "Quiero ser Chofer",
+      icon: Bus,
+      onAction: () => onNavigate?.(currentUser?.tipo === "CHOFER" ? "conductor" : "profile"),
+      steps: [
+        {
+          stepBadge: "Paso 1 · Tu Unidad",
+          title: "Conecta tu vehículo, microbús o shuttle turístico",
+          description: "Atiende rutas turísticas, traslados al aeropuerto y viajes grupales dentro de PalenqueGo.",
+          image: pickRouteImg(0, "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=600&q=80"),
+        },
+        {
+          stepBadge: "Paso 2 · Control QR y GPS",
+          title: "Valida boletos QR al abordar y muestra tu ruta en vivo",
+          description: "Tus pasajeros ven la ubicación de tu unidad en tiempo real y tú controlas las plazas.",
+          image: pickRouteImg(1, "https://images.unsplash.com/photo-1506521781263-d8422e82f27a?w=600&q=80"),
+        },
+        {
+          stepBadge: "Paso 3 · Actívate",
+          title: "Configura tu perfil de Chofer y empieza a rodar",
+          description: "Entra a tu consola de conductor o activa tu interés de Chofer en Mi Perfil.",
+          image: pickRouteImg(2, "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=600&q=80"),
+          isActionCard: true,
+        },
+      ],
+    }
+
+    const reelAlianzasB2B: SmartReelDefinition = {
+      id: "routes-alianzas-b2b",
+      badge: "REEL ALIANZAS B2B · SOCIO COMERCIAL",
+      heading: "¿Te gustaría colaborar con otros negocios?",
+      subtitle: "Conecta tu comercio o ruta con hoteles, restaurantes y tours aliados",
+      ctaLabel: "Elegir Socio en Comercios",
+      icon: Store,
+      onAction: () => {
+        if (!isAliado) {
+          if (typeof window !== "undefined") {
+            sessionStorage.setItem("palenque_highlight_bronce", "true")
+          }
+          onNavigate?.("planes")
+          return
+        }
+        if (typeof window !== "undefined") {
+          sessionStorage.setItem("palenque_b2b_mode", "true")
+          sessionStorage.removeItem("palenque_promoter_mode")
+        }
+        onNavigate?.("businesses")
       },
-      {
-        id: "routes-alianzas-b2b",
-        badge: "REEL ALIANZAS B2B · SOCIO COMERCIAL",
-        heading: "¿Te gustaría colaborar con otros negocios?",
-        subtitle: "Conecta tu ruta con hoteles, restaurantes y tours aliados",
-        ctaLabel: "Explorar Servicios",
-        icon: Store,
-        onAction: () => onNavigate?.("marketplace"),
-        steps: [
-          {
-            stepBadge: "Paso 1 · Alianza B2B",
-            title: "Conecta tu transporte con hoteles y experiencias",
-            description: "Un transportista puede aliarse con hoteles o restaurantes para ofrecer paquetes combinados.",
-            image: pickRouteImg(3, "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=600&q=80"),
-          },
-          {
-            stepBadge: "Paso 2 · Ganancia Mutua",
-            title: "Compartan porcentajes llevando viajeros entre sí",
-            description: "Acuerden comisiones por referido entre negocios aliados y crezcan juntos en toda la red.",
-            image: pickRouteImg(4, "https://images.unsplash.com/photo-1521791136064-7986c2920216?w=600&q=80"),
-          },
-          {
-            stepBadge: "Paso 3 · Ver Comercios",
-            title: "Descubre hoteles y experiencias para conectar",
-            description: "Explora el catálogo de Servicios Aliados y arma rutas con paradas recomendadas.",
-            image: pickRouteImg(5, "https://images.unsplash.com/photo-1582719508461-905c673771fd?w=600&q=80"),
-            isActionCard: true,
-          },
-        ],
-      },
-      {
-        id: "routes-pools-grupo",
-        badge: "REEL GRUPOS · POOLS DE AHORRO",
-        heading: "Viaja en grupo y ahorra hasta 20% en tu ruta",
-        subtitle: "Únete a un Pool activo o arma tu propio recorrido grupal",
-        ctaLabel: "Ver Pools",
-        icon: Users,
-        onAction: () => onNavigate?.("pool"),
-        steps: [
-          {
-            stepBadge: "Paso 1 · Elige Ruta",
-            title: "Selecciona tu destino o tour favorito",
-            description: "Las rutas participantes muestran descuento grupal automático al completar cupos.",
-            image: pickRouteImg(6, "https://images.unsplash.com/photo-1501555088652-021faa106b9b?w=600&q=80"),
-          },
-          {
-            stepBadge: "Paso 2 · Comparte",
-            title: "Invita a tus amigos o únete a viajeros en la misma ruta",
-            description: "Cada integrante paga su parte de forma segura y recibe su boleto QR individual.",
-            image: pickRouteImg(7, "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=600&q=80"),
-          },
-          {
-            stepBadge: "Paso 3 · Ir a Mis Viajes",
-            title: "Revisa los Pools activos ahora mismo",
-            description: "Consulta horarios de salida y cupos disponibles en la sección Mis Viajes.",
-            image: pickRouteImg(8, "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=600&q=80"),
-            isActionCard: true,
-          },
-        ],
-      },
-    ]
-  }, [allRoutes, currentUser?.tipo, onNavigate])
+      steps: [
+        {
+          stepBadge: "Paso 1 · Alianza B2B",
+          title: "Conecta tu transporte con hoteles y experiencias",
+          description: "Un comercio o transportista puede aliarse con hoteles o restaurantes para ofrecer paquetes combinados.",
+          image: B2B_REEL_CLOUDINARY_IMAGES.step1,
+          customArtwork: true,
+        },
+        {
+          stepBadge: "Paso 2 · Ganancia Mutua",
+          title: "Compartan porcentajes llevando viajeros entre sí",
+          description: "Acuerden comisiones por referido entre negocios aliados y crezcan juntos en toda la red.",
+          image: B2B_REEL_CLOUDINARY_IMAGES.step2,
+          customArtwork: true,
+        },
+        {
+          stepBadge: "Paso 3 · Elegir Socio",
+          title: "Busca otros negocios y elígelos como socios comerciales",
+          description: "Abre el catálogo de Comercios con el botón 'Elegir como socio comercial' listo para conectar.",
+          image: B2B_REEL_CLOUDINARY_IMAGES.step3,
+          isActionCard: true,
+          customArtwork: true,
+        },
+      ],
+    }
+
+    const reelPoolsGrupo: SmartReelDefinition = {
+      id: "routes-pools-grupo",
+      badge: "REEL GRUPOS · POOLS DE AHORRO",
+      heading: "Viaja en grupo y ahorra hasta 20% en tu ruta",
+      subtitle: "Únete a un Pool activo o arma tu propio recorrido grupal",
+      ctaLabel: "Ver Pools",
+      icon: Users,
+      onAction: () => onNavigate?.("pool"),
+      steps: [
+        {
+          stepBadge: "Paso 1 · Elige Ruta",
+          title: "Selecciona tu destino o tour favorito",
+          description: "Las rutas participantes muestran descuento grupal automático al completar cupos.",
+          image: pickRouteImg(6, "https://images.unsplash.com/photo-1501555088652-021faa106b9b?w=600&q=80"),
+        },
+        {
+          stepBadge: "Paso 2 · Comparte",
+          title: "Invita a tus amigos o únete a viajeros en la misma ruta",
+          description: "Cada integrante paga su parte de forma segura y recibe su boleto QR individual.",
+          image: pickRouteImg(7, "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=600&q=80"),
+        },
+        {
+          stepBadge: "Paso 3 · Ir a Mis Viajes",
+          title: "Revisa los Pools activos ahora mismo",
+          description: "Consulta horarios de salida y cupos disponibles en la sección Mis Viajes.",
+          image: pickRouteImg(8, "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=600&q=80"),
+          isActionCard: true,
+        },
+      ],
+    }
+
+    return isBusinessProfile
+      ? [reelAlianzasB2B, reelModoChofer, reelPoolsGrupo]
+      : [reelModoChofer, reelPoolsGrupo]
+  }, [allRoutes, currentUser, userIntentions?.isBusinessOwner, onNavigate])
 
   useEffect(() => {
     fetchRoutes()
@@ -1510,12 +1539,12 @@ export function RoutesScreen({ onNavigate }: RoutesScreenProps) {
               const shouldShowExperienciasStrip = idx === 3 && (services || []).length > 0
               const reelToShow =
                 idx === 1
-                  ? routeSmartReels[0]
+                  ? routeSmartReels[0] ?? null
                   : idx === 5
-                    ? routeSmartReels[1]
+                    ? routeSmartReels[1] ?? null
                     : idx === 7
-                      ? routeSmartReels[2]
-                      : idx > 7 && (idx + 1) % 4 === 0
+                      ? routeSmartReels[2] ?? null
+                      : idx > 7 && (idx + 1) % 4 === 0 && routeSmartReels.length > 0
                         ? routeSmartReels[Math.floor((idx + 1) / 4) % routeSmartReels.length]
                         : null
 

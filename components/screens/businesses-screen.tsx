@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import {
   Search,
@@ -85,21 +85,26 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
   const [submittingProposal, setSubmittingProposal] = useState(false)
   const [proposalSuccess, setProposalSuccess] = useState<string | null>(null)
   const [proposalError, setProposalError] = useState<string | null>(null)
+  const isOpeningStoreDetailRef = useRef(false)
+
+  const isAliadoUser =
+    currentUser?.tipo === "ALIADO" ||
+    Boolean((currentUser as any)?.is_aliado) ||
+    Boolean(currentUser?.es_aliado)
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       const b2bActive = sessionStorage.getItem("palenque_b2b_mode") === "true"
       const promoterActive = sessionStorage.getItem("palenque_promoter_mode") === "true"
-      const isAliado = currentUser?.tipo === "ALIADO" || Boolean((currentUser as any)?.is_aliado)
 
-      setIsB2BMode(Boolean(b2bActive && isAliado))
+      setIsB2BMode(Boolean(b2bActive && isAliadoUser))
       setIsPromoterMode(Boolean(promoterActive))
     }
-  }, [currentUser])
+  }, [currentUser, isAliadoUser])
 
   useEffect(() => {
     return () => {
-      if (typeof window !== "undefined") {
+      if (typeof window !== "undefined" && !isOpeningStoreDetailRef.current) {
         sessionStorage.removeItem("palenque_b2b_mode")
         sessionStorage.removeItem("palenque_promoter_mode")
       }
@@ -337,6 +342,7 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
           <div
             key={business.id}
             onClick={() => {
+              isOpeningStoreDetailRef.current = true
               if (typeof window !== "undefined") {
                 sessionStorage.setItem("palenque_return_tab", "businesses")
               }
@@ -357,7 +363,7 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
                 </Badge>
 
                 {/* Botón sobre la imagen para Modo B2B */}
-                {isB2BMode && (currentUser?.tipo === "ALIADO" || Boolean((currentUser as any)?.is_aliado)) && (
+                {isB2BMode && isAliadoUser && (
                   <Button
                     size="sm"
                     onClick={(e) => {
