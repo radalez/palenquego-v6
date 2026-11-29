@@ -23,6 +23,8 @@ import {
   Mail,
   Link2,
   Check,
+  Clock,
+  X,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -80,9 +82,28 @@ export default function ServiceDetailPage({ params }: ServiceDetailPageProps) {
   const [showDesktopShare, setShowDesktopShare] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
   const [isDesktopSidebarCollapsed, setIsDesktopSidebarCollapsed] = useState(true)
+  const [expiredPromoNotice, setExpiredPromoNotice] = useState<string | null>(null)
   const sharePopoverRef = useRef<HTMLDivElement>(null)
 
   const serviceId = parseInt(resolvedParams.id)
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    try {
+      const rawNotice = sessionStorage.getItem("palenque_expired_promo_notice")
+      if (!rawNotice) return
+      const parsed = JSON.parse(rawNotice)
+      if (parsed && Number(parsed.serviceId) === serviceId) {
+        setExpiredPromoNotice(
+          parsed.mensaje ||
+            "Esta oferta flash ya finalizó, pero aún puedes explorar y reservar esta experiencia a su tarifa regular.",
+        )
+        sessionStorage.removeItem("palenque_expired_promo_notice")
+      }
+    } catch {
+      // ignore
+    }
+  }, [serviceId])
 
   const [fetchedService, setFetchedService] = useState<Service | null>(() => {
     if (typeof window === "undefined") return null
@@ -485,6 +506,33 @@ export default function ServiceDetailPage({ params }: ServiceDetailPageProps) {
                   </p>
                 </div>
               </div>
+
+              {/* Aviso suave si llegó desde un enlace cuya Oferta Flash ya finalizó */}
+              {!hasActiveFlash && expiredPromoNotice && (
+                <div className="bg-[#eaf0e2]/80 dark:bg-[#105238]/20 border border-[#aeb6a1] rounded-2xl p-4 flex items-start justify-between gap-3 shadow-2xs">
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 rounded-xl bg-[#105238] text-[#8ee01a] shrink-0 mt-0.5">
+                      <Clock className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="font-extrabold text-sm text-[#105238] dark:text-foreground">
+                        Promoción Flash finalizada
+                      </h3>
+                      <p className="text-xs text-[#105238]/85 dark:text-muted-foreground mt-0.5 leading-relaxed">
+                        {expiredPromoNotice}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setExpiredPromoNotice(null)}
+                    className="p-1.5 rounded-lg text-[#105238]/70 hover:text-[#105238] hover:bg-[#105238]/10 transition-colors cursor-pointer shrink-0"
+                    aria-label="Cerrar aviso"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
 
               {/* Oferta Flash Banner */}
               {hasActiveFlash && service.oferta_flash && (
