@@ -776,26 +776,27 @@ export function SystemVideoFeedReelStrip({ group }: { group: SystemVideoGroup })
   return (
     <>
       <div className="bg-gradient-to-br from-[#eaf0e2]/70 via-white to-[#f6f9f2] dark:from-card dark:to-card border border-[#105238]/20 rounded-3xl p-4 shadow-[0_8px_24px_rgba(16,82,56,0.06)] space-y-3.5">
-        <div className="flex items-start sm:items-center justify-between gap-3">
-          <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
-            <span className="w-9 h-9 rounded-2xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shadow-xs shrink-0 mt-0.5 sm:mt-0">
+        {/* Cabecera Escritorio (sm+) */}
+        <div className="hidden sm:flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <span className="w-9 h-9 rounded-2xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shadow-xs shrink-0">
               <GroupIcon className="w-4 h-4" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-black uppercase tracking-wider text-[#105238] dark:text-[#8ee01a] truncate">
+              <p className="text-[10px] font-black uppercase tracking-wider text-[#105238] dark:text-[#8ee01a]">
                 {group.badge}
               </p>
-              <h4 className="text-sm sm:text-[15px] font-extrabold text-slate-900 dark:text-foreground leading-snug line-clamp-2">
+              <h4 className="text-[15px] font-extrabold text-slate-900 dark:text-foreground leading-snug">
                 {group.heading}
               </h4>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0 pt-0.5 sm:pt-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => scrollTrack("left")}
-              className="hidden sm:flex w-7 h-7 rounded-full bg-white dark:bg-card border border-slate-200/90 items-center justify-center text-slate-600 hover:bg-[#f0f2f5] hover:text-slate-900 shadow-2xs transition-all cursor-pointer"
+              className="flex w-7 h-7 rounded-full bg-white dark:bg-card border border-slate-200/90 items-center justify-center text-slate-600 hover:bg-[#f0f2f5] hover:text-slate-900 shadow-2xs transition-all cursor-pointer"
               aria-label="Anterior"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -803,7 +804,7 @@ export function SystemVideoFeedReelStrip({ group }: { group: SystemVideoGroup })
             <button
               type="button"
               onClick={() => scrollTrack("right")}
-              className="hidden sm:flex w-7 h-7 rounded-full bg-white dark:bg-card border border-slate-200/90 items-center justify-center text-slate-600 hover:bg-[#f0f2f5] hover:text-slate-900 shadow-2xs transition-all cursor-pointer"
+              className="flex w-7 h-7 rounded-full bg-white dark:bg-card border border-slate-200/90 items-center justify-center text-slate-600 hover:bg-[#f0f2f5] hover:text-slate-900 shadow-2xs transition-all cursor-pointer"
               aria-label="Siguiente"
             >
               <ChevronRight className="w-4 h-4" />
@@ -816,6 +817,31 @@ export function SystemVideoFeedReelStrip({ group }: { group: SystemVideoGroup })
               <Play className="w-3 h-3 fill-current" />
               <span>{group.ctaLabel}</span>
             </button>
+          </div>
+        </div>
+
+        {/* Cabecera Móvil (< sm): Icono + Botón arriba, y Encabezado + Título completos abajo sin cortes */}
+        <div className="sm:hidden space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="w-9 h-9 rounded-2xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shadow-xs shrink-0">
+              <GroupIcon className="w-4 h-4" />
+            </span>
+            <button
+              type="button"
+              onClick={() => setViewerIndex(0)}
+              className="text-xs font-black bg-[#105238] text-[#8ee01a] px-3.5 py-1.5 rounded-full hover:bg-[#0c3e2b] transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5"
+            >
+              <Play className="w-3 h-3 fill-current" />
+              <span>{group.ctaLabel}</span>
+            </button>
+          </div>
+          <div className="w-full">
+            <p className="text-[10px] font-black uppercase tracking-wider text-[#105238] dark:text-[#8ee01a] leading-snug">
+              {group.badge}
+            </p>
+            <h4 className="text-[15px] font-extrabold text-slate-900 dark:text-foreground leading-snug mt-0.5">
+              {group.heading}
+            </h4>
           </div>
         </div>
 
