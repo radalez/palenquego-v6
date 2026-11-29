@@ -1020,17 +1020,16 @@ function StoresReelStrip({
 
   return (
     <div className="bg-card border border-[#aeb6a1]/70 rounded-3xl p-4 sm:p-5 shadow-2xs space-y-3.5">
-      {/* Cabecera Escritorio (sm+) */}
-      <div className="hidden sm:flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-2xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shrink-0 shadow-xs">
             <StoreIcon className="w-4 h-4" />
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0">
             <p className="text-[10px] font-black uppercase tracking-wider text-[#105238]/80 dark:text-[#8ee01a]">
               REEL DE COMERCIOS · DESCUBRIMIENTO DINÁMICO
             </p>
-            <h4 className="text-base font-extrabold text-foreground leading-snug">
+            <h4 className="text-sm sm:text-base font-extrabold text-foreground truncate">
               {activeHeading}
             </h4>
           </div>
@@ -1051,49 +1050,21 @@ function StoresReelStrip({
           <button
             type="button"
             onClick={() => scrollTrack("left")}
-            className="flex w-7 h-7 rounded-full bg-white dark:bg-card border border-slate-200/90 items-center justify-center text-slate-600 hover:bg-[#f0f2f5] hover:text-slate-900 shadow-2xs transition-all cursor-pointer"
+            className="hidden sm:flex w-7 h-7 rounded-full bg-white dark:bg-card border border-slate-200/90 items-center justify-center text-slate-600 hover:bg-[#f0f2f5] hover:text-slate-900 shadow-2xs transition-all cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
           <button
             type="button"
             onClick={() => scrollTrack("right")}
-            className="flex w-7 h-7 rounded-full bg-white dark:bg-card border border-slate-200/90 items-center justify-center text-slate-600 hover:bg-[#f0f2f5] hover:text-slate-900 shadow-2xs transition-all cursor-pointer"
+            className="hidden sm:flex w-7 h-7 rounded-full bg-white dark:bg-card border border-slate-200/90 items-center justify-center text-slate-600 hover:bg-[#f0f2f5] hover:text-slate-900 shadow-2xs transition-all cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
           <button
             type="button"
             onClick={onViewAllStores}
-            className="text-xs font-black bg-[#105238] text-[#8ee01a] px-3.5 py-1.5 rounded-full hover:bg-[#0c3e2b] transition-colors cursor-pointer whitespace-nowrap"
-          >
-            Ver tiendas
-          </button>
-        </div>
-      </div>
-
-      {/* Cabecera Móvil (< sm): Solo Icono + Botones arriba */}
-      <div className="sm:hidden flex items-center justify-between gap-2">
-        <div className="w-9 h-9 rounded-2xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shrink-0 shadow-xs">
-          <StoreIcon className="w-4 h-4" />
-        </div>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              setLocalShuffle((s) => s + 1)
-              trackRef.current?.scrollTo({ left: 0, behavior: "smooth" })
-            }}
-            title="Mostrar otros negocios"
-            className="w-8 h-8 rounded-full bg-[#eaf0e2] hover:bg-[#dce6cf] text-[#105238] flex items-center justify-center shadow-2xs transition-all cursor-pointer"
-            aria-label="Mostrar otros negocios"
-          >
-            <Shuffle className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={onViewAllStores}
-            className="text-xs font-black bg-[#105238] text-[#8ee01a] px-3.5 py-1.5 rounded-full hover:bg-[#0c3e2b] transition-colors cursor-pointer whitespace-nowrap"
+            className="text-xs font-black bg-[#105238] text-[#8ee01a] px-3.5 py-1.5 rounded-full hover:bg-[#0c3e2b] transition-colors cursor-pointer"
           >
             Ver tiendas
           </button>
@@ -1161,16 +1132,6 @@ function StoresReelStrip({
             </button>
           )
         })}
-      </div>
-
-      {/* Pie Móvil (< sm): Encabezado y Título completos ABAJO de las tarjetas */}
-      <div className="sm:hidden w-full pt-1.5 border-t border-[#aeb6a1]/40">
-        <p className="text-[10px] font-black uppercase tracking-wider text-[#105238]/85 dark:text-[#8ee01a] leading-snug">
-          REEL DE COMERCIOS · DESCUBRIMIENTO DINÁMICO
-        </p>
-        <h4 className="text-[15px] font-extrabold text-foreground leading-snug mt-0.5">
-          {activeHeading}
-        </h4>
       </div>
     </div>
   )
@@ -1283,17 +1244,16 @@ function PersonalizedTasteReelStrip({
 
   return (
     <div className="bg-gradient-to-b from-[#105238]/8 via-[#eaf0e2]/45 to-card border border-[#8ee01a]/80 rounded-3xl p-4 sm:p-5 shadow-xs space-y-3.5">
-      {/* Cabecera Escritorio (sm+) */}
-      <div className="hidden sm:flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-2xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shrink-0">
             <Heart className="w-4 h-4 fill-[#8ee01a]" />
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0">
             <p className="text-[10px] font-black uppercase tracking-wider text-[#105238]">
               BASADO EN TUS GUSTOS · SELECCIÓN PERSONALIZADA
             </p>
-            <h4 className="text-base font-extrabold text-foreground leading-snug">
+            <h4 className="text-sm sm:text-base font-extrabold text-foreground truncate">
               Te recomendamos esto: {cravingLabel}
             </h4>
           </div>
@@ -1302,39 +1262,25 @@ function PersonalizedTasteReelStrip({
           <button
             type="button"
             onClick={() => scrollTrack("left")}
-            className="flex w-7 h-7 rounded-full bg-white dark:bg-card border border-slate-200/90 items-center justify-center text-slate-600 hover:bg-[#f0f2f5] hover:text-slate-900 shadow-2xs transition-all cursor-pointer"
+            className="hidden sm:flex w-7 h-7 rounded-full bg-white dark:bg-card border border-slate-200/90 items-center justify-center text-slate-600 hover:bg-[#f0f2f5] hover:text-slate-900 shadow-2xs transition-all cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
           <button
             type="button"
             onClick={() => scrollTrack("right")}
-            className="flex w-7 h-7 rounded-full bg-white dark:bg-card border border-slate-200/90 items-center justify-center text-slate-600 hover:bg-[#f0f2f5] hover:text-slate-900 shadow-2xs transition-all cursor-pointer"
+            className="hidden sm:flex w-7 h-7 rounded-full bg-white dark:bg-card border border-slate-200/90 items-center justify-center text-slate-600 hover:bg-[#f0f2f5] hover:text-slate-900 shadow-2xs transition-all cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
           <button
             type="button"
             onClick={onResetCraving}
-            className="text-[11px] font-bold bg-[#eaf0e2] text-[#105238] px-3 py-1 rounded-full hover:bg-[#105238] hover:text-[#8ee01a] transition-colors cursor-pointer whitespace-nowrap"
+            className="text-[11px] font-bold bg-[#eaf0e2] text-[#105238] px-3 py-1 rounded-full hover:bg-[#105238] hover:text-[#8ee01a] transition-colors cursor-pointer"
           >
             Cambiar destino
           </button>
         </div>
-      </div>
-
-      {/* Cabecera Móvil (< sm): Solo Icono + Botón arriba */}
-      <div className="sm:hidden flex items-center justify-between gap-2">
-        <div className="w-9 h-9 rounded-2xl bg-[#105238] text-[#8ee01a] flex items-center justify-center shrink-0">
-          <Heart className="w-4 h-4 fill-[#8ee01a]" />
-        </div>
-        <button
-          type="button"
-          onClick={onResetCraving}
-          className="text-xs font-bold bg-[#eaf0e2] text-[#105238] px-3.5 py-1.5 rounded-full hover:bg-[#105238] hover:text-[#8ee01a] transition-colors cursor-pointer whitespace-nowrap"
-        >
-          Cambiar destino
-        </button>
       </div>
 
       <div ref={trackRef} className="flex items-stretch gap-3 overflow-x-auto scrollbar-hide snap-x py-1">
@@ -1385,16 +1331,6 @@ function PersonalizedTasteReelStrip({
             </button>
           )
         })}
-      </div>
-
-      {/* Pie Móvil (< sm): Encabezado y Título completos ABAJO de las tarjetas */}
-      <div className="sm:hidden w-full pt-1.5 border-t border-[#105238]/15">
-        <p className="text-[10px] font-black uppercase tracking-wider text-[#105238] leading-snug">
-          BASADO EN TUS GUSTOS · SELECCIÓN PERSONALIZADA
-        </p>
-        <h4 className="text-[15px] font-extrabold text-foreground leading-snug mt-0.5">
-          Te recomendamos esto: {cravingLabel}
-        </h4>
       </div>
     </div>
   )
