@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useEffect, useRef } from "react"
+import { createPortal } from "react-dom"
 import {
   Play,
   Eye,
@@ -374,7 +375,7 @@ export function MomentosGoViewerModal({
     return () => window.removeEventListener("keydown", handleKey)
   }, [activeIndex, momentos.length, onChangeIndex, onClose])
 
-  if (activeIndex === null || !item) return null
+  if (activeIndex === null || !item || typeof document === "undefined") return null
 
   const meta = getMomentoMeta(item.modalidad)
   const MetaIcon = meta.icon
@@ -403,11 +404,11 @@ export function MomentosGoViewerModal({
     }
   }
 
-  return (
+  return createPortal(
     <div
       onClick={onClose}
       onWheel={handleWheel}
-      className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center md:p-6"
+      className="fixed inset-0 z-[99999] bg-black/85 backdrop-blur-md flex items-center justify-center md:px-6 md:py-7"
     >
       {/* MOBILE REELS VIEWER (100dvh TikTok style - only mounted on mobile) */}
       {!isDesktop && (
@@ -427,14 +428,16 @@ export function MomentosGoViewerModal({
         className="md:hidden relative w-full h-[100dvh] bg-black overflow-hidden flex flex-col justify-between"
       >
         {getYouTubeEmbedUrl(item.media_cloudinary_url) ? (
-          <iframe
-            key={item.media_cloudinary_url}
-            src={getYouTubeEmbedUrl(item.media_cloudinary_url)!}
-            title={item.titulo}
-            allow="autoplay; encrypted-media; picture-in-picture"
-            allowFullScreen
-            className="absolute inset-0 w-full h-full border-0"
-          />
+          <div className="absolute inset-x-0 top-16 bottom-36 z-20 flex items-center justify-center bg-black">
+            <iframe
+              key={item.media_cloudinary_url}
+              src={getYouTubeEmbedUrl(item.media_cloudinary_url)!}
+              title={item.titulo}
+              allow="autoplay; encrypted-media; picture-in-picture"
+              allowFullScreen
+              className="w-full aspect-video border-0"
+            />
+          </div>
         ) : item.es_video ? (
           <video
             key={item.media_cloudinary_url}
@@ -567,7 +570,7 @@ export function MomentosGoViewerModal({
                 title={item.titulo}
                 allow="autoplay; encrypted-media; picture-in-picture"
                 allowFullScreen
-                className="w-full h-full border-0"
+                className="w-full aspect-video border-0"
               />
             ) : item.es_video ? (
               <video
@@ -739,7 +742,8 @@ export function MomentosGoViewerModal({
         </div>
       </div>
       )}
-    </div>
+    </div>,
+    document.body
   )
 }
 
