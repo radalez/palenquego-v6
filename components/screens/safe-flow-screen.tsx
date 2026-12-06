@@ -1,12 +1,12 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { QrCode, Shield, Bell, CheckCircle2, AlertTriangle, Scan, Ticket, Share2, MessageCircle } from "lucide-react"
+import { QrCode, Shield, Bell, CheckCircle2, AlertTriangle, Scan, Ticket, Share2, MessageCircle, MapPin, Navigation, Clock } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { Scanner } from '@yudiel/react-qr-scanner'
 import { HeaderWithMenu } from "@/components/header-with-menu"
-import { useAppStore } from "@/lib/store"
+import { useAppStore, fetchWithAuth } from "@/lib/store"
 import { AddContactModal } from "@/components/add-contact-modal"
 import QRCode from "react-qr-code"
 
@@ -30,8 +30,8 @@ export function SafeFlowScreen({ onNavigate }: SafeFlowScreenProps) {
   const { guardians, fetchGuardians, currentUser, accessToken } = useAppStore()
 
   const handleShareTelegram = async (guardian: any) => {
-    const link = `https://t.me/PalenqueGoSeguridadBot?start=guardian_${guardian.id}`;
-    const message = `¡Hola! Te he agregado como mi contacto de emergencia en Palenque Go para mis viajes. Por favor, haz clic en este enlace para activar las alertas de seguridad por Telegram:\n\n${link}`;
+    const link = guardian.telegram_link || `https://t.me/PalenqueGoSeguridadBot?start=guardian_${guardian.id}`;
+    const message = `¡Hola! Te he agregado como mi contacto de emergencia en Palenque Go para mis viajes. Si ya tienes cuenta en PalenqueGo recibirás alertas directo en la app, y también puedes activar Telegram aquí:\n\n${link}`;
     
     try {
       if (navigator.share) {
@@ -48,15 +48,62 @@ export function SafeFlowScreen({ onNavigate }: SafeFlowScreenProps) {
     }
   };
   
-  // Passenger state
+  // Passenger & Live Tracking state
   const [myTicketId, setMyTicketId] = useState<string | null>(null)
   const [isGenerating, setIsGenerating] = useState(false)
+  const [liveTrip, setLiveTrip] = useState<any | null>(null)
 
   const isDriver = currentUser.tipo === 'CHOFER'
 
+  const fetchLiveTrip = async () => {
+    try {
+      const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null
+      const trackToken = params?.get("track")
+
+      if (trackToken) {
+        const res = await fetch(`/api-proxy/safeflow/track/${encodeURIComponent(trackToken)}/`, { cache: "no-store" })
+        if (res.ok) {
+          const tripData = await res.json()
+          setLiveTrip(tripData)
+          return
+        }
+      }
+
+      if (!accessToken) return
+      const res = await fetchWithAuth("/api-proxy/safeflow/trips/", { cache: "no-store" })
+      if (res.ok) {
+        const list = await res.json()
+        const trips = Array.isArray(list) ? list : list?.results || []
+        const active = trips.find((t: any) =>
+          ["WAITING", "ON_ROUTE", "ARRIVED_DESTINATION", "ON_RETURN_ROUTE"].includes(t.status)
+        ) || trips[0] || null
+        setLiveTrip(active)
+      }
+    } catch {
+      // Ignorar errores temporales de red durante el polling
+    }
+  }
+
   useEffect(() => {
     fetchGuardians()
-  }, [])
+    fetchLiveTrip()
+    const poll = setInterval(fetchLiveTrip, 5000)
+    return () => clearInterval(poll)
+  }, [accessToken])
+
+  const handleShareLiveTrip = async () => {
+    if (!liveTrip?.token) return
+    const url = `${window.location.origin}/?tab=safeflow&track=${liveTrip.token}`
+    const msg = `Sigue mi viaje en tiempo real por PalenqueGo SafeFlow (${liveTrip.route_name || "Transporte"}): ${url}`
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "PalenqueGo - Viaje en vivo", text: msg, url })
+      } else {
+        await navigator.clipboard.writeText(url)
+        alert("Enlace de seguimiento en vivo copiado.")
+      }
+    } catch {}
+  }
 
   const handleRealScan = () => {
     setIsScanning(true)
@@ -176,6 +223,89 @@ export function SafeFlowScreen({ onNavigate }: SafeFlowScreenProps) {
                 </div>
               )}
             </>
+          )}
+
+          {/* VIAJE EN VIVO (VISIBLE PARA PASAJERO A BORDO Y PARA CONTACTOS QUE ABRAN EL ENLACE) */}
+          {liveTrip && (
+            <div className="mb-6 rounded-2xl border border-[#aeb6a1] bg-[#eaf0e2]/45 p-4 text-left space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#105238] text-[#8ee01a] text-[11px] font-bold mb-1">
+                    <span className="w-2 h-2 rounded-full bg-[#8ee01a] animate-pulse" />
+                    {liveTrip.status_display || liveTrip.status}
+                  </div>
+                  <h3 className="font-extrabold text-sm text-[#105238] truncate">
+                    {liveTrip.route_name || "Recorrido SafeFlow"}
+                  </h3>
+                  <p className="text-xs text-slate-600 truncate">
+                    Viajero: <strong>{liveTrip.passenger_name}</strong>
+                    {liveTrip.unit_name ? ` · ${liveTrip.unit_name}` : ""}
+                    {liveTrip.unit_plate ? ` (${liveTrip.unit_plate})` : ""}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={handleShareLiveTrip}
+                  className="rounded-xl bg-[#105238] hover:bg-[#0c3e2b] text-white text-xs font-bold shrink-0 cursor-pointer"
+                >
+                  <Share2 className="w-3.5 h-3.5 mr-1" /> Compartir
+                </Button>
+              </div>
+
+              {liveTrip.unit_lat && liveTrip.unit_lng ? (
+                <div className="space-y-2">
+                  <div className="rounded-xl overflow-hidden border border-[#aeb6a1]/70 bg-white h-48">
+                    <iframe
+                      title="Ubicación del vehículo en vivo"
+                      className="w-full h-full border-0"
+                      src={`https://www.openstreetmap.org/export/embed.html?bbox=${(liveTrip.unit_lng - 0.008).toFixed(5)},${(liveTrip.unit_lat - 0.008).toFixed(5)},${(liveTrip.unit_lng + 0.008).toFixed(5)},${(liveTrip.unit_lat + 0.008).toFixed(5)}&layer=mapnik&marker=${liveTrip.unit_lat},${liveTrip.unit_lng}`}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-[#105238] font-semibold">
+                    <span className="inline-flex items-center gap-1">
+                      <Navigation className="w-3.5 h-3.5" />
+                      GPS en vivo: {Number(liveTrip.unit_lat).toFixed(5)}, {Number(liveTrip.unit_lng).toFixed(5)}
+                    </span>
+                    <a
+                      href={`https://www.google.com/maps?q=${liveTrip.unit_lat},${liveTrip.unit_lng}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline font-bold"
+                    >
+                      Abrir en Maps
+                    </a>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-3 rounded-xl bg-white/80 border border-[#aeb6a1]/50 text-xs text-slate-600 flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-[#105238] shrink-0" />
+                  <span>Esperando señal GPS activa del vehículo... (se actualiza automáticamente cada 5 s)</span>
+                </div>
+              )}
+
+              {Array.isArray(liveTrip.events) && liveTrip.events.length > 0 && (
+                <div className="pt-2 border-t border-[#aeb6a1]/50 space-y-1.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#105238]">
+                    Puntos y avisos registrados
+                  </p>
+                  <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                    {[...liveTrip.events].reverse().map((ev: any) => (
+                      <div key={ev.id} className="flex items-start gap-2 bg-white rounded-lg p-2 border border-[#eaf0e2] text-xs">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#105238] shrink-0 mt-0.5" />
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold text-slate-800">{ev.description}</p>
+                          <p className="text-[10px] text-slate-500 inline-flex items-center gap-1">
+                            <Clock className="w-3 h-3" />
+                            {ev.timestamp ? new Date(ev.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           )}
 
           {/* VISTA PASAJERO */}

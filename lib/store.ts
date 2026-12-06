@@ -1058,6 +1058,9 @@ interface AppState {
 
 
 let driverGpsInterval: NodeJS.Timeout | null = null;
+let driverGpsWatchId: number | null = null;
+let driverWakeLock: any = null;
+let driverLastSendTs = 0;
 
 
 
@@ -1488,109 +1491,104 @@ export const useAppStore = create<AppState>()(
 
 
       startDriverTracking: (unitId: number) => {
-
         const { accessToken } = get();
-
         if (!navigator.geolocation || !accessToken) {
-
           set({ driverGpsError: "GPS no soportado o sin sesión." })
-
           return
-
         }
 
-        
+        // Limpiar cualquier tracker anterior
+        if (driverGpsInterval) { clearInterval(driverGpsInterval); driverGpsInterval = null; }
+        if (driverGpsWatchId !== null) { navigator.geolocation.clearWatch(driverGpsWatchId); driverGpsWatchId = null; }
 
         set({ isDriverTracking: true, driverGpsError: null, driverGpsCount: 0 });
-
         sessionStorage.setItem('chofer-gps-active', 'true');
+        driverLastSendTs = 0;
 
-
-
-        const sendLocation = async (lat: number, lng: number) => {
-
+        // Mantener pantalla activa (Screen Wake Lock) para evitar que el celular suspenda el GPS
+        const acquireWakeLock = async () => {
           try {
-
-            const res = await fetch(`${API_BASE}/transport/units/${unitId}/update_location/`, {
-
-              method: 'PATCH',
-
-              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${accessToken}` },
-
-              body: JSON.stringify({ lat, lng })
-
-            })
-
-            if (res.ok) {
-
-              const data = await res.json()
-
-              set((state) => ({ driverGpsCount: state.driverGpsCount + 1, driverGpsError: null }))
-
-              if (data.is_trip_finished) {
-
-                get().stopDriverTracking()
-
-              }
-
-            } else {
-
-              set({ driverGpsError: `Error: ${res.status}` })
-
+            if (typeof navigator !== "undefined" && "wakeLock" in navigator) {
+              driverWakeLock = await (navigator as any).wakeLock.request("screen");
             }
-
           } catch {
-
-            set({ driverGpsError: "Sin conexión" })
-
+            // Ignorar si el navegador no permite WakeLock
           }
+        };
+        acquireWakeLock();
 
-        }
+        const sendLocation = async (lat: number, lng: number, force = false) => {
+          const now = Date.now();
+          if (!force && now - driverLastSendTs < 4000) return;
+          driverLastSendTs = now;
+          try {
+            const res = await fetchWithAuth(`${API_BASE}/transport/units/${unitId}/update_location/`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ lat, lng }),
+            });
+            if (res.ok) {
+              const data = await res.json();
+              set((state) => ({ driverGpsCount: state.driverGpsCount + 1, driverGpsError: null }));
+              if (data.is_trip_finished) {
+                get().stopDriverTracking();
+              }
+            } else {
+              set({ driverGpsError: `Error GPS: ${res.status}` });
+            }
+          } catch {
+            set({ driverGpsError: "Sin conexión (reintentando...)" });
+          }
+        };
 
-
-
-        const success = (pos: GeolocationPosition) => {
-
+        const onPos = (pos: GeolocationPosition, force = false) => {
           const lat = pos.coords.latitude;
-
           const lng = pos.coords.longitude;
-
           set({ driverCurrentPos: { lat, lng } });
+          sendLocation(lat, lng, force);
+        };
 
-          sendLocation(lat, lng);
+        const onErr = (err: GeolocationPositionError) => set({ driverGpsError: "GPS: " + err.message });
 
-        }
+        // 1. Envío inmediato inicial
+        navigator.geolocation.getCurrentPosition((p) => onPos(p, true), onErr, {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 2000,
+        });
 
-        const error = (err: GeolocationPositionError) => set({ driverGpsError: "GPS: " + err.message })
+        // 2. Flujo continuo watchPosition (imperdible en movimiento)
+        driverGpsWatchId = navigator.geolocation.watchPosition(
+          (p) => onPos(p, false),
+          onErr,
+          { enableHighAccuracy: true, timeout: 15000, maximumAge: 2000 }
+        );
 
-
-
-        navigator.geolocation.getCurrentPosition(success, error, { enableHighAccuracy: true, timeout: 10000 });
-
-
-
-        if (driverGpsInterval) clearInterval(driverGpsInterval);
-
+        // 3. Latido de respaldo cada 12s (si el vehículo está detenido o watchPosition se duerme)
         driverGpsInterval = setInterval(() => {
-
-          navigator.geolocation.getCurrentPosition(success, error, { enableHighAccuracy: true, timeout: 10000 });
-
-        }, 10000)
-
+          if (document.visibilityState === "visible" && !driverWakeLock) {
+            acquireWakeLock();
+          }
+          navigator.geolocation.getCurrentPosition((p) => onPos(p, false), onErr, {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 3000,
+          });
+        }, 12000);
       },
 
-
-
       stopDriverTracking: () => {
-
-        if (driverGpsInterval) clearInterval(driverGpsInterval);
-
-        driverGpsInterval = null;
-
+        if (driverGpsInterval) { clearInterval(driverGpsInterval); driverGpsInterval = null; }
+        if (driverGpsWatchId !== null && typeof navigator !== "undefined" && navigator.geolocation) {
+          navigator.geolocation.clearWatch(driverGpsWatchId);
+          driverGpsWatchId = null;
+        }
+        if (driverWakeLock) {
+          try { driverWakeLock.release(); } catch {}
+          driverWakeLock = null;
+        }
         sessionStorage.removeItem('chofer-gps-active');
-
         set({ isDriverTracking: false, driverCurrentPos: null, driverGpsCount: 0 });
-
       },
 
 
