@@ -130,7 +130,7 @@ export function SidebarMenu({ activeTab, onNavigate }: SidebarMenuProps) {
                 </span>
               </div>
               <a
-                href={useAppStore.getState().accessToken ? `https://palenquego.com/admin/sso/?token=${useAppStore.getState().accessToken}` : "https://palenquego.com/admin/"}
+                href={useAppStore.getState().accessToken ? `https://palenquego.com/panel-aliados/sso/?token=${useAppStore.getState().accessToken}` : "https://palenquego.com/panel-aliados/"}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all font-bold text-sm bg-[#105238] text-white shadow-sm hover:bg-[#0c3e2b]"
