@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, use } from "react"
 import { useRouter } from "next/navigation"
-import { UserPlus, LogIn, Compass, X, Loader2 } from "lucide-react"
+import { UserPlus, LogIn, Compass, X, Loader2, Play, Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useAppStore, API_BASE } from "@/lib/store"
 import {
@@ -25,17 +25,35 @@ export default function MomentoPublicPage({ params }: MomentoPublicPageProps) {
   const [loading, setLoading] = useState(true)
   const [expiredOrMissing, setExpiredOrMissing] = useState(false)
   const [items, setItems] = useState<MomentoGoItem[]>([])
+  const [otherMomentos, setOtherMomentos] = useState<MomentoGoItem[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
   const [actionFeedback, setActionFeedback] = useState<string | null>(null)
   const [authPromptItem, setAuthPromptItem] = useState<MomentoGoItem | null>(null)
 
   useEffect(() => {
     let cancelled = false
+    const loadOtherActiveMomentos = async () => {
+      try {
+        const listRes = await fetch(`${API_BASE}/stores/list/momentos/`, { cache: "no-store" })
+        if (!listRes.ok) return
+        const listData = await listRes.json()
+        const activeList: MomentoGoItem[] = Array.isArray(listData)
+          ? listData
+          : Array.isArray(listData?.results)
+            ? listData.results
+            : []
+        if (!cancelled) setOtherMomentos(activeList)
+      } catch {
+        // Ignorar si falla la carga de sugerencias
+      }
+    }
+
     const loadMomento = async () => {
       setLoading(true)
       try {
         const res = await fetch(`${API_BASE}/stores/list/momentos/${momentoId}/`)
         if (!res.ok) {
+          await loadOtherActiveMomentos()
           if (!cancelled) {
             setExpiredOrMissing(true)
             setLoading(false)
@@ -50,6 +68,7 @@ export default function MomentoPublicPage({ params }: MomentoPublicPageProps) {
           setExpiredOrMissing(false)
         }
       } catch {
+        await loadOtherActiveMomentos()
         if (!cancelled) setExpiredOrMissing(true)
       } finally {
         if (!cancelled) setLoading(false)
@@ -141,24 +160,110 @@ export default function MomentoPublicPage({ params }: MomentoPublicPageProps) {
   }
 
   if (expiredOrMissing || !current) {
+    const hasOthers = otherMomentos.length > 0
+    const openOtherMomento = (idx: number) => {
+      setItems(otherMomentos)
+      setActiveIndex(idx)
+      setExpiredOrMissing(false)
+    }
+
     return (
-      <div className="min-h-screen bg-[#f5f6f8] flex flex-col items-center justify-center p-6 text-center">
-        <div className="bg-white border border-slate-200 rounded-3xl p-8 max-w-md w-full shadow-lg space-y-4">
+      <div className="min-h-screen bg-[#f5f6f8] flex flex-col items-center justify-center p-5 text-center">
+        <div className={`bg-white border border-slate-200 rounded-3xl p-7 ${hasOthers ? "max-w-lg" : "max-w-md"} w-full shadow-lg space-y-4`}>
           <div className="w-14 h-14 rounded-2xl bg-[#eaf0e2] text-[#105238] flex items-center justify-center mx-auto">
-            <Compass className="w-7 h-7" />
+            {hasOthers ? <Sparkles className="w-7 h-7" /> : <Compass className="w-7 h-7" />}
           </div>
+
+          {hasOthers && (
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#eaf0e2] border border-[#aeb6a1]/60 text-[#105238] text-[11px] font-extrabold">
+              <span className="w-2 h-2 rounded-full bg-[#8ee01a] animate-pulse" />
+              {otherMomentos.length === 1
+                ? "1 Momento Go activo ahora"
+                : `${otherMomentos.length} Momentos Go activos ahora`}
+            </div>
+          )}
+
           <h1 className="text-lg font-black text-slate-900">
             Este Momento Go ya cumplió sus 24 horas
           </h1>
+
           <p className="text-xs text-slate-600 leading-relaxed">
-            Los Momentos Go duran 24 horas para mostrarte siempre experiencias frescas en tiempo real. Explora las ofertas, pools y destinos activos hoy en PalenqueGo.
+            {hasOthers
+              ? "¡Pero todavía hay experiencias frescas en vivo! Toca cualquiera de estos Momentos Go para explorarlos ahora mismo:"
+              : "Los Momentos Go duran 24 horas para mostrarte siempre experiencias frescas en tiempo real. Explora las ofertas, pools y destinos activos hoy en PalenqueGo."}
           </p>
-          <Button
-            onClick={() => router.push("/")}
-            className="w-full h-11 rounded-2xl bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-black text-xs cursor-pointer"
-          >
-            Explorar PalenqueGo
-          </Button>
+
+          {hasOthers && (
+            <div className="flex gap-3 overflow-x-auto pb-2 pt-1 snap-x scrollbar-hide justify-start sm:justify-center">
+              {otherMomentos.slice(0, 6).map((m, idx) => {
+                const thumb = m.thumbnail_cloudinary_url || m.media_cloudinary_url
+                const isVideo = Boolean(m.es_video && !m.thumbnail_cloudinary_url)
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => openOtherMomento(idx)}
+                    className="group relative w-28 h-40 rounded-2xl overflow-hidden shrink-0 snap-start border-2 border-[#105238]/20 hover:border-[#8ee01a] shadow-md transition-all hover:scale-[1.03] active:scale-95 bg-[#105238] text-left cursor-pointer"
+                  >
+                    {thumb && !isVideo ? (
+                      <img
+                        src={thumb}
+                        alt={m.titulo || m.tienda_nombre || "Momento Go"}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : thumb && isVideo ? (
+                      <video
+                        src={thumb}
+                        muted
+                        playsInline
+                        preload="metadata"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-[#105238]" />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                    <div className="absolute top-2 right-2 w-7 h-7 rounded-full bg-[#105238]/85 text-[#8ee01a] flex items-center justify-center shadow">
+                      <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                    </div>
+                    <div className="absolute bottom-2 left-2 right-2">
+                      <p className="text-[10px] font-extrabold text-[#8ee01a] truncate">
+                        {m.tienda_nombre || "PalenqueGo"}
+                      </p>
+                      <p className="text-[11px] font-bold text-white line-clamp-2 leading-tight">
+                        {m.titulo || m.servicio_nombre || "Ver Momento"}
+                      </p>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          <div className="space-y-2 pt-1">
+            {hasOthers && (
+              <Button
+                onClick={() => openOtherMomento(0)}
+                className="w-full h-11 rounded-2xl bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-black text-xs cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5 mr-1.5 fill-current" />
+                {otherMomentos.length === 1
+                  ? "Ver Momento Go activo"
+                  : `Ver los ${otherMomentos.length} Momentos Go activos`}
+              </Button>
+            )}
+            <Button
+              onClick={() => router.push("/")}
+              variant={hasOthers ? "outline" : "default"}
+              className={
+                hasOthers
+                  ? "w-full h-10 rounded-2xl border-[#aeb6a1] text-[#105238] hover:bg-[#eaf0e2] font-bold text-xs cursor-pointer"
+                  : "w-full h-11 rounded-2xl bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-black text-xs cursor-pointer"
+              }
+            >
+              Explorar PalenqueGo
+            </Button>
+          </div>
         </div>
       </div>
     )
