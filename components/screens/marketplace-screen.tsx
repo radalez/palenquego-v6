@@ -2438,21 +2438,19 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
       const strictlyUnseen = newlyFetched.filter((s) => !seenIdsRef.current.has(s.id) && !currentBatchIds.includes(s.id))
       if (strictlyUnseen.length > 0) {
         const nextIds = strictlyUnseen.slice(0, BATCH_SIZE).map((s) => s.id)
-        setCurrentBatchIds((prev) => Array.from(new Set([...prev, ...nextIds])))
+        setCurrentBatchIds(nextIds)
+        setRenderedCount(RENDER_STEP)
         setBatchNumber((prev) => prev + 1)
         setAllUnseenExhausted(false)
-      } else if (newlyFetched.length > 0) {
-        const freshCycleIds = newlyFetched
-          .map((s) => s.id)
-          .filter((id) => !currentBatchIds.includes(id))
-        if (freshCycleIds.length > 0) {
-          setCurrentBatchIds((prev) => Array.from(new Set([...prev, ...freshCycleIds.slice(0, BATCH_SIZE)])))
-          setBatchNumber((prev) => prev + 1)
-          setAllUnseenExhausted(false)
-        } else {
-          setAllUnseenExhausted(true)
+        if (typeof window !== "undefined") {
+          window.scrollTo({ top: 0, behavior: "smooth" })
+          const scrollEl = document.getElementById("main-scroll-container") || (document.querySelector(".overflow-y-auto") as HTMLElement | null)
+          if (scrollEl) {
+            scrollEl.scrollTo({ top: 0, behavior: "smooth" })
+          }
         }
       } else {
+        // Solo cuando de verdad ya no quedan experiencias nuevas sin ver en todo el catálogo
         setAllUnseenExhausted(true)
       }
     } finally {
