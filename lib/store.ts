@@ -943,7 +943,7 @@ interface AppState {
 
   buyTicketWompi: (routeId: number, startStopId: number, endStopId: number, ticketType: "ONE_WAY" | "ROUND_TRIP", redirectUrl: string) => Promise<string | null>
 
-  confirmTicketWompi: (ticketId: number, idTransaccion: string, esAprobada: boolean) => Promise<boolean>
+  confirmTicketWompi: (ticketId: number, idTransaccion: string, esAprobada: boolean, wompiMeta?: { identificadorEnlaceComercio?: string; idEnlace?: string; monto?: string; hash?: string }) => Promise<boolean>
 
   fetchData: () => Promise<void>
 
@@ -3046,7 +3046,7 @@ export const useAppStore = create<AppState>()(
 
       },
 
-      confirmTicketWompi: async (ticketId: number, idTransaccion: string, esAprobada: boolean) => {
+      confirmTicketWompi: async (ticketId: number, idTransaccion: string, esAprobada: boolean, wompiMeta?: { identificadorEnlaceComercio?: string; idEnlace?: string; monto?: string; hash?: string }) => {
 
         const token = get().accessToken;
 
@@ -3072,7 +3072,9 @@ export const useAppStore = create<AppState>()(
 
               idTransaccion: idTransaccion,
 
-              esAprobada: esAprobada
+              esAprobada: esAprobada,
+
+              ...(wompiMeta || {}),
 
             })
 

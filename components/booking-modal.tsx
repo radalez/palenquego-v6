@@ -291,6 +291,7 @@ export function BookingModal({ service, onClose }: BookingModalProps) {
       amount: total,
       totalPrice: total,
       telefono: phoneToUse,
+      ...(joinedPool?.id ? { pool_id: joinedPool.id } : {}),
     })
 
     const reservaId = res.reserva_id || `PGO-${Math.random().toString(36).toUpperCase().substring(2, 10)}`

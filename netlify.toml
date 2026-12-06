@@ -5,7 +5,29 @@
   force = true
 
 [[redirects]]
+  from = "/media-proxy/kyc_documents/*"
+  to = "/404.html"
+  status = 403
+  force = true
+
+[[redirects]]
+  from = "/media-proxy/units/permisos/*"
+  to = "/404.html"
+  status = 403
+  force = true
+
+[[redirects]]
   from = "/media-proxy/*"
   to = "https://palenquego.com/media/:splat"
   status = 200
   force = true
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(self), geolocation=(self), microphone=()"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    Cross-Origin-Opener-Policy = "same-origin-allow-popups"

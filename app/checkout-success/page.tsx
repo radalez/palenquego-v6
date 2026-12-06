@@ -15,14 +15,17 @@ function CheckoutSuccessContent() {
   useEffect(() => {
     const idTransaccion = searchParams.get("idTransaccion");
     const ticketIdStr = searchParams.get("ticket_id");
-    // Wompi no siempre envía esAprobada en modo prueba.
-    // Si hay idTransaccion, asumimos que el pago fue aprobado.
-    // Si esAprobada está explícitamente en "false", lo rechazamos.
     const esAprobadaParam = searchParams.get("esAprobada");
-    const esAprobada = esAprobadaParam !== "false"; // true por defecto si existe idTransaccion
+    const esAprobada = esAprobadaParam !== "false";
+    const wompiMeta = {
+      identificadorEnlaceComercio: searchParams.get("identificadorEnlaceComercio") || "",
+      idEnlace: searchParams.get("idEnlace") || "",
+      monto: searchParams.get("monto") || "",
+      hash: searchParams.get("hash") || "",
+    };
     
     if (idTransaccion && ticketIdStr) {
-      useAppStore.getState().confirmTicketWompi(parseInt(ticketIdStr), idTransaccion, esAprobada)
+      useAppStore.getState().confirmTicketWompi(parseInt(ticketIdStr), idTransaccion, esAprobada, wompiMeta)
         .then((success) => {
           setStatus(success ? "success" : "error");
         });
