@@ -1783,7 +1783,9 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
   const lastCompanionSwitchAtRef = useRef(0)
 
   // 40-item persistent seen-tracking reload cycle (never repeats seen items, never jumps to top)
-  const BATCH_SIZE = 6
+  const BATCH_SIZE = 40
+  const RENDER_STEP = 6
+  const [renderedCount, setRenderedCount] = useState<number>(RENDER_STEP)
   const [batchNumber, setBatchNumber] = useState(() =>
     cachedMarketplaceSession?.shouldRestoreOnMount ? cachedMarketplaceSession.batchNumber : 1,
   )
@@ -2021,6 +2023,7 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
     setSelectedCategory(catId)
     setSearchQuery("")
     setCurrentBatchIds([])
+    setRenderedCount(RENDER_STEP)
     setAllUnseenExhausted(false)
     setFeedSeed(Math.floor(Math.random() * 99999) + 1)
     if (typeof window !== "undefined") {
@@ -2465,7 +2468,16 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
     persistSeenIds,
   ])
 
-  // Infinite batch-reload sentinel (triggers right at the end of the 40 cards, NO jump to top)
+  // Infinite scroll progresivo: muestra de 6 en 6 instantáneamente desde las 40 en memoria,
+  // y solo pide un nuevo lote de 40 al servidor al llegar al final de las 40.
+  const handleSentinelReach = useCallback(() => {
+    if (renderedCount < currentBatchIds.length) {
+      setRenderedCount((prev) => Math.min(prev + RENDER_STEP, currentBatchIds.length))
+      return
+    }
+    advanceBatchAutomatically()
+  }, [renderedCount, currentBatchIds.length, advanceBatchAutomatically])
+
   const sentinelRef = useCallback(
     (node: HTMLDivElement | null) => {
       if (observerInstance.current) {
@@ -2476,14 +2488,14 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
       observerInstance.current = new IntersectionObserver(
         (entries) => {
           if (entries[0]?.isIntersecting) {
-            advanceBatchAutomatically()
+            handleSentinelReach()
           }
         },
         { root: null, rootMargin: "120px", threshold: 0.1 },
       )
       observerInstance.current.observe(node)
     },
-    [advanceBatchAutomatically],
+    [handleSentinelReach],
   )
 
   useEffect(() => {
@@ -2501,6 +2513,7 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
     setSelectedCategory("all")
     setOnlyPreferred(prefs.length > 0)
     setCurrentBatchIds([])
+    setRenderedCount(RENDER_STEP)
     setAllUnseenExhausted(false)
     setFeedSeed(Math.floor(Math.random() * 99999) + 1)
   }
@@ -3627,6 +3640,8 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
     setAllUnseenExhausted(false)
     setBatchNumber(1)
     setCurrentBatchIds([])
+    setRenderedCount(RENDER_STEP)
+    setRenderedCount(RENDER_STEP)
     if ((selectedCategory === "flash" && flashServices.length === 0) || orderedServicesRef.current.length === 0) {
       setOnlyPreferred(false)
       setSelectedCategory("all")
@@ -3657,19 +3672,22 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
       list = orderedServices.slice(0, BATCH_SIZE)
     }
 
+    // Mostrar progresivamente de 6 en 6 (la barra arranca grande tipo Facebook; los 40 siguen en memoria sin pausas)
+    let visible = list.slice(0, renderedCount)
+
     // GUARANTEE: If comments are open for a service, that service MUST be present in visibleBatchServices!
-    if (openCommentsId !== null && !list.some((s) => s.id === openCommentsId)) {
+    if (openCommentsId !== null && !visible.some((s) => s.id === openCommentsId)) {
       const openSvc =
         orderedServices.find((s) => s.id === openCommentsId) ||
         services.find((s) => s.id === openCommentsId) ||
         globalCatalogPool.find((s) => s.id === openCommentsId)
       if (openSvc) {
-        list = [openSvc, ...list]
+        visible = [openSvc, ...visible]
       }
     }
 
-    return list
-  }, [orderedServices, currentBatchIds, allUnseenExhausted, effectiveSearchQuery, openCommentsId, services, globalCatalogPool])
+    return visible
+  }, [orderedServices, currentBatchIds, renderedCount, allUnseenExhausted, effectiveSearchQuery, openCommentsId, services, globalCatalogPool])
 
   // Active service for the Interactive Experience Lightbox Modal
   const lightboxActiveService = useMemo(() => {
@@ -4277,6 +4295,7 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
                           setSelectedCategory("all")
                           setOnlyPreferred((prev) => !prev)
                           setCurrentBatchIds([])
+    setRenderedCount(RENDER_STEP)
                           setAllUnseenExhausted(false)
                           setFeedSeed(Math.floor(Math.random() * 99999) + 1)
                         }}
