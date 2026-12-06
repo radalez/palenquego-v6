@@ -981,7 +981,10 @@ export function MomentosGoViewerModal({
           </div>
 
           {/* Right Info Panel */}
-          <div className="col-span-5 bg-[#181c1a] text-white flex flex-col justify-between p-6 overflow-y-auto">
+          <div
+            className="col-span-5 bg-[#181c1a] text-white flex flex-col justify-between p-6 overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-transparent hover:[&::-webkit-scrollbar-thumb]:bg-white/20"
+            style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(255,255,255,0.14) transparent" }}
+          >
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div>

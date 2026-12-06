@@ -7339,16 +7339,16 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
         )
       })()}
 
-      {/* Aviso flotante elegante de PalenqueGo (reemplaza alert() del navegador) */}
+      {/* Aviso flotante sobrio y elegante de PalenqueGo (reemplaza alert() del navegador) */}
       {momentoToast && (
         <div className="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-[100050] w-[calc(100%-24px)] max-w-md animate-in slide-in-from-bottom-4 fade-in duration-200">
-          <div className="bg-[#105238] text-white border-2 border-[#8ee01a] rounded-2xl p-4 shadow-2xl flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#8ee01a]/20 text-[#8ee01a] flex items-center justify-center shrink-0 mt-0.5">
-              <Check className="w-5 h-5 stroke-[3]" />
+          <div className="bg-white dark:bg-[#1a1d1b] text-slate-900 dark:text-white border border-slate-200 dark:border-white/15 rounded-2xl p-4 shadow-2xl flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[#eaf0e2] text-[#105238] flex items-center justify-center shrink-0 mt-0.5">
+              <Check className="w-5 h-5 stroke-[2.5]" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-black text-[#8ee01a] leading-tight">{momentoToast.title}</p>
-              <p className="text-xs text-[#eaf0e2] mt-1 leading-snug">{momentoToast.subtitle}</p>
+              <p className="text-sm font-extrabold text-slate-900 dark:text-white leading-tight">{momentoToast.title}</p>
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-snug">{momentoToast.subtitle}</p>
               {momentoToast.showTrips && (
                 <button
                   type="button"
@@ -7356,7 +7356,7 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
                     setMomentoToast(null)
                     if (onNavigate) onNavigate("pool")
                   }}
-                  className="mt-2.5 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#8ee01a] text-[#105238] text-xs font-black hover:opacity-90 cursor-pointer"
+                  className="mt-2.5 inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-[#105238] hover:bg-[#0c3e2b] text-white text-xs font-bold transition-colors cursor-pointer"
                 >
                   Ver en Mis Viajes
                 </button>
@@ -7365,7 +7365,7 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
             <button
               type="button"
               onClick={() => setMomentoToast(null)}
-              className="text-white/70 hover:text-white p-1 cursor-pointer"
+              className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 cursor-pointer"
               aria-label="Cerrar aviso"
             >
               <X className="w-4 h-4" />
