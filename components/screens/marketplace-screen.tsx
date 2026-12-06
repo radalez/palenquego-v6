@@ -1783,7 +1783,7 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
   const lastCompanionSwitchAtRef = useRef(0)
 
   // 40-item persistent seen-tracking reload cycle (never repeats seen items, never jumps to top)
-  const BATCH_SIZE = 40
+  const BATCH_SIZE = 6
   const [batchNumber, setBatchNumber] = useState(() =>
     cachedMarketplaceSession?.shouldRestoreOnMount ? cachedMarketplaceSession.batchNumber : 1,
   )
@@ -2479,7 +2479,7 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
             advanceBatchAutomatically()
           }
         },
-        { root: null, rootMargin: "20px", threshold: 0.1 },
+        { root: null, rootMargin: "120px", threshold: 0.1 },
       )
       observerInstance.current.observe(node)
     },

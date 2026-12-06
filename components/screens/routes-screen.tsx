@@ -140,7 +140,7 @@ export function RoutesScreen({ onNavigate }: RoutesScreenProps) {
   const [ticketPurchase, setTicketPurchase] = useState<TicketPurchaseState | null>(null)
   const [ticketModalOpen, setTicketModalOpen] = useState(false)
   const [activeFilter, setActiveFilter] = useState<"ALL" | "INTERURBANO" | "URBANO" | "TOURS" | "GPS" | "MY_ROUTES">("ALL")
-  const [visibleCount, setVisibleCount] = useState(5)
+  const [visibleCount, setVisibleCount] = useState(4)
   const [routeSeed, setRouteSeed] = useState(1)
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
   const [adRotationIndex, setAdRotationIndex] = useState(0)
@@ -322,7 +322,7 @@ export function RoutesScreen({ onNavigate }: RoutesScreenProps) {
 
   // Reiniciar lote visible al cambiar filtro, búsqueda o barajar
   useEffect(() => {
-    setVisibleCount(5)
+    setVisibleCount(4)
   }, [activeFilter, routeSearchQuery, routeSeed])
 
   const visibleRoutes = useMemo(
@@ -330,17 +330,17 @@ export function RoutesScreen({ onNavigate }: RoutesScreenProps) {
     [filteredRoutes, visibleCount]
   )
 
-  // Scroll infinito progresivo (+5 rutas por lote)
+  // Scroll infinito progresivo (+4 rutas por lote, estilo Facebook)
   useEffect(() => {
     const el = loadMoreRef.current
     if (!el || visibleCount >= filteredRoutes.length) return
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {
-          setVisibleCount((prev) => Math.min(prev + 5, filteredRoutes.length))
+          setVisibleCount((prev) => Math.min(prev + 4, filteredRoutes.length))
         }
       },
-      { rootMargin: "240px" }
+      { rootMargin: "80px" }
     )
     observer.observe(el)
     return () => observer.disconnect()
