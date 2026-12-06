@@ -419,8 +419,8 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
                 <Button
                   onClick={() => {
                     const ssoUrl = accessToken 
-                      ? `https://palenquego.com/admin/sso/?token=${accessToken}`
-                      : "https://palenquego.com/admin/";
+                      ? `https://palenquego.com/panel-aliados/sso/?token=${accessToken}`
+                      : "https://palenquego.com/panel-aliados/";
                     window.open(ssoUrl, "_blank");
                   }}
                   className="w-full sm:w-auto font-bold px-5 py-2.5 rounded-xl text-white shadow-sm shrink-0 text-xs md:text-sm bg-[#105238] hover:bg-[#0c3e2b]"
@@ -713,8 +713,8 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
                     size="sm"
                     onClick={() => {
                       const ssoUrl = accessToken 
-                        ? `https://palenquego.com/admin/sso/?token=${accessToken}`
-                        : "https://palenquego.com/admin/";
+                        ? `https://palenquego.com/panel-aliados/sso/?token=${accessToken}`
+                        : "https://palenquego.com/panel-aliados/";
                       window.open(ssoUrl, "_blank");
                     }}
                     className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold h-8 px-3 rounded-lg w-full sm:w-auto"

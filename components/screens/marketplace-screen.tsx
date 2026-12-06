@@ -3156,8 +3156,8 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
       const token = useAppStore.getState().accessToken
       if (currentUser?.tipo === "ALIADO" || currentUser?.es_aliado) {
         const url = token
-          ? `https://palenquego.com/admin/sso/?token=${token}`
-          : "https://palenquego.com/admin/"
+          ? `https://palenquego.com/panel-aliados/sso/?token=${token}`
+          : "https://palenquego.com/panel-aliados/"
         if (typeof window !== "undefined") window.open(url, "_blank", "noopener,noreferrer")
       } else {
         onNavigate?.("planes")

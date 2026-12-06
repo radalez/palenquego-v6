@@ -590,17 +590,23 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
                                 return
                               }
 
-                              // CASO 3: ADMIN (Alianzas B2B, Postulaciones de Chofer y reservas en Back Django)
-                              if (notif.enlace_accion === "admin" || notif.enlace_accion?.includes("admin")) {
-                                const targetPath =
-                                  notif.enlace_accion?.startsWith("/admin/")
-                                    ? notif.enlace_accion
-                                    : "/admin/marketing/promoterinvitation/"
+                              // CASO 3: PANEL ALIADOS (Alianzas B2B, Postulaciones de Chofer y reservas en Back Django)
+                              if (
+                                notif.enlace_accion === "admin" ||
+                                notif.enlace_accion?.includes("admin") ||
+                                notif.enlace_accion?.startsWith("/panel-aliados/")
+                              ) {
+                                const rawPath = notif.enlace_accion || ""
+                                const targetPath = rawPath.startsWith("/panel-aliados/")
+                                  ? rawPath
+                                  : rawPath.startsWith("/admin/")
+                                    ? rawPath.replace(/^\/admin\//, "/panel-aliados/")
+                                    : "/panel-aliados/marketing/promoterinvitation/"
                                 const token =
                                   useAppStore.getState().accessToken ||
                                   (typeof window !== "undefined" ? localStorage.getItem("access_token") : null)
                                 const ssoUrl = token
-                                  ? `https://palenquego.com/admin/sso/?token=${token}&next=${encodeURIComponent(targetPath)}`
+                                  ? `https://palenquego.com/panel-aliados/sso/?token=${token}&next=${encodeURIComponent(targetPath)}`
                                   : `https://palenquego.com${targetPath}`
                                 window.open(ssoUrl, "_blank")
                                 return
