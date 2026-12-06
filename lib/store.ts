@@ -747,6 +747,12 @@ interface AppState {
   refreshToken: string | null
 
   signup: (userData: any) => Promise<boolean>
+  lastAuthError: string | null
+  pendingVerificationEmail: string | null
+  verifyEmailCode: (payload: { email?: string; code?: string; token?: string }) => Promise<{ ok: boolean; error?: string }>
+  resendVerificationEmail: (email: string) => Promise<{ ok: boolean; message?: string; error?: string; retryAfter?: number }>
+  requestPasswordReset: (email: string) => Promise<{ ok: boolean; message?: string; error?: string; retryAfter?: number }>
+  confirmPasswordReset: (payload: { email?: string; code?: string; token?: string; new_password: string }) => Promise<{ ok: boolean; message?: string; error?: string }>
 
   isAuthenticated: boolean
 
@@ -1287,7 +1293,11 @@ export const useAppStore = create<AppState>()(
 
       accessToken: null,
 
-      refreshToken: null,      
+      refreshToken: null,
+
+      lastAuthError: null,
+
+      pendingVerificationEmail: null,
 
       hasCompletedOnboarding: false,
 
@@ -2427,33 +2437,140 @@ export const useAppStore = create<AppState>()(
 
 
       signup: async (userData) => {
-
-        set({ isLoading: true });
-
+        set({ isLoading: true, lastAuthError: null, pendingVerificationEmail: null });
         try {
-
           const response = await fetch(`${API_BASE}/auth/register/`, {
-
             method: 'POST',
-
             headers: { 'Content-Type': 'application/json' },
-
             body: JSON.stringify(userData),
-
           });
-
-          set({ isLoading: false });
-
-          return response.ok;
-
-        } catch (error) {
-
-          set({ isLoading: false });
-
+          const data = await response.json().catch(() => ({}));
+          if (response.ok) {
+            set({
+              isLoading: false,
+              pendingVerificationEmail: data.email || userData.email || null,
+              lastAuthError: null,
+            });
+            return true;
+          }
+          const firstErr =
+            data.error ||
+            data.detail ||
+            (Array.isArray(data.email) ? data.email[0] : null) ||
+            (Array.isArray(data.password) ? data.password[0] : null) ||
+            (Array.isArray(data.username) ? data.username[0] : null) ||
+            "No pudimos crear la cuenta. Revisa tus datos.";
+          set({ isLoading: false, lastAuthError: String(firstErr) });
           return false;
-
+        } catch (error) {
+          set({ isLoading: false, lastAuthError: "Error de conexión. Intenta de nuevo." });
+          return false;
         }
+      },
 
+      verifyEmailCode: async (payload) => {
+        set({ isLoading: true, lastAuthError: null });
+        try {
+          const response = await fetch(`${API_BASE}/auth/verify-email/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await response.json().catch(() => ({}));
+          if (response.ok && data.access && data.user) {
+            const prevUser = get().currentUser;
+            const isDifferentUser = Boolean(prevUser?.id && Number(prevUser.id) !== Number(data.user.id));
+            const isAliadoLogin = Boolean(data.user.es_aliado || data.user.tipo === 'ALIADO' || data.user.plan);
+            const isChoferLogin = Boolean(data.user.es_chofer || data.user.tipo === 'CHOFER');
+            const resolvedPlanLogin = data.user.plan || (isAliadoLogin ? "Bronce" : undefined);
+
+            set((state) => ({
+              isAuthenticated: true,
+              accessToken: data.access,
+              refreshToken: data.refresh,
+              pendingVerificationEmail: null,
+              lastAuthError: null,
+              userPlan: (resolvedPlanLogin || "Plan Gratis") as any,
+              currentUser: {
+                id: data.user.id,
+                name: data.user.name,
+                avatar: data.user.avatar ? getProxyImage(data.user.avatar) : "",
+                email: data.user.email || "",
+                telefono: data.user.telefono || "",
+                tipo: data.user.tipo || "",
+                is_ambassador: Boolean(data.user.is_ambassador),
+                kyc_status: data.user.kyc_status || "UNVERIFIED",
+                es_aliado: isAliadoLogin,
+                es_chofer: isChoferLogin,
+                es_viajero: true,
+                plan: resolvedPlanLogin,
+              },
+              bookings: isDifferentUser ? [] : state.bookings.filter((b) => b.userId === data.user.id || (!b.userId && b.userEmail === data.user.email)),
+              favorites: isDifferentUser ? [] : state.favorites,
+              userFavorites: isDifferentUser ? [] : state.userFavorites,
+              activeTickets: isDifferentUser ? [] : state.activeTickets,
+              isLoading: false,
+            }));
+            get().fetchUserLikes();
+            return { ok: true };
+          }
+          set({ isLoading: false, lastAuthError: data.error || "Código inválido o expirado." });
+          return { ok: false, error: data.error || "Código inválido o expirado." };
+        } catch {
+          set({ isLoading: false });
+          return { ok: false, error: "Error de conexión. Intenta nuevamente." };
+        }
+      },
+
+      resendVerificationEmail: async (email) => {
+        try {
+          const response = await fetch(`${API_BASE}/auth/resend-verification/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email }),
+          });
+          const data = await response.json().catch(() => ({}));
+          if (response.ok) {
+            return { ok: true, message: data.message || "Código reenviado a tu correo." };
+          }
+          return { ok: false, error: data.error || "No pudimos reenviar el código.", retryAfter: data.retry_after };
+        } catch {
+          return { ok: false, error: "Error de conexión." };
+        }
+      },
+
+      requestPasswordReset: async (email) => {
+        try {
+          const response = await fetch(`${API_BASE}/auth/password-reset/request/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email }),
+          });
+          const data = await response.json().catch(() => ({}));
+          if (response.ok) {
+            return { ok: true, message: data.message || "Te enviamos un código de 6 dígitos a tu correo." };
+          }
+          return { ok: false, error: data.error || "No pudimos enviar el código.", retryAfter: data.retry_after };
+        } catch {
+          return { ok: false, error: "Error de conexión." };
+        }
+      },
+
+      confirmPasswordReset: async (payload) => {
+        try {
+          const response = await fetch(`${API_BASE}/auth/password-reset/confirm/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await response.json().catch(() => ({}));
+          if (response.ok) {
+            return { ok: true, message: data.message || "Contraseña actualizada exitosamente." };
+          }
+          return { ok: false, error: data.error || "Código inválido o expirado." };
+        } catch {
+          return { ok: false, error: "Error de conexión." };
+        }
       },
 
 
@@ -2546,7 +2663,20 @@ export const useAppStore = create<AppState>()(
 
           }
 
-          set({ isLoading: false });
+          const errData = await response.json().catch(() => ({}));
+          if (errData?.code === 'email_not_verified') {
+            set({
+              isLoading: false,
+              pendingVerificationEmail: errData.email || username,
+              lastAuthError: errData.detail || "Tu correo aún no está verificado.",
+            });
+          } else {
+            set({
+              isLoading: false,
+              pendingVerificationEmail: null,
+              lastAuthError: errData?.detail || "Usuario o contraseña incorrectos. Verifica tus datos.",
+            });
+          }
 
           return false;
 

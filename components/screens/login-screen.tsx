@@ -1,7 +1,7 @@
 "use client"
 
-import { useState } from "react"
-import { Lock, Mail, AlertCircle, Eye, EyeOff, MapPin, Users, Tent, Compass, Check } from "lucide-react"
+import { useEffect, useState } from "react"
+import { Lock, Mail, AlertCircle, Eye, EyeOff, MapPin, Users, Tent, Compass, Check, KeyRound, ShieldCheck, RefreshCw, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -21,24 +21,137 @@ export function LoginScreen({ onLoginSuccess, onShowRegister }: LoginScreenProps
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(true)
-  const [forgotMessage, setForgotMessage] = useState(false)
   const [error, setError] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+
+  // Modal de recuperación / creación de contraseña (funciona también para cuentas de Google)
+  const [showResetModal, setShowResetModal] = useState(false)
+  const [resetStep, setResetStep] = useState<"email" | "code" | "done">("email")
+  const [resetEmail, setResetEmail] = useState("")
+  const [resetCode, setResetCode] = useState("")
+  const [resetNewPass, setResetNewPass] = useState("")
+  const [resetMsg, setResetMsg] = useState("")
+  const [resetLoading, setResetLoading] = useState(false)
+
+  // Modal de verificación de correo pendiente
+  const [verifyEmailAddr, setVerifyEmailAddr] = useState<string | null>(null)
+  const [verifyCode, setVerifyCode] = useState("")
+  const [verifyMsg, setVerifyMsg] = useState("")
+  const [verifyLoading, setVerifyLoading] = useState(false)
+  const [resendCooldown, setResendCooldown] = useState(0)
+
   const login = useAppStore((state) => state.login)
+  const verifyEmailCode = useAppStore((state) => state.verifyEmailCode)
+  const resendVerificationEmail = useAppStore((state) => state.resendVerificationEmail)
+  const requestPasswordReset = useAppStore((state) => state.requestPasswordReset)
+  const confirmPasswordReset = useAppStore((state) => state.confirmPasswordReset)
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return
+    const t = setInterval(() => setResendCooldown((c) => Math.max(0, c - 1)), 1000)
+    return () => clearInterval(t)
+  }, [resendCooldown])
+
+  const openResetFlow = () => {
+    setResetEmail(username.includes("@") ? username : "")
+    setResetCode("")
+    setResetNewPass("")
+    setResetMsg("")
+    setResetStep("email")
+    setShowResetModal(true)
+  }
+
+  const handleRequestReset = async () => {
+    if (!resetEmail.trim()) {
+      setResetMsg("Ingresa tu correo electrónico.")
+      return
+    }
+    setResetLoading(true)
+    setResetMsg("")
+    const res = await requestPasswordReset(resetEmail.trim())
+    setResetLoading(false)
+    if (res.ok) {
+      setResetStep("code")
+      setResetMsg(res.message || "Te enviamos un código de 6 dígitos a tu correo.")
+    } else {
+      setResetMsg(res.error || "No pudimos enviar el código.")
+    }
+  }
+
+  const handleConfirmReset = async () => {
+    if (resetCode.length !== 6) {
+      setResetMsg("Ingresa el código completo de 6 dígitos.")
+      return
+    }
+    if (resetNewPass.length < 8) {
+      setResetMsg("La nueva contraseña debe tener al menos 8 caracteres.")
+      return
+    }
+    setResetLoading(true)
+    setResetMsg("")
+    const res = await confirmPasswordReset({
+      email: resetEmail.trim(),
+      code: resetCode,
+      new_password: resetNewPass,
+    })
+    setResetLoading(false)
+    if (res.ok) {
+      setResetStep("done")
+      setUsername(resetEmail.trim())
+      setPassword("")
+      setResetMsg(res.message || "¡Contraseña actualizada! Ya puedes iniciar sesión.")
+    } else {
+      setResetMsg(res.error || "Código inválido o expirado.")
+    }
+  }
+
+  const handleVerifyPendingEmail = async () => {
+    if (!verifyEmailAddr || verifyCode.length !== 6) {
+      setVerifyMsg("Ingresa el código de 6 dígitos.")
+      return
+    }
+    setVerifyLoading(true)
+    setVerifyMsg("")
+    const res = await verifyEmailCode({ email: verifyEmailAddr, code: verifyCode })
+    setVerifyLoading(false)
+    if (res.ok) {
+      setVerifyEmailAddr(null)
+      onLoginSuccess()
+    } else {
+      setVerifyMsg(res.error || "Código inválido o expirado.")
+    }
+  }
+
+  const handleResendPending = async () => {
+    if (!verifyEmailAddr || resendCooldown > 0) return
+    const res = await resendVerificationEmail(verifyEmailAddr)
+    if (res.ok) {
+      setVerifyMsg(res.message || "Enviamos un nuevo código a tu correo.")
+      setResendCooldown(60)
+    } else {
+      setVerifyMsg(res.error || "Espera unos segundos antes de reenviar.")
+      if (res.retryAfter) setResendCooldown(res.retryAfter)
+    }
+  }
 
   const handleLogin = async () => {
     setError("")
-    setForgotMessage(false)
     setIsLoading(true)
 
-    // Llamamos al login del store y ESPERAMOS (await) la respuesta real de Django
     const success = await login(username, password)
     setIsLoading(false)
 
     if (success) {
       onLoginSuccess()
     } else {
-      setError("Usuario o contraseña incorrectos. Verifica tus datos.")
+      const state = useAppStore.getState()
+      if (state.pendingVerificationEmail) {
+        setVerifyEmailAddr(state.pendingVerificationEmail)
+        setVerifyCode("")
+        setVerifyMsg("Tu correo aún no está verificado. Ingresa el código de 6 dígitos o reenvíalo.")
+      } else {
+        setError(state.lastAuthError || "Usuario o contraseña incorrectos. Verifica tus datos.")
+      }
     }
   }
 
@@ -105,11 +218,21 @@ export function LoginScreen({ onLoginSuccess, onShowRegister }: LoginScreenProps
             </div>
 
             {error && (
-              <div className="flex items-center gap-2 p-3 bg-destructive/10 rounded-xl">
-                <AlertCircle className="w-4 h-4 text-destructive" />
-                <span className="text-sm text-destructive">{error || "Credenciales incorrectas"}</span>
+              <div className="flex items-center gap-2 p-3 bg-[#eaf0e2] border border-[#105238]/30 rounded-xl">
+                <AlertCircle className="w-4 h-4 text-[#105238] shrink-0" />
+                <span className="text-xs font-semibold text-[#105238]">{error || "Credenciales incorrectas"}</span>
               </div>
             )}
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={openResetFlow}
+                className="text-xs font-bold text-[#105238] hover:underline cursor-pointer"
+              >
+                ¿Olvidaste o quieres crear tu contraseña?
+              </button>
+            </div>
 
             <Button
               onClick={handleLogin}
@@ -359,18 +482,12 @@ export function LoginScreen({ onLoginSuccess, onShowRegister }: LoginScreenProps
 
                     <button
                       type="button"
-                      onClick={() => setForgotMessage((prev) => !prev)}
+                      onClick={openResetFlow}
                       className="font-bold text-[#105238] hover:underline cursor-pointer"
                     >
                       ¿Olvidaste tu contraseña?
                     </button>
                   </div>
-
-                  {forgotMessage && (
-                    <div className="p-3 rounded-2xl bg-[#eaf0e2] border border-[#aeb6a1]/70 text-xs text-[#105238] leading-relaxed">
-                      Puedes ingresar directamente con <strong>Continuar con Google</strong> usando tu correo, o escribirnos a soporte de PalenqueGo para restablecer tu clave.
-                    </div>
-                  )}
 
                   {error && (
                     <div className="flex items-center gap-2 p-3 bg-[#eaf0e2] border border-[#105238]/30 rounded-2xl">
@@ -448,6 +565,172 @@ export function LoginScreen({ onLoginSuccess, onShowRegister }: LoginScreenProps
           <div className="h-2" />
         </div>
       </div>
+
+      {/* Modal: Recuperar / Crear contraseña */}
+      {showResetModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl space-y-4 relative">
+            <button
+              type="button"
+              onClick={() => setShowResetModal(false)}
+              className="absolute right-4 top-4 text-slate-400 hover:text-[#105238] cursor-pointer"
+              aria-label="Cerrar"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex flex-col items-center text-center space-y-2 pt-1">
+              <div className="w-12 h-12 rounded-2xl bg-[#eaf0e2] flex items-center justify-center">
+                <KeyRound className="w-6 h-6 text-[#105238]" />
+              </div>
+              <h3 className="text-lg font-extrabold text-[#105238]">
+                {resetStep === "done" ? "¡Contraseña actualizada!" : "Recuperar o crear contraseña"}
+              </h3>
+              <p className="text-xs text-slate-500">
+                {resetStep === "email" &&
+                  "Sirve tanto si olvidaste tu clave como si creaste tu cuenta con Google y deseas entrar con correo."}
+                {resetStep === "code" && `Ingresa el código de 6 dígitos que enviamos a ${resetEmail}.`}
+                {resetStep === "done" && "Ya puedes iniciar sesión con tu correo y nueva contraseña."}
+              </p>
+            </div>
+
+            {resetStep === "email" && (
+              <div className="space-y-3">
+                <div className="relative">
+                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#105238]" />
+                  <Input
+                    type="email"
+                    placeholder="Tu correo electrónico"
+                    value={resetEmail}
+                    onChange={(e) => setResetEmail(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleRequestReset()}
+                    className="pl-10 h-12 rounded-xl bg-[#f8faf7] border-slate-200"
+                  />
+                </div>
+                {resetMsg && (
+                  <div className="p-2.5 rounded-xl bg-[#eaf0e2] text-xs font-semibold text-[#105238] text-center">
+                    {resetMsg}
+                  </div>
+                )}
+                <Button
+                  onClick={handleRequestReset}
+                  disabled={resetLoading || !resetEmail.trim()}
+                  className="w-full h-11 rounded-full bg-[#105238] hover:bg-[#0c3e2b] text-white font-bold cursor-pointer"
+                >
+                  {resetLoading ? "Enviando código..." : "Enviar código de 6 dígitos"}
+                </Button>
+              </div>
+            )}
+
+            {resetStep === "code" && (
+              <div className="space-y-3">
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="000000"
+                  value={resetCode}
+                  onChange={(e) => setResetCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  className="h-13 text-center text-2xl font-black tracking-[0.45em] rounded-xl bg-[#eaf0e2]/60 border-[#aeb6a1] text-[#105238]"
+                />
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#105238]" />
+                  <Input
+                    type="password"
+                    placeholder="Nueva contraseña (mín. 8 caracteres)"
+                    value={resetNewPass}
+                    onChange={(e) => setResetNewPass(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleConfirmReset()}
+                    className="pl-10 h-12 rounded-xl bg-[#f8faf7] border-slate-200"
+                  />
+                </div>
+                {resetMsg && (
+                  <div className="p-2.5 rounded-xl bg-[#eaf0e2] text-xs font-semibold text-[#105238] text-center">
+                    {resetMsg}
+                  </div>
+                )}
+                <Button
+                  onClick={handleConfirmReset}
+                  disabled={resetLoading || resetCode.length !== 6 || resetNewPass.length < 8}
+                  className="w-full h-11 rounded-full bg-[#105238] hover:bg-[#0c3e2b] text-white font-bold cursor-pointer"
+                >
+                  {resetLoading ? "Guardando..." : "Guardar nueva contraseña"}
+                </Button>
+              </div>
+            )}
+
+            {resetStep === "done" && (
+              <Button
+                onClick={() => setShowResetModal(false)}
+                className="w-full h-11 rounded-full bg-[#105238] hover:bg-[#0c3e2b] text-white font-bold cursor-pointer"
+              >
+                Iniciar sesión ahora
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Verificación de correo pendiente al intentar iniciar sesión */}
+      {verifyEmailAddr && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl space-y-4 relative">
+            <button
+              type="button"
+              onClick={() => setVerifyEmailAddr(null)}
+              className="absolute right-4 top-4 text-slate-400 hover:text-[#105238] cursor-pointer"
+              aria-label="Cerrar"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex flex-col items-center text-center space-y-2 pt-1">
+              <div className="w-12 h-12 rounded-2xl bg-[#eaf0e2] flex items-center justify-center">
+                <ShieldCheck className="w-6 h-6 text-[#105238]" />
+              </div>
+              <h3 className="text-lg font-extrabold text-[#105238]">Verifica tu correo</h3>
+              <p className="text-xs text-slate-500">
+                Ingresa el código de 6 dígitos enviado a <strong className="text-[#105238]">{verifyEmailAddr}</strong>.
+              </p>
+            </div>
+
+            <Input
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              placeholder="000000"
+              value={verifyCode}
+              onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              onKeyDown={(e) => e.key === "Enter" && handleVerifyPendingEmail()}
+              className="h-13 text-center text-2xl font-black tracking-[0.45em] rounded-xl bg-[#eaf0e2]/60 border-[#aeb6a1] text-[#105238]"
+            />
+
+            {verifyMsg && (
+              <div className="p-2.5 rounded-xl bg-[#eaf0e2] text-xs font-semibold text-[#105238] text-center">
+                {verifyMsg}
+              </div>
+            )}
+
+            <Button
+              onClick={handleVerifyPendingEmail}
+              disabled={verifyLoading || verifyCode.length !== 6}
+              className="w-full h-11 rounded-full bg-[#105238] hover:bg-[#0c3e2b] text-white font-bold cursor-pointer"
+            >
+              {verifyLoading ? "Verificando..." : "Verificar y entrar"}
+            </Button>
+
+            <button
+              type="button"
+              onClick={handleResendPending}
+              disabled={resendCooldown > 0}
+              className="w-full py-1.5 text-xs font-bold text-[#105238] hover:underline disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              {resendCooldown > 0 ? `Reenviar código en ${resendCooldown}s` : "Reenviar código"}
+            </button>
+          </div>
+        </div>
+      )}
     </>
   )
 }
