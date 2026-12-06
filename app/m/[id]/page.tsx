@@ -39,9 +39,11 @@ export default function MomentoPublicPage({ params }: MomentoPublicPageProps) {
         const listData = await listRes.json()
         const activeList: MomentoGoItem[] = Array.isArray(listData)
           ? listData
-          : Array.isArray(listData?.results)
-            ? listData.results
-            : []
+          : Array.isArray(listData?.momentos)
+            ? listData.momentos
+            : Array.isArray(listData?.results)
+              ? listData.results
+              : []
         if (!cancelled) setOtherMomentos(activeList)
       } catch {
         // Ignorar si falla la carga de sugerencias
