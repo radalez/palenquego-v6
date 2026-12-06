@@ -1375,10 +1375,15 @@ export function MomentosGoCreateModal({
         onChange={(e) => handleFileChange(e.target.files?.[0] || null)}
       />
 
-      {/* LEFT SIDEBAR (Meta Stories Studio style) */}
-      <aside className="w-full md:w-[340px] lg:w-[360px] bg-white dark:bg-card border-b md:border-b-0 md:border-r border-slate-200 dark:border-border flex flex-col justify-between shrink-0 max-h-[48vh] md:max-h-full">
+      {/* LEFT SIDEBAR (Meta Stories Studio style en desktop, compacto en móvil) */}
+      <aside
+        className={cn(
+          "w-full md:w-[340px] lg:w-[360px] bg-white dark:bg-card border-b md:border-b-0 md:border-r border-slate-200 dark:border-border flex flex-col justify-between shrink-0 md:max-h-full",
+          modalidad ? "max-h-[56vh]" : "max-h-none"
+        )}
+      >
         {/* Top bar */}
-        <div className="px-4 py-3.5 border-b border-slate-100 dark:border-border flex items-center justify-between">
+        <div className="px-4 py-3 md:py-3.5 border-b border-slate-100 dark:border-border flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
@@ -1401,15 +1406,22 @@ export function MomentosGoCreateModal({
             <button
               type="button"
               onClick={() => setModalidad(null)}
-              className="text-xs font-bold text-slate-500 hover:text-slate-900 cursor-pointer"
+              className="text-xs font-bold text-[#105238] hover:underline cursor-pointer"
             >
               Cambiar tipo
             </button>
           )}
         </div>
 
-        {/* Guided Sidebar Form (appears after choosing a card) */}
-        <form id="momento-studio-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 space-y-3.5">
+        {/* Guided Sidebar Form (oculto en móvil cuando aún no se elige tarjeta para dar espacio al grid 2x2) */}
+        <form
+          id="momento-studio-form"
+          onSubmit={handleSubmit}
+          className={cn(
+            "flex-1 overflow-y-auto p-4 space-y-3.5",
+            !modalidad && "hidden md:block"
+          )}
+        >
           {!modalidad ? (
             <div className="space-y-3 py-2">
               <p className="text-xs text-slate-600 dark:text-muted-foreground leading-relaxed">
@@ -1542,7 +1554,7 @@ export function MomentosGoCreateModal({
               </div>
 
               {errorMsg && (
-                <p className="text-xs font-semibold text-red-600 bg-red-50 p-2.5 rounded-xl border border-red-200">
+                <p className="text-xs font-semibold text-[#105238] bg-[#eaf0e2] p-2.5 rounded-xl border border-[#105238]/30">
                   {errorMsg}
                 </p>
               )}
@@ -1572,12 +1584,16 @@ export function MomentosGoCreateModal({
         )}
       </aside>
 
-      {/* MAIN STUDIO CANVAS (Right Side) */}
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-8 overflow-y-auto">
+      {/* MAIN STUDIO CANVAS (Grid 2x2 nítido en móvil, fila de 4 tarjetas en escritorio) */}
+      <main className="flex-1 flex flex-col md:flex-row items-center justify-start md:justify-center p-4 sm:p-6 md:p-8 overflow-y-auto">
         {!modalidad ? (
-          /* 4-Card Carousel Selection View (Meta Stories style) */
-          <div className="w-full max-w-3xl">
-            <div className="flex items-stretch justify-start sm:justify-center gap-4 overflow-x-auto pb-2 scrollbar-hide">
+          <div className="w-full max-w-3xl space-y-4 my-auto">
+            {/* Pastilla informativa compacta en móvil */}
+            <div className="md:hidden px-3.5 py-2.5 rounded-2xl bg-[#eaf0e2] border border-[#aeb6a1]/60 text-[12px] text-[#105238] leading-snug text-center">
+              Toca una opción para crear tu <strong>Momento Go</strong> (dura 24 horas).
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 md:flex md:items-stretch md:justify-center md:gap-4">
               {cards.map((c) => {
                 const Icon = c.icon
                 return (
@@ -1591,16 +1607,16 @@ export function MomentosGoCreateModal({
                       }
                     }}
                     className={cn(
-                      "w-[165px] sm:w-[180px] h-[270px] sm:h-[300px] rounded-2xl p-5 shrink-0 bg-gradient-to-br text-white shadow-lg hover:scale-[1.03] active:scale-[0.99] transition-all flex flex-col items-center justify-center text-center gap-3 cursor-pointer",
+                      "w-full h-[175px] sm:h-[200px] md:w-[180px] md:h-[300px] rounded-2xl p-4 md:p-5 md:shrink-0 bg-gradient-to-br text-white shadow-lg hover:scale-[1.03] active:scale-[0.98] transition-all flex flex-col items-center justify-center text-center gap-2.5 md:gap-3 cursor-pointer",
                       c.gradient
                     )}
                   >
-                    <div className="w-12 h-12 rounded-full bg-white text-slate-900 flex items-center justify-center shadow-md">
+                    <div className="w-11 h-11 md:w-12 md:h-12 rounded-full bg-white text-slate-900 flex items-center justify-center shadow-md shrink-0">
                       <Icon className="w-5 h-5" />
                     </div>
-                    <div>
-                      <p className="text-sm font-black leading-snug">{c.title}</p>
-                      <p className="text-[11px] text-white/85 mt-1">{c.subtitle}</p>
+                    <div className="space-y-1">
+                      <p className="text-[15px] md:text-sm font-black leading-tight">{c.title}</p>
+                      <p className="text-xs md:text-[11px] text-white/95 leading-snug">{c.subtitle}</p>
                     </div>
                   </button>
                 )
@@ -1609,22 +1625,22 @@ export function MomentosGoCreateModal({
           </div>
         ) : (
           /* Live Vista Previa Stage (Meta Stories style) */
-          <div className="w-full max-w-3xl bg-white dark:bg-card rounded-2xl border border-slate-200 dark:border-border shadow-sm p-4 sm:p-5 flex flex-col">
-            <div className="flex items-center justify-between mb-3">
+          <div className="w-full max-w-3xl bg-white dark:bg-card rounded-2xl border border-slate-200 dark:border-border shadow-sm p-3.5 sm:p-5 flex flex-col">
+            <div className="flex items-center justify-between mb-2.5 sm:mb-3">
               <span className="text-xs font-bold text-slate-700 dark:text-foreground">Vista previa</span>
               {(mediaPreview || mediaUrl.trim()) && (
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="text-xs font-bold text-slate-600 hover:text-slate-900 underline cursor-pointer"
+                  className="text-xs font-bold text-[#105238] hover:underline cursor-pointer"
                 >
                   Cambiar archivo
                 </button>
               )}
             </div>
 
-            <div className="bg-[#18191a] rounded-xl py-6 px-4 flex items-center justify-center">
-              <div className="relative w-[240px] sm:w-[270px] h-[420px] sm:h-[465px] rounded-2xl overflow-hidden bg-gradient-to-b from-slate-800 to-black border border-white/15 shadow-2xl flex flex-col justify-between">
+            <div className="bg-[#18191a] rounded-xl py-3 sm:py-6 px-3 sm:px-4 flex items-center justify-center">
+              <div className="relative w-[210px] sm:w-[270px] h-[350px] sm:h-[465px] rounded-2xl overflow-hidden bg-gradient-to-b from-slate-800 to-black border border-white/15 shadow-2xl flex flex-col justify-between">
                 {mediaPreview || mediaUrl.trim() ? (
                   getYouTubeEmbedUrl(mediaUrl) ? (
                     <iframe
