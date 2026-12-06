@@ -1394,10 +1394,10 @@ export function MomentosGoCreateModal({
               <X className="w-4 h-4" />
             </button>
             <div>
-              <h2 className="text-base font-black text-slate-900 dark:text-foreground leading-tight">
+              <h2 className="text-xl md:text-base font-black text-slate-900 dark:text-foreground leading-tight">
                 {modalidad ? "Tu Momento" : "Momentos Go"}
               </h2>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-sm md:text-[11px] text-slate-600 dark:text-muted-foreground font-medium">
                 {modalidad ? "Personaliza y comparte" : "Elige qué quieres compartir"}
               </p>
             </div>
@@ -1587,13 +1587,17 @@ export function MomentosGoCreateModal({
       {/* MAIN STUDIO CANVAS (Grid 2x2 nítido en móvil, fila de 4 tarjetas en escritorio) */}
       <main className="flex-1 flex flex-col md:flex-row items-center justify-start md:justify-center p-4 sm:p-6 md:p-8 overflow-y-auto">
         {!modalidad ? (
-          <div className="w-full max-w-3xl space-y-4 my-auto">
-            {/* Pastilla informativa compacta en móvil */}
-            <div className="md:hidden px-3.5 py-2.5 rounded-2xl bg-[#eaf0e2] border border-[#aeb6a1]/60 text-[12px] text-[#105238] leading-snug text-center">
-              Toca una opción para crear tu <strong>Momento Go</strong> (dura 24 horas).
+          <div className="w-full max-w-3xl space-y-4 my-auto pb-4">
+            {/* Bloque ¿Cómo funciona? completo y bien legible en móvil */}
+            <div className="md:hidden p-4 rounded-2xl bg-white dark:bg-card border border-slate-200 dark:border-border shadow-2xs space-y-1.5 text-left">
+              <p className="text-base font-black text-[#105238] dark:text-[#8ee01a]">¿Cómo funciona?</p>
+              <p className="text-sm text-slate-700 dark:text-muted-foreground leading-relaxed">
+                • Todos los <strong>Momentos Go</strong> duran exactamente <strong>24 horas</strong> y luego se eliminan de forma automática.
+              </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 md:flex md:items-stretch md:justify-center md:gap-4">
+            {/* Móvil: 1 columna ancha de lado a lado con texto grande y legible; Escritorio: 4 tarjetas verticales */}
+            <div className="flex flex-col gap-3.5 md:flex-row md:items-stretch md:justify-center md:gap-4">
               {cards.map((c) => {
                 const Icon = c.icon
                 return (
@@ -1607,17 +1611,20 @@ export function MomentosGoCreateModal({
                       }
                     }}
                     className={cn(
-                      "w-full h-[175px] sm:h-[200px] md:w-[180px] md:h-[300px] rounded-2xl p-4 md:p-5 md:shrink-0 bg-gradient-to-br text-white shadow-lg hover:scale-[1.03] active:scale-[0.98] transition-all flex flex-col items-center justify-center text-center gap-2.5 md:gap-3 cursor-pointer",
+                      "w-full min-h-[96px] px-5 py-4 md:w-[180px] md:h-[300px] md:p-5 md:shrink-0 rounded-2xl bg-gradient-to-br text-white shadow-lg hover:scale-[1.02] active:scale-[0.98] transition-all flex flex-row md:flex-col items-center justify-between md:justify-center text-left md:text-center gap-4 md:gap-3 cursor-pointer",
                       c.gradient
                     )}
                   >
-                    <div className="w-11 h-11 md:w-12 md:h-12 rounded-full bg-white text-slate-900 flex items-center justify-center shadow-md shrink-0">
-                      <Icon className="w-5 h-5" />
+                    <div className="flex items-center md:flex-col gap-4 md:gap-3 min-w-0 flex-1 md:flex-none">
+                      <div className="w-14 h-14 md:w-12 md:h-12 rounded-2xl md:rounded-full bg-white text-slate-900 flex items-center justify-center shadow-md shrink-0">
+                        <Icon className="w-7 h-7 md:w-5 md:h-5" />
+                      </div>
+                      <div className="min-w-0 space-y-0.5 md:space-y-1">
+                        <p className="text-xl md:text-sm font-black leading-tight tracking-tight">{c.title}</p>
+                        <p className="text-sm md:text-[11px] font-medium text-white/95 leading-snug">{c.subtitle}</p>
+                      </div>
                     </div>
-                    <div className="space-y-1">
-                      <p className="text-[15px] md:text-sm font-black leading-tight">{c.title}</p>
-                      <p className="text-xs md:text-[11px] text-white/95 leading-snug">{c.subtitle}</p>
-                    </div>
+                    <ChevronRight className="w-6 h-6 text-white/90 shrink-0 md:hidden" />
                   </button>
                 )
               })}
