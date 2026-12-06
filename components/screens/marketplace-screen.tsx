@@ -3765,6 +3765,13 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
   const [followedStoreIdsLocal, setFollowedStoreIdsLocal] = useState<number[]>([])
   const [momentosGo, setMomentosGo] = useState<MomentoGoItem[]>([])
   const [activeMomentoViewerIdx, setActiveMomentoViewerIdx] = useState<number | null>(null)
+  const [momentoToast, setMomentoToast] = useState<{ title: string; subtitle: string; showTrips?: boolean } | null>(null)
+  const showMomentoToast = (title: string, subtitle: string, showTrips = false) => {
+    setMomentoToast({ title, subtitle, showTrips })
+    setTimeout(() => {
+      setMomentoToast((prev) => (prev?.title === title && prev?.subtitle === subtitle ? null : prev))
+    }, 5500)
+  }
   const [showCreateMomentoModal, setShowCreateMomentoModal] = useState<boolean>(false)
   const [viewedMomentosLocal, setViewedMomentosLocal] = useState<number[]>([])
 
@@ -3852,11 +3859,16 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
           const d = await res.json().catch(() => ({}))
           if (res.ok) {
             setActiveMomentoViewerIdx(null)
-            alert(d.message || "¡Te has unido al Pool con éxito! Revisa tus viajes en Mis Viajes.")
+            const label = item.modalidad === "DESAFIO" ? "¡Desafío aceptado!" : "¡Te uniste al Pool!"
+            showMomentoToast(
+              label,
+              d.message || "Ya eres parte del grupo. Puedes ver el estado en Mis Viajes.",
+              true
+            )
             fetchMomentosGo()
             return
           } else if (d.error) {
-            alert(d.error)
+            showMomentoToast("No pudimos completar la acción", d.error, false)
             return
           }
         } catch {
@@ -7307,6 +7319,41 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
           </>
         )
       })()}
+
+      {/* Aviso flotante elegante de PalenqueGo (reemplaza alert() del navegador) */}
+      {momentoToast && (
+        <div className="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-[100050] w-[calc(100%-24px)] max-w-md animate-in slide-in-from-bottom-4 fade-in duration-200">
+          <div className="bg-[#105238] text-white border-2 border-[#8ee01a] rounded-2xl p-4 shadow-2xl flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[#8ee01a]/20 text-[#8ee01a] flex items-center justify-center shrink-0 mt-0.5">
+              <Check className="w-5 h-5 stroke-[3]" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-black text-[#8ee01a] leading-tight">{momentoToast.title}</p>
+              <p className="text-xs text-[#eaf0e2] mt-1 leading-snug">{momentoToast.subtitle}</p>
+              {momentoToast.showTrips && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMomentoToast(null)
+                    if (onNavigate) onNavigate("pool")
+                  }}
+                  className="mt-2.5 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#8ee01a] text-[#105238] text-xs font-black hover:opacity-90 cursor-pointer"
+                >
+                  Ver en Mis Viajes
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setMomentoToast(null)}
+              className="text-white/70 hover:text-white p-1 cursor-pointer"
+              aria-label="Cerrar aviso"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Momentos Go Viewer (Desktop Lightbox & Mobile 100dvh Reels) + Create Modal */}
       <MomentosGoViewerModal

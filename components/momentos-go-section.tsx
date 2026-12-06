@@ -510,7 +510,7 @@ export function MomentosGoCarousel({
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation()
-                        if (item.modalidad === "HISTORIA") {
+                        if (item.modalidad === "HISTORIA" || item.modalidad === "DESAFIO") {
                           onOpenViewer(idx)
                         } else {
                           onExecuteAction(item)
@@ -1588,10 +1588,10 @@ export function MomentosGoCreateModal({
       <main className="flex-1 flex flex-col md:flex-row items-center justify-start md:justify-center p-4 sm:p-6 md:p-8 overflow-y-auto">
         {!modalidad ? (
           <div className="w-full max-w-3xl space-y-4 my-auto pb-4">
-            {/* Bloque ¿Cómo funciona? completo y bien legible en móvil */}
-            <div className="md:hidden p-4 rounded-2xl bg-white dark:bg-card border border-slate-200 dark:border-border shadow-2xs space-y-1.5 text-left">
-              <p className="text-base font-black text-[#105238] dark:text-[#8ee01a]">¿Cómo funciona?</p>
-              <p className="text-sm text-slate-700 dark:text-muted-foreground leading-relaxed">
+            {/* Bloque ¿Cómo funciona? completo y bien grande en móvil */}
+            <div className="md:hidden p-4 rounded-2xl bg-white dark:bg-card border border-slate-200 dark:border-border shadow-2xs space-y-2 text-left">
+              <p className="text-lg font-black text-[#105238] dark:text-[#8ee01a]">¿Cómo funciona?</p>
+              <p className="text-base font-medium text-slate-700 dark:text-muted-foreground leading-relaxed">
                 • Todos los <strong>Momentos Go</strong> duran exactamente <strong>24 horas</strong> y luego se eliminan de forma automática.
               </p>
             </div>
