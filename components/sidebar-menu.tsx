@@ -1,11 +1,12 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { X, Crown, Zap, Star, Gem, LogOut, ChevronRight, CreditCard, Bell, Shield, HelpCircle, Truck, Store, Map, Users, QrCode, Download, Check, Share } from "lucide-react"
+import { X, Crown, Zap, Star, Gem, LogOut, ChevronRight, CreditCard, Bell, Shield, HelpCircle, Truck, Store, Map, Users, QrCode, Download, Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useAppStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { usePwaInstall } from "@/hooks/use-pwa-install"
+import { IosInstallSpotlight } from "@/components/ios-install-spotlight"
 
 interface SidebarMenuProps {
   activeTab: string
@@ -32,7 +33,8 @@ export function SidebarMenu({ activeTab, onNavigate }: SidebarMenuProps) {
       return
     }
     if (platform === "ios") {
-      setShowIosHint((v) => !v)
+      setMobileMenuOpen(false)
+      setShowIosHint(true)
     }
   }
 
@@ -256,17 +258,6 @@ export function SidebarMenu({ activeTab, onNavigate }: SidebarMenuProps) {
                   </div>
                   <ChevronRight className="w-4 h-4 shrink-0 text-white/80" />
                 </button>
-                {showIosHint && (
-                  <div className="p-3 rounded-xl bg-[#eaf0e2]/80 border border-[#aeb6a1]/50 text-[11px] text-[#105238] space-y-1">
-                    <p className="font-bold">En Safari:</p>
-                    <p>
-                      1. Toca <Share className="w-3 h-3 inline mx-0.5" /> <strong>Compartir</strong>
-                    </p>
-                    <p>
-                      2. Elige <strong>&ldquo;Añadir a inicio&rdquo;</strong>
-                    </p>
-                  </div>
-                )}
               </>
             ) : (
               <div className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#eaf0e2]/90 dark:bg-[#105238]/30 border border-[#aeb6a1]/70 dark:border-[#105238] text-[#105238] dark:text-[#eaf0e2] shadow-xs select-none">
@@ -302,6 +293,7 @@ export function SidebarMenu({ activeTab, onNavigate }: SidebarMenuProps) {
           </Button>
         </div>
       </div>
+      <IosInstallSpotlight open={showIosHint} onClose={() => setShowIosHint(false)} />
     </>
   )
 }

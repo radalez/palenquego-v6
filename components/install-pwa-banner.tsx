@@ -1,9 +1,10 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Download, X, Share } from "lucide-react"
+import { Download, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { usePwaInstall } from "@/hooks/use-pwa-install"
+import { IosInstallSpotlight } from "@/components/ios-install-spotlight"
 
 const DISMISS_KEY = "pwa-banner-dismissed-at"
 const DISMISS_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000 // 7 días
@@ -11,6 +12,7 @@ const DISMISS_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000 // 7 días
 export function InstallPWABanner() {
   const { isReady, isInstalled, canNativeInstall, platform, promptInstall } = usePwaInstall()
   const [isDismissed, setIsDismissed] = useState(true)
+  const [showIosSpotlight, setShowIosSpotlight] = useState(false)
 
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -78,18 +80,13 @@ export function InstallPWABanner() {
           </div>
 
           {isIOS && !canNativeInstall ? (
-            <div className="bg-[#eaf0e2]/70 border border-[#aeb6a1]/40 rounded-xl p-3 text-xs text-muted-foreground flex flex-col gap-2">
-              <p className="font-semibold text-[#105238]">Para instalar en iOS:</p>
-              <ol className="list-decimal list-inside space-y-1.5 ml-1">
-                <li>
-                  Toca el ícono <Share className="w-3.5 h-3.5 inline mx-1 text-[#105238]" />{" "}
-                  <strong>Compartir</strong> en Safari
-                </li>
-                <li>
-                  Desliza hacia abajo y selecciona <strong>&ldquo;Añadir a inicio&rdquo;</strong>
-                </li>
-              </ol>
-            </div>
+            <Button
+              type="button"
+              onClick={() => setShowIosSpotlight(true)}
+              className="w-full bg-[#105238] hover:bg-[#0c3e2b] text-white shadow-sm font-bold rounded-xl h-10 cursor-pointer"
+            >
+              Instalar en mi iPhone (3 toques)
+            </Button>
           ) : (
             <Button
               type="button"
@@ -101,6 +98,7 @@ export function InstallPWABanner() {
           )}
         </div>
       </div>
+      <IosInstallSpotlight open={showIosSpotlight} onClose={() => setShowIosSpotlight(false)} />
     </div>
   )
 }
