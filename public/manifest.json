@@ -9,6 +9,13 @@
   "orientation": "any",
   "theme_color": "#105238",
   "background_color": "#ffffff",
+  "prefer_related_applications": false,
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://palenquegov6.netlify.app/manifest.json"
+    }
+  ],
   "icons": [
     {
       "src": "/icon-192.png",

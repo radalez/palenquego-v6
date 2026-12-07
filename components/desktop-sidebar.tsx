@@ -31,7 +31,6 @@ import { Button } from "@/components/ui/button"
 import { useAppStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { usePwaInstall } from "@/hooks/use-pwa-install"
-import { PwaInstallGuideModal } from "@/components/pwa-install-guide-modal"
 
 interface DesktopSidebarProps {
   activeTab: string
@@ -50,15 +49,11 @@ export function DesktopFloatingIconRail({
 }) {
   const { unreadNotificationsCount, userFavorites } = useAppStore()
   const likesCount = userFavorites?.length || 0
-  const { isInstalled, canNativeInstall, platform, promptInstall } = usePwaInstall()
-  const [showInstallGuide, setShowInstallGuide] = useState(false)
+  const { isInstalled, canNativeInstall, promptInstall } = usePwaInstall()
 
   const handleRailInstallClick = async () => {
-    if (isInstalled) return
-    const result = await promptInstall()
-    if (result === "unavailable") {
-      setShowInstallGuide(true)
-    }
+    if (!canNativeInstall) return
+    await promptInstall()
   }
 
   const mainRailTabs = [
@@ -150,18 +145,7 @@ export function DesktopFloatingIconRail({
       <div className="w-7 h-px bg-slate-200 my-0.5" />
 
       {/* 3.5. ESTADO / INSTALACIÓN APP PWA */}
-      {isInstalled ? (
-        <div
-          className="group relative w-11 h-11 rounded-2xl flex items-center justify-center bg-[#eaf0e2] text-[#105238] border border-[#aeb6a1]/50 select-none"
-          aria-label="App Instalada"
-        >
-          <Check className="w-5 h-5 stroke-[2.5]" />
-          <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#8ee01a] border-2 border-white" />
-          <span className="pointer-events-none opacity-0 group-hover:opacity-100 group-hover:translate-x-0 -translate-x-1 transition-all duration-150 absolute left-full ml-3 bg-neutral-900/95 text-white text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap shadow-lg border border-white/10 z-50">
-            App Instalada · Modo App
-          </span>
-        </div>
-      ) : (
+      {canNativeInstall && !isInstalled ? (
         <button
           type="button"
           onClick={handleRailInstallClick}
@@ -173,18 +157,18 @@ export function DesktopFloatingIconRail({
             Instalar App en tu PC
           </span>
         </button>
+      ) : (
+        <div
+          className="group relative w-11 h-11 rounded-2xl flex items-center justify-center bg-[#eaf0e2] text-[#105238] border border-[#aeb6a1]/50 select-none"
+          aria-label="App Instalada"
+        >
+          <Check className="w-5 h-5 stroke-[2.5]" />
+          <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#8ee01a] border-2 border-white" />
+          <span className="pointer-events-none opacity-0 group-hover:opacity-100 group-hover:translate-x-0 -translate-x-1 transition-all duration-150 absolute left-full ml-3 bg-neutral-900/95 text-white text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap shadow-lg border border-white/10 z-50">
+            App Instalada · Modo App
+          </span>
+        </div>
       )}
-
-      <PwaInstallGuideModal
-        open={showInstallGuide}
-        onClose={() => setShowInstallGuide(false)}
-        initialPlatform={platform}
-        canNativeInstall={canNativeInstall}
-        onRetryNativeInstall={async () => {
-          const res = await promptInstall()
-          if (res === "accepted") setShowInstallGuide(false)
-        }}
-      />
 
       {/* 4. ÚLTIMO: Círculo con tres puntitos + "Más" debajo para abrir todo el menú */}
       <button
@@ -210,8 +194,7 @@ export function DesktopFloatingIconRail({
 export function DesktopSidebar({ activeTab, onNavigate, onToggleCollapse }: DesktopSidebarProps) {
   const { userPlan, logout, currentUser } = useAppStore()
   const [isMounted, setIsMounted] = useState(false)
-  const { isInstalled: isAppInstalled, canNativeInstall, platform, promptInstall } = usePwaInstall()
-  const [showInstallGuide, setShowInstallGuide] = useState(false)
+  const { isInstalled: isAppInstalled, canNativeInstall, promptInstall } = usePwaInstall()
   const sidebarContainerRef = useRef<HTMLDivElement | null>(null)
   const isHoveringSidebarRef = useRef(false)
   const lastScrollTopRef = useRef(0)
@@ -257,13 +240,10 @@ export function DesktopSidebar({ activeTab, onNavigate, onToggleCollapse }: Desk
   }, [])
 
   const handleInstall = async () => {
-    if (isAppInstalled) {
+    if (!canNativeInstall || isAppInstalled) {
       return
     }
-    const result = await promptInstall()
-    if (result === "unavailable") {
-      setShowInstallGuide(true)
-    }
+    await promptInstall()
   }
 
   const plans = [
@@ -484,26 +464,8 @@ export function DesktopSidebar({ activeTab, onNavigate, onToggleCollapse }: Desk
 
           {/* Sección App de Escritorio / Estado de Instalación */}
           <div className="pt-3">
-            {isAppInstalled ? (
-              /* Mensaje / Indicador Informativo (Informativo, sin flecha de botón de acción) */
-              <div className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#eaf0e2]/90 dark:bg-[#105238]/30 border border-[#aeb6a1]/70 dark:border-[#105238] text-[#105238] dark:text-[#eaf0e2] shadow-xs select-none">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-7 h-7 rounded-lg bg-[#105238] text-[#8ee01a] flex items-center justify-center shrink-0">
-                    <Check className="w-4 h-4 stroke-[2.5]" />
-                  </div>
-                  <div className="flex flex-col min-w-0">
-                    <span className="font-bold text-xs leading-tight truncate text-[#105238] dark:text-[#eaf0e2]">
-                      App Instalada
-                    </span>
-                    <span className="text-[10px] leading-tight truncate mt-0.5 text-[#105238]/80 dark:text-[#8ee01a] font-semibold">
-                      Modo Ventana Listo
-                    </span>
-                  </div>
-                </div>
-                <div className="w-2 h-2 rounded-full bg-[#8ee01a] ring-2 ring-[#105238]/20 shrink-0" title="Activo" />
-              </div>
-            ) : (
-              /* Botón Interactivo de Instalación (Solo cuando NO está instalada) */
+            {canNativeInstall && !isAppInstalled ? (
+              /* Botón Interactivo de Instalación Nativa (Solo cuando NO está instalada) */
               <button
                 type="button"
                 onClick={handleInstall}
@@ -524,18 +486,26 @@ export function DesktopSidebar({ activeTab, onNavigate, onToggleCollapse }: Desk
                 </div>
                 <ChevronRight className="w-4 h-4 shrink-0 transition-transform group-hover:translate-x-0.5 text-white/80" />
               </button>
+            ) : (
+              /* Indicador Informativo cuando YA está instalada */
+              <div className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#eaf0e2]/90 dark:bg-[#105238]/30 border border-[#aeb6a1]/70 dark:border-[#105238] text-[#105238] dark:text-[#eaf0e2] shadow-xs select-none">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-7 h-7 rounded-lg bg-[#105238] text-[#8ee01a] flex items-center justify-center shrink-0">
+                    <Check className="w-4 h-4 stroke-[2.5]" />
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-bold text-xs leading-tight truncate text-[#105238] dark:text-[#eaf0e2]">
+                      App Instalada
+                    </span>
+                    <span className="text-[10px] leading-tight truncate mt-0.5 text-[#105238]/80 dark:text-[#8ee01a] font-semibold">
+                      Modo Ventana Listo
+                    </span>
+                  </div>
+                </div>
+                <div className="w-2 h-2 rounded-full bg-[#8ee01a] ring-2 ring-[#105238]/20 shrink-0" title="Activo" />
+              </div>
             )}
           </div>
-          <PwaInstallGuideModal
-            open={showInstallGuide}
-            onClose={() => setShowInstallGuide(false)}
-            initialPlatform={platform}
-            canNativeInstall={canNativeInstall}
-            onRetryNativeInstall={async () => {
-              const res = await promptInstall()
-              if (res === "accepted") setShowInstallGuide(false)
-            }}
-          />
         </div>
 
       </div>

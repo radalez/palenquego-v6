@@ -17,6 +17,8 @@ declare global {
   }
 }
 
+const INSTALLED_STORAGE_KEY = "palenque_pwa_installed"
+
 export function detectPwaPlatform(): PwaPlatform {
   if (typeof window === "undefined" || typeof navigator === "undefined") {
     return "desktop"
@@ -62,23 +64,38 @@ export function usePwaInstall() {
 
     const existingPrompt = window.__deferredPwaPrompt || window.deferredPrompt || null
     if (existingPrompt) {
+      // Si el navegador entregó beforeinstallprompt, la app NO está instalada
       setDeferredPrompt(existingPrompt)
-    }
-
-    if (standalone || window.__pwaInstalled) {
+      setIsInstalled(false)
+      try {
+        localStorage.removeItem(INSTALLED_STORAGE_KEY)
+      } catch {}
+    } else if (standalone || window.__pwaInstalled) {
       setIsInstalled(true)
-    } else if ("getInstalledRelatedApps" in navigator) {
-      ;(navigator as any)
-        .getInstalledRelatedApps()
-        .then((apps: any[]) => {
-          if (Array.isArray(apps) && apps.length > 0) {
-            window.__pwaInstalled = true
-            setIsInstalled(true)
-          } else if (!checkIsStandalone()) {
-            setIsInstalled(false)
-          }
-        })
-        .catch(() => {})
+      try {
+        localStorage.setItem(INSTALLED_STORAGE_KEY, "true")
+      } catch {}
+    } else {
+      try {
+        if (localStorage.getItem(INSTALLED_STORAGE_KEY) === "true") {
+          setIsInstalled(true)
+        }
+      } catch {}
+
+      if ("getInstalledRelatedApps" in navigator) {
+        ;(navigator as any)
+          .getInstalledRelatedApps()
+          .then((apps: any[]) => {
+            if (Array.isArray(apps) && apps.length > 0) {
+              window.__pwaInstalled = true
+              setIsInstalled(true)
+              try {
+                localStorage.setItem(INSTALLED_STORAGE_KEY, "true")
+              } catch {}
+            }
+          })
+          .catch(() => {})
+      }
     }
 
     setIsReady(true)
@@ -88,9 +105,12 @@ export function usePwaInstall() {
       const promptEvent = e as BeforeInstallPromptEvent
       window.__deferredPwaPrompt = promptEvent
       window.deferredPrompt = promptEvent
+      window.__pwaInstalled = false
+      try {
+        localStorage.removeItem(INSTALLED_STORAGE_KEY)
+      } catch {}
       setDeferredPrompt(promptEvent)
       if (!checkIsStandalone()) {
-        window.__pwaInstalled = false
         setIsInstalled(false)
       }
       window.dispatchEvent(new CustomEvent("pwa-prompt-available", { detail: promptEvent }))
@@ -100,6 +120,10 @@ export function usePwaInstall() {
       const customEvent = e as CustomEvent<BeforeInstallPromptEvent>
       const promptEvent = customEvent.detail || window.__deferredPwaPrompt || window.deferredPrompt || null
       if (promptEvent) {
+        window.__pwaInstalled = false
+        try {
+          localStorage.removeItem(INSTALLED_STORAGE_KEY)
+        } catch {}
         setDeferredPrompt(promptEvent)
         if (!checkIsStandalone()) {
           setIsInstalled(false)
@@ -111,6 +135,9 @@ export function usePwaInstall() {
       window.__pwaInstalled = true
       window.__deferredPwaPrompt = null
       window.deferredPrompt = null
+      try {
+        localStorage.setItem(INSTALLED_STORAGE_KEY, "true")
+      } catch {}
       setDeferredPrompt(null)
       setIsInstalled(true)
     }
@@ -120,6 +147,9 @@ export function usePwaInstall() {
       if (e.matches) {
         setIsStandalone(true)
         setIsInstalled(true)
+        try {
+          localStorage.setItem(INSTALLED_STORAGE_KEY, "true")
+        } catch {}
       }
     }
 
@@ -163,6 +193,9 @@ export function usePwaInstall() {
       if (choice?.outcome === "accepted") {
         window.__pwaInstalled = true
         setIsInstalled(true)
+        try {
+          localStorage.setItem(INSTALLED_STORAGE_KEY, "true")
+        } catch {}
         return "accepted"
       }
       return "dismissed"
