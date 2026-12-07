@@ -30,6 +30,8 @@ import {
 import { Button } from "@/components/ui/button"
 import { useAppStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
+import { usePwaInstall } from "@/hooks/use-pwa-install"
+import { PwaInstallGuideModal } from "@/components/pwa-install-guide-modal"
 
 interface DesktopSidebarProps {
   activeTab: string
@@ -48,6 +50,16 @@ export function DesktopFloatingIconRail({
 }) {
   const { unreadNotificationsCount, userFavorites } = useAppStore()
   const likesCount = userFavorites?.length || 0
+  const { isInstalled, canNativeInstall, platform, promptInstall } = usePwaInstall()
+  const [showInstallGuide, setShowInstallGuide] = useState(false)
+
+  const handleRailInstallClick = async () => {
+    if (isInstalled) return
+    const result = await promptInstall()
+    if (result === "unavailable") {
+      setShowInstallGuide(true)
+    }
+  }
 
   const mainRailTabs = [
     { id: "marketplace", label: "Experiencias", icon: Briefcase },
@@ -137,6 +149,43 @@ export function DesktopFloatingIconRail({
 
       <div className="w-7 h-px bg-slate-200 my-0.5" />
 
+      {/* 3.5. ESTADO / INSTALACIÓN APP PWA */}
+      {isInstalled ? (
+        <div
+          className="group relative w-11 h-11 rounded-2xl flex items-center justify-center bg-[#eaf0e2] text-[#105238] border border-[#aeb6a1]/50 select-none"
+          aria-label="App Instalada"
+        >
+          <Check className="w-5 h-5 stroke-[2.5]" />
+          <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#8ee01a] border-2 border-white" />
+          <span className="pointer-events-none opacity-0 group-hover:opacity-100 group-hover:translate-x-0 -translate-x-1 transition-all duration-150 absolute left-full ml-3 bg-neutral-900/95 text-white text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap shadow-lg border border-white/10 z-50">
+            App Instalada · Modo App
+          </span>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={handleRailInstallClick}
+          className="group relative w-11 h-11 rounded-2xl flex items-center justify-center bg-[#eaf0e2]/90 hover:bg-[#105238] text-[#105238] hover:text-white border border-[#aeb6a1]/40 transition-all cursor-pointer active:scale-95"
+          aria-label="Instalar App"
+        >
+          <Download className="w-5 h-5 stroke-[2.2]" />
+          <span className="pointer-events-none opacity-0 group-hover:opacity-100 group-hover:translate-x-0 -translate-x-1 transition-all duration-150 absolute left-full ml-3 bg-neutral-900/95 text-white text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap shadow-lg border border-white/10 z-50">
+            Instalar App en tu PC
+          </span>
+        </button>
+      )}
+
+      <PwaInstallGuideModal
+        open={showInstallGuide}
+        onClose={() => setShowInstallGuide(false)}
+        initialPlatform={platform}
+        canNativeInstall={canNativeInstall}
+        onRetryNativeInstall={async () => {
+          const res = await promptInstall()
+          if (res === "accepted") setShowInstallGuide(false)
+        }}
+      />
+
       {/* 4. ÚLTIMO: Círculo con tres puntitos + "Más" debajo para abrir todo el menú */}
       <button
         type="button"
@@ -161,9 +210,8 @@ export function DesktopFloatingIconRail({
 export function DesktopSidebar({ activeTab, onNavigate, onToggleCollapse }: DesktopSidebarProps) {
   const { userPlan, logout, currentUser } = useAppStore()
   const [isMounted, setIsMounted] = useState(false)
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
-  const [isStandalone, setIsStandalone] = useState(false)
-  const [installed, setInstalled] = useState(false)
+  const { isInstalled: isAppInstalled, canNativeInstall, platform, promptInstall } = usePwaInstall()
+  const [showInstallGuide, setShowInstallGuide] = useState(false)
   const sidebarContainerRef = useRef<HTMLDivElement | null>(null)
   const isHoveringSidebarRef = useRef(false)
   const lastScrollTopRef = useRef(0)
@@ -206,89 +254,17 @@ export function DesktopSidebar({ activeTab, onNavigate, onToggleCollapse }: Desk
 
   useEffect(() => {
     setIsMounted(true)
-    if (typeof window !== "undefined") {
-      const standalone = window.matchMedia("(display-mode: standalone)").matches 
-        || window.matchMedia("(display-mode: window-controls-overlay)").matches
-        || !!(navigator as any).standalone
-      setIsStandalone(standalone)
-      if (standalone) {
-        setInstalled(true)
-      }
-
-      if ("getInstalledRelatedApps" in navigator) {
-        ;(navigator as any).getInstalledRelatedApps().then((apps: any[]) => {
-          if (apps && apps.length > 0) {
-            setInstalled(true)
-          } else if (!standalone) {
-            setInstalled(false)
-          }
-        }).catch(() => {})
-      }
-
-      if ((window as any).deferredPrompt) {
-        setDeferredPrompt((window as any).deferredPrompt)
-        if (!standalone) {
-          setInstalled(false)
-        }
-      }
-
-      const onBeforeInstall = (e: any) => {
-        e.preventDefault()
-        setDeferredPrompt(e)
-        ;(window as any).deferredPrompt = e
-        if (!standalone) {
-          setInstalled(false)
-        }
-      }
-
-      const onPromptAvailable = (e: any) => {
-        setDeferredPrompt(e.detail)
-        if (!standalone) {
-          setInstalled(false)
-        }
-      }
-
-      const onAppInstalled = () => {
-        setInstalled(true)
-        setDeferredPrompt(null)
-      }
-
-      window.addEventListener("beforeinstallprompt", onBeforeInstall)
-      window.addEventListener("pwa-prompt-available", onPromptAvailable)
-      window.addEventListener("appinstalled", onAppInstalled)
-
-      return () => {
-        window.removeEventListener("beforeinstallprompt", onBeforeInstall)
-        window.removeEventListener("pwa-prompt-available", onPromptAvailable)
-        window.removeEventListener("appinstalled", onAppInstalled)
-      }
-    }
   }, [])
 
   const handleInstall = async () => {
-    if (isStandalone) {
+    if (isAppInstalled) {
       return
     }
-
-    const prompt = deferredPrompt || (typeof window !== "undefined" && (window as any).deferredPrompt)
-    if (prompt) {
-      try {
-        prompt.prompt()
-        const choice = await prompt.userChoice
-        if (choice && choice.outcome === "accepted") {
-          setInstalled(true)
-          setDeferredPrompt(null)
-          if (typeof window !== "undefined") {
-            (window as any).deferredPrompt = null
-          }
-        }
-      } catch (err) {
-        console.error(err)
-      }
+    const result = await promptInstall()
+    if (result === "unavailable") {
+      setShowInstallGuide(true)
     }
   }
-
-  const isAppInstalled = installed || isStandalone
 
   const plans = [
     { id: "FREE", label: "Plan Gratis", icon: Zap, description: "Acceso básico", color: "bg-blue-100 text-blue-700" },
@@ -510,38 +486,38 @@ export function DesktopSidebar({ activeTab, onNavigate, onToggleCollapse }: Desk
           <div className="pt-3">
             {isAppInstalled ? (
               /* Mensaje / Indicador Informativo (Informativo, sin flecha de botón de acción) */
-              <div className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 shadow-xs select-none">
+              <div className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#eaf0e2]/90 dark:bg-[#105238]/30 border border-[#aeb6a1]/70 dark:border-[#105238] text-[#105238] dark:text-[#eaf0e2] shadow-xs select-none">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                  <div className="w-7 h-7 rounded-lg bg-[#105238] text-[#8ee01a] flex items-center justify-center shrink-0">
                     <Check className="w-4 h-4 stroke-[2.5]" />
                   </div>
                   <div className="flex flex-col min-w-0">
-                    <span className="font-bold text-xs leading-tight truncate text-emerald-900 dark:text-emerald-200">
+                    <span className="font-bold text-xs leading-tight truncate text-[#105238] dark:text-[#eaf0e2]">
                       App Instalada
                     </span>
-                    <span className="text-[10px] leading-tight truncate mt-0.5 text-emerald-700 dark:text-emerald-400 font-semibold">
+                    <span className="text-[10px] leading-tight truncate mt-0.5 text-[#105238]/80 dark:text-[#8ee01a] font-semibold">
                       Modo Ventana Listo
                     </span>
                   </div>
                 </div>
-                <div className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" title="Activo" />
+                <div className="w-2 h-2 rounded-full bg-[#8ee01a] ring-2 ring-[#105238]/20 shrink-0" title="Activo" />
               </div>
             ) : (
               /* Botón Interactivo de Instalación (Solo cuando NO está instalada) */
               <button
                 type="button"
                 onClick={handleInstall}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs group cursor-pointer transition-all hover:shadow-md active:scale-98 border border-transparent text-left"
+                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#105238] hover:bg-[#0c3e2b] text-white shadow-xs group cursor-pointer transition-all hover:shadow-md active:scale-98 border border-transparent text-left"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-7 h-7 rounded-lg bg-white/20 text-white flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
+                  <div className="w-7 h-7 rounded-lg bg-white/15 text-[#8ee01a] flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
                     <Download className="w-4 h-4 stroke-[2.2]" />
                   </div>
                   <div className="flex flex-col min-w-0">
                     <span className="font-bold text-xs leading-tight truncate">
                       Instalar App
                     </span>
-                    <span className="text-[10px] leading-tight truncate mt-0.5 text-emerald-100">
+                    <span className="text-[10px] leading-tight truncate mt-0.5 text-[#eaf0e2]/90">
                       Para tu PC / Escritorio
                     </span>
                   </div>
@@ -550,6 +526,16 @@ export function DesktopSidebar({ activeTab, onNavigate, onToggleCollapse }: Desk
               </button>
             )}
           </div>
+          <PwaInstallGuideModal
+            open={showInstallGuide}
+            onClose={() => setShowInstallGuide(false)}
+            initialPlatform={platform}
+            canNativeInstall={canNativeInstall}
+            onRetryNativeInstall={async () => {
+              const res = await promptInstall()
+              if (res === "accepted") setShowInstallGuide(false)
+            }}
+          />
         </div>
 
       </div>

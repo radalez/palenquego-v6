@@ -1,10 +1,12 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { X, Crown, Zap, Star, Gem, LogOut, ChevronRight, CreditCard, Bell, Shield, HelpCircle, Truck, Store, Map, Users, QrCode } from "lucide-react"
+import { X, Crown, Zap, Star, Gem, LogOut, ChevronRight, CreditCard, Bell, Shield, HelpCircle, Truck, Store, Map, Users, QrCode, Download, Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useAppStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
+import { usePwaInstall } from "@/hooks/use-pwa-install"
+import { PwaInstallGuideModal } from "@/components/pwa-install-guide-modal"
 
 interface SidebarMenuProps {
   activeTab: string
@@ -14,10 +16,22 @@ interface SidebarMenuProps {
 export function SidebarMenu({ activeTab, onNavigate }: SidebarMenuProps) {
   const { userPlan, logout, currentUser, isMobileMenuOpen, setMobileMenuOpen, unreadNotificationsCount } = useAppStore()
   const [isMounted, setIsMounted] = useState(false)
+  const { isInstalled: isAppInstalled, canNativeInstall, platform, promptInstall } = usePwaInstall()
+  const [showInstallGuide, setShowInstallGuide] = useState(false)
 
   useEffect(() => {
     setIsMounted(true)
   }, [])
+
+  const handleMobileInstall = async () => {
+    if (isAppInstalled) return
+    const result = await promptInstall()
+    if (result === "unavailable") {
+      setShowInstallGuide(true)
+    } else if (result === "accepted") {
+      setMobileMenuOpen(false)
+    }
+  }
 
   const plans = [
     { id: "FREE", label: "Plan Gratis", icon: Zap, description: "Acceso básico", color: "bg-blue-100 text-blue-700" },
@@ -193,6 +207,67 @@ export function SidebarMenu({ activeTab, onNavigate }: SidebarMenuProps) {
               )
             })}
           </div>
+
+          {/* Sección Modo App / Instalar en Android o iOS */}
+          <div className="mb-5">
+            {isAppInstalled ? (
+              <div className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#eaf0e2]/90 dark:bg-[#105238]/30 border border-[#aeb6a1]/70 dark:border-[#105238] text-[#105238] dark:text-[#eaf0e2] shadow-xs select-none">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-7 h-7 rounded-lg bg-[#105238] text-[#8ee01a] flex items-center justify-center shrink-0">
+                    <Check className="w-4 h-4 stroke-[2.5]" />
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-bold text-xs leading-tight truncate text-[#105238] dark:text-[#eaf0e2]">
+                      App Instalada
+                    </span>
+                    <span className="text-[10px] leading-tight truncate mt-0.5 text-[#105238]/80 dark:text-[#8ee01a] font-semibold">
+                      Modo App Activo
+                    </span>
+                  </div>
+                </div>
+                <div className="w-2 h-2 rounded-full bg-[#8ee01a] ring-2 ring-[#105238]/20 shrink-0" title="Activo" />
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={handleMobileInstall}
+                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#105238] hover:bg-[#0c3e2b] text-white shadow-xs group cursor-pointer transition-all active:scale-98 text-left"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-7 h-7 rounded-lg bg-white/15 text-[#8ee01a] flex items-center justify-center shrink-0">
+                    <Download className="w-4 h-4 stroke-[2.2]" />
+                  </div>
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-bold text-xs leading-tight truncate">
+                      Instalar App
+                    </span>
+                    <span className="text-[10px] leading-tight truncate mt-0.5 text-[#eaf0e2]/90">
+                      {platform === "ios"
+                        ? "Para tu iPhone / iPad"
+                        : platform === "android"
+                        ? "Para tu Android"
+                        : "Acceso rápido en tu equipo"}
+                    </span>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 shrink-0 text-white/80" />
+              </button>
+            )}
+          </div>
+
+          <PwaInstallGuideModal
+            open={showInstallGuide}
+            onClose={() => setShowInstallGuide(false)}
+            initialPlatform={platform}
+            canNativeInstall={canNativeInstall}
+            onRetryNativeInstall={async () => {
+              const res = await promptInstall()
+              if (res === "accepted") {
+                setShowInstallGuide(false)
+                setMobileMenuOpen(false)
+              }
+            }}
+          />
 
           {/* Divider */}
           <div className="h-px bg-border mb-6" />

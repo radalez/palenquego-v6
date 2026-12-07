@@ -40,6 +40,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es">
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){if(typeof window==="undefined")return;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__deferredPwaPrompt=e;window.deferredPrompt=e;window.dispatchEvent(new CustomEvent("pwa-prompt-available",{detail:e}));});window.addEventListener("appinstalled",function(){window.__pwaInstalled=true;window.__deferredPwaPrompt=null;window.deferredPrompt=null;});})();`,
+          }}
+        />
+      </head>
       <body className={`font-sans antialiased`}>
         <GoogleProvider>
           <ServiceWorkerRegister />
