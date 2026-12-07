@@ -2469,8 +2469,12 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
   // Infinite scroll progresivo: muestra de 6 en 6 instantáneamente desde las 40 en memoria,
   // y solo pide un nuevo lote de 40 al servidor al llegar al final de las 40.
   const handleSentinelReach = useCallback(() => {
-    if (renderedCount < currentBatchIds.length) {
-      setRenderedCount((prev) => Math.min(prev + RENDER_STEP, currentBatchIds.length))
+    const totalInBatch =
+      currentBatchIds.length > 0
+        ? currentBatchIds.length
+        : Math.min(orderedServicesRef.current.length, BATCH_SIZE)
+    if (renderedCount < totalInBatch) {
+      setRenderedCount((prev) => Math.min(prev + RENDER_STEP, totalInBatch))
       return
     }
     advanceBatchAutomatically()
@@ -2489,7 +2493,7 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
             handleSentinelReach()
           }
         },
-        { root: null, rootMargin: "120px", threshold: 0.1 },
+        { root: null, rootMargin: "240px", threshold: 0.05 },
       )
       observerInstance.current.observe(node)
     },
@@ -6179,9 +6183,10 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
 
                 {/* End of Category/Selection OR Cycle Wrap-Around Strategy Hub */}
                 {!effectiveSearchQuery &&
+                  renderedCount >= (currentBatchIds.length > 0 ? currentBatchIds.length : Math.min(orderedServices.length, BATCH_SIZE)) &&
                   (allUnseenExhausted ||
                     !catalogHasMore ||
-                    visibleBatchServices.length < BATCH_SIZE) && (
+                    (currentBatchIds.length > 0 ? currentBatchIds.length : orderedServices.length) < BATCH_SIZE) && (
                   <div className="bg-card border border-border rounded-3xl p-5 shadow-2xs space-y-4">
                     <div className="flex items-start justify-between gap-3">
                       <div>
@@ -6303,10 +6308,12 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
                   </div>
                 )}
 
-                {/* Subtle Facebook-style Scroll Sentinel (no internal batch numbers exposed) */}
-                {!allUnseenExhausted &&
-                  visibleBatchServices.length >= BATCH_SIZE &&
-                  catalogHasMore && (
+                {/* Subtle Facebook-style Scroll Sentinel: revela de 6 en 6 hasta 40 y luego carga el siguiente lote de 40 */}
+                {!effectiveSearchQuery &&
+                  (renderedCount < (currentBatchIds.length > 0 ? currentBatchIds.length : Math.min(orderedServices.length, BATCH_SIZE)) ||
+                    (!allUnseenExhausted &&
+                      catalogHasMore &&
+                      (currentBatchIds.length > 0 ? currentBatchIds.length : orderedServices.length) >= BATCH_SIZE)) && (
                     <div ref={sentinelRef} className="py-5 flex items-center justify-center">
                       <div className="w-6 h-6 border-2 border-[#105238] border-t-transparent rounded-full animate-spin" />
                     </div>
@@ -7388,6 +7395,7 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
         onClose={() => setShowCreateMomentoModal(false)}
         accessToken={accessToken || (typeof window !== "undefined" ? localStorage.getItem("access_token") : null)}
         services={services}
+        onOpenPlans={() => onNavigate?.("planes")}
         onCreated={(newItem) => {
           setMomentosGo((prev) => [newItem, ...prev])
           setActiveMomentoViewerIdx(0)

@@ -35,7 +35,7 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { API_BASE, getProxyImage } from "@/lib/store"
+import { API_BASE, getProxyImage, useAppStore } from "@/lib/store"
 
 export type MomentoModalidad = "POOL" | "PROMO" | "HISTORIA" | "DESAFIO"
 
@@ -1150,6 +1150,7 @@ interface MomentosGoCreateModalProps {
   accessToken: string | null
   services: Array<{ id: number; name: string; price: number; businessId?: number }>
   onCreated: (item: MomentoGoItem) => void
+  onOpenPlans?: () => void
 }
 
 export function MomentosGoCreateModal({
@@ -1158,7 +1159,9 @@ export function MomentosGoCreateModal({
   accessToken,
   services,
   onCreated,
+  onOpenPlans,
 }: MomentosGoCreateModalProps) {
+  const { currentUser, userPlan } = useAppStore()
   const [modalidad, setModalidad] = useState<"HISTORIA" | "DESAFIO" | "POOL" | "PROMO" | null>(null)
   const [titulo, setTitulo] = useState("")
   const [descripcion, setDescripcion] = useState("")
@@ -1175,7 +1178,15 @@ export function MomentosGoCreateModal({
   const [tiendaId, setTiendaId] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [limitReached, setLimitReached] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const isFreeOrBroncePlan = Boolean(
+    !userPlan ||
+      userPlan === "FREE" ||
+      (currentUser?.plan &&
+        ["bronce", "free", "gratis"].some((k) => String(currentUser.plan).toLowerCase().includes(k)))
+  )
 
   useEffect(() => {
     if (!open || !accessToken) return
@@ -1226,14 +1237,14 @@ export function MomentosGoCreateModal({
           {
             id: "POOL" as const,
             title: "Únete (Pool)",
-            subtitle: "Grupo de tu tienda · 24h",
+            subtitle: isFreeOrBroncePlan ? "Máx. 1 Pool activo · Gratis" : "Grupo de tu tienda · 24h",
             icon: Users,
             gradient: "from-sky-500 via-cyan-500 to-teal-500",
           },
           {
             id: "PROMO" as const,
             title: "Reservar (Promo)",
-            subtitle: "Promo de tu tienda · 24h",
+            subtitle: isFreeOrBroncePlan ? "Máx. 1 Promo activa · Gratis" : "Promo de tu tienda · 24h",
             icon: Sparkles,
             gradient: "from-emerald-600 via-teal-600 to-slate-800",
           },
@@ -1265,6 +1276,7 @@ export function MomentosGoCreateModal({
     setShowUrlInput(false)
     setServicioId("")
     setErrorMsg(null)
+    setLimitReached(false)
   }
 
   const handleDiscard = () => {
@@ -1354,6 +1366,7 @@ export function MomentosGoCreateModal({
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
         setErrorMsg(data.error || "No se pudo publicar tu Momento.")
+        setLimitReached(Boolean(data.limit_reached))
         return
       }
       onCreated(data)
@@ -1557,9 +1570,22 @@ export function MomentosGoCreateModal({
               </div>
 
               {errorMsg && (
-                <p className="text-xs font-semibold text-[#105238] bg-[#eaf0e2] p-2.5 rounded-xl border border-[#105238]/30">
-                  {errorMsg}
-                </p>
+                <div className="text-xs font-semibold text-[#105238] bg-[#eaf0e2] p-3 rounded-xl border border-[#105238]/30 space-y-2">
+                  <p>{errorMsg}</p>
+                  {limitReached && onOpenPlans && (
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        resetAll()
+                        onClose()
+                        onOpenPlans()
+                      }}
+                      className="w-full h-8 rounded-lg bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-black text-[11px] cursor-pointer"
+                    >
+                      Ver Planes Pro / Oro / Platino
+                    </Button>
+                  )}
+                </div>
               )}
             </>
           )}

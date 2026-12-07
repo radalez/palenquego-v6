@@ -1742,10 +1742,38 @@ export default function BusinessDetailPage({ params }: BusinessDetailPageProps) 
                 </p>
               )}
 
+              {isFreeOrBroncePlan &&
+                storyModalidadDraft === "PROMO" &&
+                promoStories.some((st) => st.modalidad === "PROMO") && (
+                  <div className="p-3.5 rounded-2xl bg-[#eaf0e2] border border-[#105238]/30 space-y-2 text-center">
+                    <p className="text-xs font-extrabold text-[#105238]">
+                      Ya tienes 1 Promo activa en tu Plan Gratuito / Bronce (1/1).
+                    </p>
+                    <p className="text-[11px] text-[#105238]/85 leading-relaxed">
+                      En modo gratuito puedes publicar 1 sola promo activa y todos los Momentos / Videos (Historia) que desees. Sube a Plan Pro / Oro / Platino para publicar múltiples promos simultáneas.
+                    </p>
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        setShowUploadStoryModal(false)
+                        navigateToTab("planes")
+                      }}
+                      className="w-full h-9 rounded-xl bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-black text-xs cursor-pointer"
+                    >
+                      Ver Planes Pro / Oro / Platino
+                    </Button>
+                  </div>
+                )}
+
               <Button
                 type="submit"
-                disabled={isUploadingToCloudinary}
-                className="w-full h-11 rounded-2xl bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-black text-sm cursor-pointer"
+                disabled={
+                  isUploadingToCloudinary ||
+                  (isFreeOrBroncePlan &&
+                    storyModalidadDraft === "PROMO" &&
+                    promoStories.some((st) => st.modalidad === "PROMO"))
+                }
+                className="w-full h-11 rounded-2xl bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-black text-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {storyModalidadDraft === "PROMO"
                   ? "Publicar Promoción Permanente"
