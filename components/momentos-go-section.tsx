@@ -134,6 +134,10 @@ function getYouTubeEmbedUrl(url: string): string | null {
   return id ? `https://www.youtube.com/embed/${id}?autoplay=1&rel=0&playsinline=1` : null
 }
 
+function isYouTubeShort(url: string): boolean {
+  return /youtube\.com\/shorts\//i.test(url || "")
+}
+
 export function getMomentoPoster(item: MomentoGoItem): string {
   if (item.thumbnail_cloudinary_url) return getProxyImage(item.thumbnail_cloudinary_url)
   const url = item.media_cloudinary_url || ""
@@ -731,16 +735,29 @@ export function MomentosGoViewerModal({
         className="md:hidden relative w-full h-[100dvh] bg-black overflow-hidden"
       >
         {getYouTubeEmbedUrl(item.media_cloudinary_url) ? (
-          <div className="absolute inset-x-0 top-16 bottom-36 z-10 flex items-center justify-center bg-black">
-            <iframe
-              key={item.media_cloudinary_url}
-              src={getYouTubeEmbedUrl(item.media_cloudinary_url)!}
-              title={item.titulo}
-              allow="autoplay; encrypted-media; picture-in-picture"
-              allowFullScreen
-              className="w-full aspect-video border-0"
-            />
-          </div>
+          isYouTubeShort(item.media_cloudinary_url) ? (
+            <div className="absolute inset-0 z-10 bg-black">
+              <iframe
+                key={item.media_cloudinary_url}
+                src={getYouTubeEmbedUrl(item.media_cloudinary_url)!}
+                title={item.titulo}
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+                className="w-full h-full border-0"
+              />
+            </div>
+          ) : (
+            <div className="absolute inset-x-0 top-16 bottom-36 z-10 flex items-center justify-center bg-black">
+              <iframe
+                key={item.media_cloudinary_url}
+                src={getYouTubeEmbedUrl(item.media_cloudinary_url)!}
+                title={item.titulo}
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+                className="w-full aspect-video border-0"
+              />
+            </div>
+          )
         ) : item.es_video ? (
           <video
             key={item.media_cloudinary_url}
@@ -947,7 +964,7 @@ export function MomentosGoViewerModal({
                 title={item.titulo}
                 allow="autoplay; encrypted-media; picture-in-picture"
                 allowFullScreen
-                className="w-full aspect-video border-0"
+                className={isYouTubeShort(item.media_cloudinary_url) ? "w-full h-full border-0" : "w-full aspect-video border-0"}
               />
             ) : item.es_video ? (
               <video
