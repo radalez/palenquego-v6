@@ -1384,10 +1384,19 @@ export default function BusinessDetailPage({ params }: BusinessDetailPageProps) 
          ===================================================================== */}
       {activeStoryViewerIdx !== null && promoStories[activeStoryViewerIdx] && (() => {
         const currentStory = promoStories[activeStoryViewerIdx]
+        const rawMediaUrl = currentStory.media_cloudinary_url || ""
+        const ytMatch = rawMediaUrl.match(
+          /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/,
+        )
+        const ytEmbedUrl = ytMatch
+          ? `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0&playsinline=1`
+          : null
+        const isYtShort = /youtube\.com\/shorts\//i.test(rawMediaUrl)
         const isVid =
-          currentStory.es_video ||
-          /\.(mp4|webm|mov|m4v)(\?|$)/i.test(currentStory.media_cloudinary_url || "") ||
-          (currentStory.media_cloudinary_url || "").includes("/video/upload/")
+          !ytEmbedUrl &&
+          (currentStory.es_video ||
+            /\.(mp4|webm|mov|m4v)(\?|$)/i.test(rawMediaUrl) ||
+            rawMediaUrl.includes("/video/upload/"))
 
         return (
           <div
@@ -1457,12 +1466,21 @@ export default function BusinessDetailPage({ params }: BusinessDetailPageProps) 
                 </div>
               </div>
 
-              {/* Media Content (Video or Image from Cloudinary) */}
+              {/* Media Content (YouTube Short/Video, Cloudinary Video or Image) */}
               <div className="absolute inset-0 flex items-center justify-center bg-black">
-                {isVid ? (
+                {ytEmbedUrl ? (
+                  <iframe
+                    key={rawMediaUrl}
+                    src={ytEmbedUrl}
+                    title={currentStory.titulo || "Historia"}
+                    allow="autoplay; encrypted-media; picture-in-picture"
+                    allowFullScreen
+                    className={isYtShort ? "w-full h-full border-0" : "w-full aspect-video border-0"}
+                  />
+                ) : isVid ? (
                   <video
-                    key={currentStory.media_cloudinary_url}
-                    src={currentStory.media_cloudinary_url}
+                    key={rawMediaUrl}
+                    src={rawMediaUrl}
                     autoPlay
                     playsInline
                     muted={storyMuted}
@@ -1477,32 +1495,61 @@ export default function BusinessDetailPage({ params }: BusinessDetailPageProps) 
                   />
                 ) : (
                   <img
-                    src={currentStory.media_cloudinary_url}
+                    src={rawMediaUrl}
                     alt={currentStory.titulo}
                     className="w-full h-full object-cover"
                   />
                 )}
               </div>
 
-              {/* Left / Right Tap Navigation Zones */}
-              <button
-                type="button"
-                onClick={() =>
-                  setActiveStoryViewerIdx((prev) => (prev !== null && prev > 0 ? prev - 1 : prev))
-                }
-                className="absolute inset-y-20 left-0 w-1/3 z-10 focus:outline-none cursor-pointer"
-                aria-label="Historia anterior"
-              />
-              <button
-                type="button"
-                onClick={() =>
-                  setActiveStoryViewerIdx((prev) =>
-                    prev !== null && prev < promoStories.length - 1 ? prev + 1 : null,
-                  )
-                }
-                className="absolute inset-y-20 right-0 w-1/3 z-10 focus:outline-none cursor-pointer"
-                aria-label="Siguiente historia"
-              />
+              {/* Left / Right Navigation: compact edge arrows for YouTube so controls stay clickable, full tap zones for native media */}
+              {ytEmbedUrl ? (
+                <>
+                  {activeStoryViewerIdx > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveStoryViewerIdx((prev) => (prev !== null && prev > 0 ? prev - 1 : prev))}
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-black/65 hover:bg-black/85 text-white border border-white/20 flex items-center justify-center shadow-lg cursor-pointer"
+                      aria-label="Historia anterior"
+                    >
+                      <ChevronLeft className="w-5 h-5" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveStoryViewerIdx((prev) =>
+                        prev !== null && prev < promoStories.length - 1 ? prev + 1 : null,
+                      )
+                    }
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-[#105238]/90 hover:bg-[#105238] text-[#8ee01a] border border-white/20 flex items-center justify-center shadow-lg cursor-pointer"
+                    aria-label="Siguiente historia"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveStoryViewerIdx((prev) => (prev !== null && prev > 0 ? prev - 1 : prev))
+                    }
+                    className="absolute inset-y-20 left-0 w-1/3 z-10 focus:outline-none cursor-pointer"
+                    aria-label="Historia anterior"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveStoryViewerIdx((prev) =>
+                        prev !== null && prev < promoStories.length - 1 ? prev + 1 : null,
+                      )
+                    }
+                    className="absolute inset-y-20 right-0 w-1/3 z-10 focus:outline-none cursor-pointer"
+                    aria-label="Siguiente historia"
+                  />
+                </>
+              )}
 
               {/* Bottom Caption + Direct Action Button */}
               <div className="relative z-20 p-4 bg-gradient-to-t from-black/90 via-black/60 to-transparent space-y-3">

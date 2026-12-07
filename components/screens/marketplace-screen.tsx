@@ -7469,25 +7469,44 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
                 </div>
               </div>
 
-              {/* Video Player */}
+              {/* Video Player (YouTube Short/Video o Video MP4 nativo) */}
               <div className="relative flex-1 bg-black flex items-center justify-center overflow-hidden">
-                <video
-                  key={currentStory.video_cloudinary_url}
-                  src={currentStory.video_cloudinary_url}
-                  poster={currentStory.thumbnail_url || undefined}
-                  controls
-                  autoPlay
-                  playsInline
-                  onEnded={() => {
-                    if (activeFeedStoryItem.storyIdx < activeFeedStoryItem.stories.length - 1) {
-                      setActiveFeedStoryItem({
-                        ...activeFeedStoryItem,
-                        storyIdx: activeFeedStoryItem.storyIdx + 1,
-                      })
-                    }
-                  }}
-                  className="w-full h-full object-contain"
-                />
+                {(() => {
+                  const feedStoryUrl = currentStory.video_cloudinary_url || (currentStory as any).media_cloudinary_url || ""
+                  const ytId = getYouTubeId(feedStoryUrl)
+                  if (ytId) {
+                    const isShort = /youtube\.com\/shorts\//i.test(feedStoryUrl)
+                    return (
+                      <iframe
+                        key={feedStoryUrl}
+                        src={`https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0&playsinline=1`}
+                        title={currentStory.titulo || "Historia"}
+                        allow="autoplay; encrypted-media; picture-in-picture"
+                        allowFullScreen
+                        className={isShort ? "w-full h-full border-0" : "w-full aspect-video border-0"}
+                      />
+                    )
+                  }
+                  return (
+                    <video
+                      key={feedStoryUrl}
+                      src={feedStoryUrl}
+                      poster={currentStory.thumbnail_url || undefined}
+                      controls
+                      autoPlay
+                      playsInline
+                      onEnded={() => {
+                        if (activeFeedStoryItem.storyIdx < activeFeedStoryItem.stories.length - 1) {
+                          setActiveFeedStoryItem({
+                            ...activeFeedStoryItem,
+                            storyIdx: activeFeedStoryItem.storyIdx + 1,
+                          })
+                        }
+                      }}
+                      className="w-full h-full object-contain"
+                    />
+                  )
+                })()}
 
                 {activeFeedStoryItem.storyIdx > 0 && (
                   <button
