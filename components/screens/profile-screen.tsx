@@ -260,7 +260,7 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
   ]
 
   return (
-    <div className="flex flex-col min-h-full items-center">
+    <div className="flex flex-col min-h-full w-full overflow-x-hidden items-center">
       {/* Header */}
       <div className="bg-gradient-to-br from-primary to-primary/80 px-4 pt-12 pb-8 w-full">
         <div className="max-w-3xl mx-auto w-full">
@@ -506,7 +506,7 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
 
       {/* SECCIÓN: MIS PREFERENCIAS E INTENCIONES */}
       <div className="px-4 mt-6 w-full max-w-3xl mx-auto">
-        <div className="bg-card rounded-2xl p-4 md:p-5 border border-border shadow-sm">
+        <div className="bg-card rounded-2xl p-4 md:p-5 border border-border shadow-sm overflow-hidden">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-primary" />
@@ -518,7 +518,7 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
             Personaliza cómo interactúas con los mapas, rutas y compras grupales:
           </p>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
             {/* Viajero */}
             <button
               type="button"
@@ -598,8 +598,8 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
 
           {/* Oportunidad de Postulación como Chofer ante Empresas de Transporte */}
           {userIntentions?.wantsToDrive && currentUser?.tipo !== "CHOFER" && (
-            <div className="mt-3 bg-[#eaf0e2] border border-[#91c44a]/50 rounded-2xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-left">
-              <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="mt-3 bg-[#eaf0e2] border border-[#91c44a]/50 rounded-2xl p-3.5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 text-left overflow-hidden">
+              <div className="flex items-start lg:items-center gap-3 min-w-0">
                 <div className="w-9 h-9 rounded-lg bg-[#105238] text-[#8ee01a] flex items-center justify-center shrink-0">
                   <Car className="w-5 h-5" />
                 </div>
@@ -622,7 +622,7 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
                   }
                   onNavigateToSettings?.("businesses")
                 }}
-                className="bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] text-xs font-bold h-8 px-3.5 rounded-xl shrink-0 w-full sm:w-auto flex items-center gap-1.5 cursor-pointer shadow-xs"
+                className="bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] text-xs font-bold h-9 px-3.5 rounded-xl shrink-0 w-full lg:w-auto flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
               >
                 <Car className="w-3.5 h-3.5" />
                 <span>Empresas Buscando Chofer →</span>
@@ -632,9 +632,9 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
 
           {/* Prompt contextual para Líder Pool */}
           {userIntentions?.wantsToLeadPools && (
-            <div className="mt-3 bg-[#eaf0e2]/80 border border-[#aeb6a1]/70 rounded-xl p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <Users className="w-5 h-5 text-[#105238] shrink-0" />
+            <div className="mt-3 bg-[#eaf0e2]/80 border border-[#aeb6a1]/70 rounded-2xl p-3.5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 overflow-hidden">
+              <div className="flex items-start lg:items-center gap-2.5 min-w-0">
+                <Users className="w-5 h-5 text-[#105238] shrink-0 mt-0.5 lg:mt-0" />
                 <p className="text-xs text-[#105238] dark:text-[#eaf0e2] leading-snug">
                   <strong className="font-bold">Líder de Pool:</strong> Organiza grupos para tours, traslados o estancias y viaja con tarifas de descuento. ¡No requiere plan de pago!
                 </p>
@@ -647,7 +647,7 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
                   }
                   onNavigateToSettings?.("pool")
                 }}
-                className="bg-[#105238] hover:bg-[#0c3e2b] text-white text-xs font-bold h-8 px-3 rounded-lg shrink-0 w-full sm:w-auto cursor-pointer"
+                className="bg-[#105238] hover:bg-[#0c3e2b] text-white text-xs font-bold h-9 px-3.5 rounded-xl shrink-0 w-full lg:w-auto cursor-pointer"
               >
                 Ver / Crear Pool
               </Button>
@@ -656,12 +656,12 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
 
           {/* Oportunidad de ser Embajador para Líderes de Pool */}
           {userIntentions?.wantsToLeadPools && (
-            <div className="mt-2.5 bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-emerald-500/5 border border-emerald-500/30 rounded-xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div className="flex items-start sm:items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-lg bg-emerald-600/10 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-600/20">
+            <div className="mt-2.5 bg-[#eaf0e2]/60 dark:bg-[#105238]/15 border border-[#aeb6a1]/60 rounded-2xl p-3.5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 overflow-hidden">
+              <div className="flex items-start lg:items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-lg bg-[#105238]/10 text-[#105238] dark:text-[#8ee01a] flex items-center justify-center shrink-0 border border-[#105238]/20">
                   <Sparkles className="w-5 h-5" />
                 </div>
-                <div className="flex flex-col">
+                <div className="flex flex-col min-w-0">
                   <h4 className="text-xs font-bold text-foreground">
                     ¿Te gustaría también ser embajador promocionando servicios y negocios?
                   </h4>
@@ -674,7 +674,7 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
                 <Button
                   size="sm"
                   onClick={() => onNavigateToSettings?.("recomendaciones")}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold h-8 px-3.5 rounded-lg shrink-0 w-full sm:w-auto flex items-center gap-1.5"
+                  className="bg-[#105238] hover:bg-[#0c3e2b] text-white text-xs font-bold h-9 px-3.5 rounded-xl shrink-0 w-full lg:w-auto flex items-center justify-center gap-1.5"
                 >
                   <span>Mis Enlaces y Comisiones</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -689,7 +689,7 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
                     }
                     onNavigateToSettings?.("businesses")
                   }}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold h-8 px-3.5 rounded-lg shrink-0 w-full sm:w-auto flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  className="bg-[#105238] hover:bg-[#0c3e2b] text-white text-xs font-bold h-9 px-3.5 rounded-xl shrink-0 w-full lg:w-auto flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>Elegir Comercio a Promocionar →</span>
@@ -700,14 +700,16 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
 
           {/* Prompt contextual para Negocio */}
           {isBusinessActive && (
-            <div className="mt-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <Store className="w-5 h-5 text-emerald-600 shrink-0" />
-                <p className="text-xs text-emerald-950 dark:text-emerald-200 leading-snug">
+            <div className="mt-3 bg-[#eaf0e2]/85 dark:bg-[#105238]/20 border border-[#aeb6a1]/70 rounded-2xl p-3.5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 overflow-hidden">
+              <div className="flex items-start lg:items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-lg bg-[#105238] text-[#8ee01a] flex items-center justify-center shrink-0">
+                  <Store className="w-5 h-5" />
+                </div>
+                <p className="text-xs text-[#105238] dark:text-[#eaf0e2] leading-snug min-w-0">
                   <strong className="font-bold">Interés de Negocio / Flota:</strong> Publica tus servicios, gestiona tus reservas y conecta a tus choferes.
                 </p>
               </div>
-              <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+              <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2 w-full lg:w-auto shrink-0">
                 {currentUser?.tipo === "ALIADO" ? (
                   <Button
                     size="sm"
@@ -717,7 +719,7 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
                         : "https://palenquego.com/panel-aliados/";
                       window.open(ssoUrl, "_blank");
                     }}
-                    className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold h-8 px-3 rounded-lg w-full sm:w-auto"
+                    className="bg-[#105238] hover:bg-[#0c3e2b] text-white text-xs font-bold h-9 px-4 rounded-xl w-full lg:w-auto shadow-xs cursor-pointer"
                   >
                     Abrir Mi Panel →
                   </Button>
@@ -726,7 +728,7 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
                     <Button
                       size="sm"
                       onClick={() => onNavigateToSettings?.("planes")}
-                      className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold h-8 px-3 rounded-lg w-full sm:w-auto"
+                      className="bg-[#105238] hover:bg-[#0c3e2b] text-white text-xs font-bold h-9 px-4 rounded-xl w-full lg:w-auto shadow-xs cursor-pointer"
                     >
                       Activar Tienda (Plan Bronce)
                     </Button>
@@ -734,9 +736,9 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
                       size="sm"
                       variant="outline"
                       onClick={() => window.open("https://palenquego.com/reclamar-negocio/", "_blank")}
-                      className="border-emerald-600/40 text-emerald-800 text-xs font-bold h-8 px-2.5 rounded-lg w-full sm:w-auto"
+                      className="bg-white hover:bg-[#eaf0e2] dark:bg-card dark:hover:bg-white/10 border-[#105238]/35 dark:border-[#8ee01a]/40 text-[#105238] dark:text-[#8ee01a] text-xs font-bold h-9 px-3.5 rounded-xl w-full lg:w-auto shadow-2xs cursor-pointer"
                     >
-                      Reclamar
+                      Reclamar Negocio
                     </Button>
                   </>
                 )}
@@ -746,12 +748,12 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
 
           {/* Oportunidad de Alianza Comercial B2B para Negocios */}
           {isBusinessActive && (
-            <div className="mt-2.5 bg-[#eaf0e2]/80 dark:bg-[#105238]/20 border border-[#91c44a]/40 rounded-2xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="mt-2.5 bg-[#eaf0e2]/80 dark:bg-[#105238]/20 border border-[#91c44a]/40 rounded-2xl p-3.5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 overflow-hidden">
+              <div className="flex items-start lg:items-center gap-3 min-w-0">
                 <div className="w-9 h-9 rounded-lg bg-[#91c44a]/20 text-[#105238] dark:text-[#8ee01a] flex items-center justify-center shrink-0 border border-[#91c44a]/30">
                   <Building2 className="w-5 h-5" />
                 </div>
-                <div className="flex flex-col">
+                <div className="flex flex-col min-w-0">
                   <h4 className="text-xs font-bold text-foreground">
                     ¿Te gustaría colaborar con otros negocios como Aliado Comercial?
                   </h4>
@@ -779,7 +781,7 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
                   }
                   onNavigateToSettings?.("businesses")
                 }}
-                className="bg-[#91c44a] hover:bg-[#82b43e] text-[#105238] text-xs font-bold h-8 px-3.5 rounded-xl shrink-0 w-full sm:w-auto flex items-center gap-1.5 cursor-pointer shadow-xs"
+                className="bg-[#91c44a] hover:bg-[#82b43e] text-[#105238] text-xs font-bold h-9 px-3.5 rounded-xl shrink-0 w-full lg:w-auto flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
               >
                 <Building2 className="w-3.5 h-3.5" />
                 <span>Elegir Socio en Comercios →</span>
