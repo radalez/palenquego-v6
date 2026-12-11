@@ -49,8 +49,13 @@ export function DriverScreen({ onNavigate }: DriverScreenProps) {
     }
   }
 
-  // Cargamos las rutas y buscamos la unidad del chofer al montar
+  // Cargamos las rutas y buscamos la unidad del chofer al montar (solo si es CHOFER real)
   useEffect(() => {
+    if (currentUser?.tipo !== "CHOFER") {
+      stopDriverTracking()
+      onNavigate?.("marketplace")
+      return
+    }
     fetchRoutes()
     fetchMyUnit()
     fetchRequestedTrips()
@@ -58,7 +63,7 @@ export function DriverScreen({ onNavigate }: DriverScreenProps) {
       fetchRequestedTrips()
     }, 15000)
     return () => clearInterval(interval)
-  }, [fetchRoutes, fetchRequestedTrips, accessToken])
+  }, [currentUser?.tipo, fetchRoutes, fetchRequestedTrips, accessToken, stopDriverTracking, onNavigate])
 
   const fetchMyUnit = async () => {
     if (!accessToken) return
@@ -112,8 +117,13 @@ export function DriverScreen({ onNavigate }: DriverScreenProps) {
     }
   }
 
+  // Bloquear por completo el renderizado si el usuario no tiene rol CHOFER
+  if (currentUser?.tipo !== "CHOFER") {
+    return null
+  }
+
   // Verificar si el chofer necesita KYC
-  if (currentUser?.tipo === "CHOFER" && currentUser?.kyc_status !== 'APPROVED') {
+  if (currentUser?.kyc_status !== 'APPROVED') {
     return <DriverKycScreen user={currentUser} onNavigate={onNavigate} />
   }
 

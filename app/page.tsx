@@ -68,6 +68,7 @@ type ActiveTab =
 export default function Home() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("marketplace")
   const previousTabBeforeGoRef = useRef<ActiveTab>("marketplace")
+  const prevUserIdRef = useRef<number | null>(null)
   const [isHydrated, setIsHydrated] = useState(false)
 
   useEffect(() => {
@@ -133,17 +134,22 @@ export default function Home() {
       setAuthView(authParam);
     }
     const returnTab = sessionStorage.getItem("palenque_return_tab") as ActiveTab;
+    const currentTipo = useAppStore.getState().currentUser?.tipo;
+    const isRestrictedDriverTab = (t: string | null) =>
+      (t === "conductor" || t === "kyc") && Boolean(currentTipo && currentTipo !== "CHOFER");
 
     if (tabParam) {
-      setActiveTab(tabParam);
-      sessionStorage.setItem("palenque-active-tab", tabParam);
+      const safeTab: ActiveTab = isRestrictedDriverTab(tabParam) ? "marketplace" : tabParam;
+      setActiveTab(safeTab);
+      sessionStorage.setItem("palenque-active-tab", safeTab);
       sessionStorage.removeItem("palenque_return_tab");
       const url = new URL(window.location.href);
       url.searchParams.delete("tab");
       window.history.replaceState({}, document.title, url.pathname + (url.search ? url.search : ""));
     } else if (returnTab) {
-      setActiveTab(returnTab);
-      sessionStorage.setItem("palenque-active-tab", returnTab);
+      const safeReturn: ActiveTab = isRestrictedDriverTab(returnTab) ? "marketplace" : returnTab;
+      setActiveTab(safeReturn);
+      sessionStorage.setItem("palenque-active-tab", safeReturn);
       sessionStorage.removeItem("palenque_return_tab");
     }
   }, []);
@@ -155,9 +161,69 @@ export default function Home() {
   const [showChoferModal, setShowChoferModal] = useState(false)
   const [isDesktopSidebarCollapsed, setIsDesktopSidebarCollapsed] = useState(true)
 
+  // Purga automática de pestañas y GPS fantasma al cerrar sesión, cambiar de cuenta o cambiar de rol
+  useEffect(() => {
+    if (!isAuthenticated) {
+      prevUserIdRef.current = null
+      if (activeTab !== "marketplace") {
+        setActiveTab("marketplace")
+      }
+      setShowChoferModal(false)
+      useAppStore.getState().stopDriverTracking()
+      return
+    }
+
+    const uid = currentUser?.id ? Number(currentUser.id) : null
+    if (uid && prevUserIdRef.current !== null && prevUserIdRef.current !== uid) {
+      prevUserIdRef.current = uid
+      if (typeof window !== "undefined") {
+        sessionStorage.removeItem("palenque-active-tab")
+        sessionStorage.removeItem("palenque_return_tab")
+      }
+      if (currentUser?.tipo !== "CHOFER") {
+        useAppStore.getState().stopDriverTracking()
+        setActiveTab("marketplace")
+      }
+      return
+    }
+    if (uid) {
+      prevUserIdRef.current = uid
+    }
+
+    // Guardia estricta por rol sobre la pestaña activa
+    if ((activeTab === "conductor" || activeTab === "kyc") && uid && currentUser?.tipo !== "CHOFER") {
+      useAppStore.getState().stopDriverTracking()
+      if (typeof window !== "undefined") {
+        sessionStorage.removeItem("palenque-active-tab")
+      }
+      setActiveTab("marketplace")
+      return
+    }
+
+    if (
+      (activeTab === "recepcion" || activeTab === "reception") &&
+      uid &&
+      (currentUser?.tipo === "CHOFER" ||
+        !(currentUser?.es_recepcion || currentUser?.es_aliado || currentUser?.tipo === "ALIADO"))
+    ) {
+      setActiveTab("marketplace")
+    }
+  }, [
+    isAuthenticated,
+    currentUser?.id,
+    currentUser?.tipo,
+    currentUser?.es_recepcion,
+    currentUser?.es_aliado,
+    activeTab,
+  ])
+
   // Mostrar modal de bienvenida explicativo únicamente a choferes con KYC sin verificar (UNVERIFIED)
   useEffect(() => {
-    if (currentUser?.tipo === 'CHOFER' && (currentUser?.kyc_status === 'UNVERIFIED' || !currentUser?.kyc_status)) {
+    if (currentUser?.tipo !== 'CHOFER') {
+      setShowChoferModal(false)
+      return
+    }
+    if (currentUser?.kyc_status === 'UNVERIFIED' || !currentUser?.kyc_status) {
       const dismissed = sessionStorage.getItem('chofer-modal-dismissed')
       if (!dismissed) {
         setShowChoferModal(true)
@@ -346,11 +412,13 @@ export default function Home() {
           />
         )}
 
-        {/* Panel del Conductor */}
-        {activeTab === "conductor" && <DriverScreen onNavigate={(tab) => setActiveTab(tab as ActiveTab)} />}
+        {/* Panel del Conductor (exclusivo para CHOFER) */}
+        {activeTab === "conductor" && currentUser?.tipo === "CHOFER" && <DriverScreen onNavigate={(tab) => setActiveTab(tab as ActiveTab)} />}
 
-        {/* Panel de Recepción (Comercios y Personal Autorizado) */}
-        {(activeTab === "recepcion" || activeTab === "reception") && (
+        {/* Panel de Recepción (Comercios y Personal Autorizado, nunca CHOFER) */}
+        {(activeTab === "recepcion" || activeTab === "reception") &&
+          currentUser?.tipo !== "CHOFER" &&
+          (currentUser?.es_recepcion || currentUser?.es_aliado || currentUser?.tipo === "ALIADO") && (
           <ReceptionScreen onNavigate={(tab) => setActiveTab(tab as ActiveTab)} />
         )}
         
@@ -361,7 +429,7 @@ export default function Home() {
           </div>
         )}
         {activeTab === "profile" && <ProfileScreen onNavigateToBilling={handleNavigateToBilling} onNavigateToSettings={(tab) => setActiveTab(tab as ActiveTab)} />}
-        {activeTab === "kyc" && <DriverKycScreen user={currentUser} onNavigate={(tab) => setActiveTab(tab as ActiveTab)} />}
+        {activeTab === "kyc" && currentUser?.tipo === "CHOFER" && <DriverKycScreen user={currentUser} onNavigate={(tab) => setActiveTab(tab as ActiveTab)} />}
         {activeTab === "favoritos" && <FavoritesScreen onBack={() => setActiveTab("profile")} />}
         {activeTab === "recomendaciones" && <RecommendationsScreen onBack={() => setActiveTab("profile")} />}
         {activeTab === "billing" && <BillingScreen onBack={handleBack} />}

@@ -1707,17 +1707,21 @@ export const useAppStore = create<AppState>()(
 
 
 
-            const isAliado = Boolean(data.es_aliado || data.tipo === 'ALIADO' || data.plan);
+            const isChofer = data.tipo === 'CHOFER';
 
-            const isChofer = Boolean(data.es_chofer || data.tipo === 'CHOFER');
+            const isAliado = Boolean(!isChofer && data.tipo === 'ALIADO' && data.plan);
 
-            const resolvedPlan = data.plan || (isAliado ? "Bronce" : undefined);
+            const resolvedPlan = (!isChofer && data.plan) ? data.plan : undefined;
 
+            if (!isChofer && get().isDriverTracking) {
+              get().stopDriverTracking();
+            }
 
+            let baseIntentions = isDifferentUser
+              ? { isTraveler: true, wantsToLeadPools: false, isBusinessOwner: false, wantsToDrive: false }
+              : get().userIntentions;
 
-            let baseIntentions = get().userIntentions;
-
-            if (typeof window !== "undefined") {
+            if (!isDifferentUser && typeof window !== "undefined") {
 
               try {
 
@@ -1729,17 +1733,15 @@ export const useAppStore = create<AppState>()(
 
             }
 
-
-
             const updatedIntentions = {
 
               ...baseIntentions,
 
               isTraveler: baseIntentions.isTraveler !== undefined ? baseIntentions.isTraveler : true,
 
-              isBusinessOwner: isAliado ? true : Boolean(baseIntentions.isBusinessOwner),
+              isBusinessOwner: isChofer ? false : (isAliado ? true : Boolean(baseIntentions.isBusinessOwner)),
 
-              wantsToDrive: isChofer ? true : Boolean(baseIntentions.wantsToDrive),
+              wantsToDrive: isAliado ? false : (isChofer ? true : Boolean(baseIntentions.wantsToDrive)),
 
             };
 
@@ -1800,6 +1802,8 @@ export const useAppStore = create<AppState>()(
               },
 
               userPlan: (resolvedPlan || "Plan Gratis") as any,
+
+              requestedTrips: isChofer ? state.requestedTrips : [],
 
               bookings: isDifferentUser ? [] : state.bookings.filter(b => b.userId === data.id || (!b.userId && b.userEmail === data.email)),
 
@@ -2601,9 +2605,23 @@ export const useAppStore = create<AppState>()(
 
 
 
-            const isAliadoLogin = Boolean(data.user.es_aliado || data.user.tipo === 'ALIADO' || data.user.plan);
-            const isChoferLogin = Boolean(data.user.es_chofer || data.user.tipo === 'CHOFER');
-            const resolvedPlanLogin = data.user.plan || (isAliadoLogin ? "Bronce" : undefined);
+            const isChoferLogin = data.user.tipo === 'CHOFER';
+            const isAliadoLogin = Boolean(!isChoferLogin && data.user.tipo === 'ALIADO' && data.user.plan);
+            const resolvedPlanLogin = (!isChoferLogin && data.user.plan) ? data.user.plan : undefined;
+            if (!isChoferLogin && get().isDriverTracking) {
+              get().stopDriverTracking();
+            }
+            const loginIntentions = {
+              isTraveler: true,
+              wantsToLeadPools: isDifferentUser ? false : Boolean(get().userIntentions?.wantsToLeadPools),
+              isBusinessOwner: isChoferLogin ? false : isAliadoLogin,
+              wantsToDrive: isAliadoLogin ? false : isChoferLogin,
+            };
+            if (typeof window !== "undefined") {
+              try {
+                localStorage.setItem("palenque_user_intentions", JSON.stringify(loginIntentions));
+              } catch (e) {}
+            }
 
             set(state => ({ 
 
@@ -2614,6 +2632,10 @@ export const useAppStore = create<AppState>()(
               refreshToken: data.refresh,
 
               userPlan: (resolvedPlanLogin || "Plan Gratis") as any,
+
+              userIntentions: loginIntentions,
+
+              requestedTrips: isChoferLogin ? state.requestedTrips : [],
 
               currentUser: {
 
@@ -2720,9 +2742,23 @@ export const useAppStore = create<AppState>()(
 
 
 
-            const isAliadoLogin = Boolean(data.user.es_aliado || data.user.tipo === 'ALIADO' || data.user.plan);
-            const isChoferLogin = Boolean(data.user.es_chofer || data.user.tipo === 'CHOFER');
-            const resolvedPlanLogin = data.user.plan || (isAliadoLogin ? "Bronce" : undefined);
+            const isChoferLogin = data.user.tipo === 'CHOFER';
+            const isAliadoLogin = Boolean(!isChoferLogin && data.user.tipo === 'ALIADO' && data.user.plan);
+            const resolvedPlanLogin = (!isChoferLogin && data.user.plan) ? data.user.plan : undefined;
+            if (!isChoferLogin && get().isDriverTracking) {
+              get().stopDriverTracking();
+            }
+            const loginIntentions = {
+              isTraveler: true,
+              wantsToLeadPools: isDifferentUser ? false : Boolean(get().userIntentions?.wantsToLeadPools),
+              isBusinessOwner: isChoferLogin ? false : isAliadoLogin,
+              wantsToDrive: isAliadoLogin ? false : isChoferLogin,
+            };
+            if (typeof window !== "undefined") {
+              try {
+                localStorage.setItem("palenque_user_intentions", JSON.stringify(loginIntentions));
+              } catch (e) {}
+            }
 
             set(state => ({ 
 
@@ -2733,6 +2769,10 @@ export const useAppStore = create<AppState>()(
               refreshToken: data.refresh,
 
               userPlan: (resolvedPlanLogin || "Plan Gratis") as any,
+
+              userIntentions: loginIntentions,
+
+              requestedTrips: isChoferLogin ? state.requestedTrips : [],
 
               currentUser: {
 
@@ -2939,10 +2979,15 @@ export const useAppStore = create<AppState>()(
       logout: () => {
 
         try {
+          get().stopDriverTracking();
+        } catch (e) {}
+
+        try {
 
           if (typeof window !== "undefined") {
 
             localStorage.removeItem("palenquego-storage");
+            localStorage.removeItem("palenque_user_intentions");
 
             sessionStorage.clear();
 
@@ -2963,6 +3008,25 @@ export const useAppStore = create<AppState>()(
           accessToken: null,
 
           refreshToken: null,
+
+          userPlan: "Plan Gratis" as any,
+
+          userIntentions: {
+            isTraveler: true,
+            wantsToLeadPools: false,
+            wantsToDrive: false,
+            isBusinessOwner: false,
+          },
+
+          requestedTrips: [],
+
+          isDriverTracking: false,
+
+          driverCurrentPos: null,
+
+          driverGpsCount: 0,
+
+          driverGpsError: null,
 
           currentUser: { 
 
@@ -3009,10 +3073,15 @@ export const useAppStore = create<AppState>()(
       clearAuth: () => {
 
         try {
+          get().stopDriverTracking();
+        } catch (e) {}
+
+        try {
 
           if (typeof window !== "undefined") {
 
             localStorage.removeItem("palenquego-storage");
+            localStorage.removeItem("palenque_user_intentions");
 
             sessionStorage.clear();
 
@@ -3027,6 +3096,25 @@ export const useAppStore = create<AppState>()(
           refreshToken: null,
 
           isAuthenticated: false,
+
+          userPlan: "Plan Gratis" as any,
+
+          userIntentions: {
+            isTraveler: true,
+            wantsToLeadPools: false,
+            wantsToDrive: false,
+            isBusinessOwner: false,
+          },
+
+          requestedTrips: [],
+
+          isDriverTracking: false,
+
+          driverCurrentPos: null,
+
+          driverGpsCount: 0,
+
+          driverGpsError: null,
 
           currentUser: { 
 
@@ -5582,7 +5670,10 @@ toggleFavoritePreference: (serviceId) =>
 
 
       fetchRequestedTrips: async () => {
-
+        if (get().currentUser?.tipo !== 'CHOFER') {
+          set({ requestedTrips: [] });
+          return;
+        }
         try {
 
           const response = await fetchWithAuth(`${API_BASE}/transport/routes/viajes-solicitados/`);
@@ -5593,6 +5684,8 @@ toggleFavoritePreference: (serviceId) =>
 
             set({ requestedTrips: Array.isArray(data) ? data : [] });
 
+          } else {
+            set({ requestedTrips: [] });
           }
 
         } catch (e) {
