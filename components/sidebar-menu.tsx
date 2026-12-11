@@ -164,7 +164,7 @@ export function SidebarMenu({ activeTab, onNavigate }: SidebarMenuProps) {
           )}
 
           {/* Sección de Recepción (Dueños y Personal Autorizado) */}
-          {(currentUser?.es_recepcion || currentUser?.es_aliado || currentUser?.tipo === "ALIADO" || (currentUser?.reception_stores?.length ?? 0) > 0) && (
+          {currentUser?.tipo !== "CHOFER" && (currentUser?.es_recepcion || currentUser?.es_aliado || currentUser?.tipo === "ALIADO" || (currentUser?.reception_stores?.length ?? 0) > 0) && (
             <div className="mb-6 p-3.5 bg-[#eaf0e2]/70 dark:bg-[#105238]/15 rounded-2xl border border-[#aeb6a1]/60 shadow-2xs">
               <div className="flex items-center justify-between mb-2 px-1">
                 <span className="text-[11px] font-black uppercase tracking-wider text-[#105238] dark:text-[#8ee01a]">

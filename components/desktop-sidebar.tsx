@@ -367,7 +367,7 @@ export function DesktopSidebar({ activeTab, onNavigate, onToggleCollapse }: Desk
         )}
 
         {/* Sección de Recepción (Dueños y Personal Autorizado) */}
-        {(currentUser?.es_recepcion || currentUser?.es_aliado || currentUser?.tipo === "ALIADO" || (currentUser?.reception_stores?.length ?? 0) > 0) && (
+        {currentUser?.tipo !== "CHOFER" && (currentUser?.es_recepcion || currentUser?.es_aliado || currentUser?.tipo === "ALIADO" || (currentUser?.reception_stores?.length ?? 0) > 0) && (
           <div className="mb-6 p-3 bg-[#f7f8fa] dark:bg-card rounded-2xl border border-slate-200/80">
             <div className="flex items-center justify-between mb-2 px-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">

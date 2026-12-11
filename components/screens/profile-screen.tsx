@@ -88,6 +88,10 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
   }, [fetchMyBookings])
 
   useEffect(() => {
+    if (currentUser?.tipo === "CHOFER") {
+      setMyStores([])
+      return
+    }
     const token = accessToken || (typeof window !== "undefined" ? localStorage.getItem("access_token") : null)
     if (!token) return
     let active = true
@@ -104,21 +108,22 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
     return () => {
       active = false
     }
-  }, [accessToken])
+  }, [accessToken, currentUser?.tipo])
 
-  const isAliadoUser = Boolean(
-    currentUser?.tipo === "ALIADO" || 
-    currentUser?.es_aliado || 
-    (currentUser as any)?.is_aliado ||
-    currentUser?.plan
-  )
   const isChoferUser = Boolean(
     currentUser?.tipo === "CHOFER" || 
     currentUser?.es_chofer || 
     (currentUser as any)?.is_chofer
   )
-  const isBusinessActive = Boolean(userIntentions?.isBusinessOwner || isAliadoUser)
-  const isDriverActive = Boolean(userIntentions?.wantsToDrive || isChoferUser)
+  const isAliadoUser = !isChoferUser && Boolean(
+    (currentUser?.tipo === "ALIADO" || 
+    currentUser?.es_aliado || 
+    (currentUser as any)?.is_aliado) &&
+    currentUser?.plan
+  )
+  const isChoferApproved = currentUser?.kyc_status === "APPROVED"
+  const isBusinessActive = !isChoferUser && Boolean(userIntentions?.isBusinessOwner || isAliadoUser)
+  const isDriverActive = !isAliadoUser && Boolean(userIntentions?.wantsToDrive || isChoferUser)
 
   useEffect(() => {
     if (isAliadoUser && !userIntentions?.isBusinessOwner) {
@@ -126,6 +131,12 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
     }
     if (isChoferUser && !userIntentions?.wantsToDrive) {
       setUserIntentions({ wantsToDrive: true })
+    }
+    if (isChoferUser && userIntentions?.isBusinessOwner) {
+      setUserIntentions({ isBusinessOwner: false })
+    }
+    if (isAliadoUser && userIntentions?.wantsToDrive) {
+      setUserIntentions({ wantsToDrive: false })
     }
   }, [isAliadoUser, isChoferUser, userIntentions?.isBusinessOwner, userIntentions?.wantsToDrive, setUserIntentions])
 
@@ -289,16 +300,21 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
               <div className="flex-1">
                 <h2 className="text-lg font-semibold text-foreground">{currentUser.name}</h2>
                 <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                  {(currentUser.tipo === "ALIADO" || currentUser.es_aliado) && (
+                  {isAliadoUser && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
                       <Building2 className="w-3 h-3" />
                       <span>Aliado Comercial{currentUser.plan ? ` • ${currentUser.plan}` : ''}</span>
                     </span>
                   )}
-                  {(currentUser.tipo === "CHOFER" || currentUser.es_chofer) && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                  {isChoferUser && (
+                    <span className={cn(
+                      "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                      isChoferApproved
+                        ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-300 dark:border-amber-800"
+                        : "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300 border-blue-300 dark:border-blue-800"
+                    )}>
                       <Car className="w-3 h-3" />
-                      <span>Conductor Oficial</span>
+                      <span>{isChoferApproved ? "Conductor Oficial" : "Chofer en Revisión"}</span>
                     </span>
                   )}
                   {userIntentions?.isTraveler && (
@@ -431,7 +447,7 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
             </div>
           )}
 
-          {myStores.length > 0 && (
+          {!isChoferUser && isAliadoUser && myStores.length > 0 && (
             <div className="mt-4 bg-card/95 backdrop-blur-md border border-border rounded-2xl p-4 shadow-md">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
@@ -558,7 +574,13 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
             {/* Chofer */}
             <button
               type="button"
-              onClick={() => setUserIntentions({ wantsToDrive: !isDriverActive })}
+              onClick={() => {
+                if (isAliadoUser) {
+                  toast({ title: "Cuenta Comercial Activa", description: "Un dueño de tienda no puede activar modo Chofer en la misma cuenta." })
+                  return
+                }
+                setUserIntentions({ wantsToDrive: !isDriverActive })
+              }}
               className={`p-2.5 rounded-xl border text-left transition-all flex flex-col gap-1.5 cursor-pointer ${
                 isDriverActive
                   ? "bg-emerald-500/10 border-emerald-500 text-emerald-900 dark:text-emerald-300"
@@ -571,14 +593,20 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
               </div>
               <span className="text-xs font-bold leading-tight">Conductor</span>
               <span className="text-[10px] opacity-80 leading-none">
-                {isChoferUser ? "Conductor Oficial" : "Tengo vehículo"}
+                {isChoferUser ? (isChoferApproved ? "Conductor Oficial" : "Chofer en Revisión") : "Tengo vehículo"}
               </span>
             </button>
 
             {/* Negocio */}
             <button
               type="button"
-              onClick={() => setUserIntentions({ isBusinessOwner: !isBusinessActive })}
+              onClick={() => {
+                if (isChoferUser) {
+                  toast({ title: "Modo Conductor Activo", description: "Un chofer solo es chofer y no administra tiendas en la misma cuenta." })
+                  return
+                }
+                setUserIntentions({ isBusinessOwner: !isBusinessActive })
+              }}
               className={`p-2.5 rounded-xl border text-left transition-all flex flex-col gap-1.5 cursor-pointer ${
                 isBusinessActive
                   ? "bg-emerald-500/10 border-emerald-500 text-emerald-900 dark:text-emerald-300"
@@ -591,7 +619,7 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
               </div>
               <span className="text-xs font-bold leading-tight">Negocio</span>
               <span className="text-[10px] opacity-80 leading-none">
-                {isAliadoUser ? "Aliado Activo" : "Transporte / Hotel"}
+                {isAliadoUser ? "Aliado Activo" : isChoferUser ? "Solo cuentas comerciales" : "Transporte / Hotel"}
               </span>
             </button>
           </div>
@@ -710,7 +738,7 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
                 </p>
               </div>
               <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2 w-full lg:w-auto shrink-0">
-                {currentUser?.tipo === "ALIADO" ? (
+                {isAliadoUser ? (
                   <Button
                     size="sm"
                     onClick={() => {
