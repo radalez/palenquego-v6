@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Lock, Mail, AlertCircle, Eye, EyeOff, MapPin, Users, Tent, Compass, Check, KeyRound, ShieldCheck, RefreshCw, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -23,6 +23,11 @@ export function LoginScreen({ onLoginSuccess, onShowRegister }: LoginScreenProps
   const [rememberMe, setRememberMe] = useState(true)
   const [error, setError] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+
+  const mobileEmailRef = useRef<HTMLInputElement>(null)
+  const mobilePassRef = useRef<HTMLInputElement>(null)
+  const desktopEmailRef = useRef<HTMLInputElement>(null)
+  const desktopPassRef = useRef<HTMLInputElement>(null)
 
   // Modal de recuperación / creación de contraseña (funciona también para cuentas de Google)
   const [showResetModal, setShowResetModal] = useState(false)
@@ -136,9 +141,28 @@ export function LoginScreen({ onLoginSuccess, onShowRegister }: LoginScreenProps
 
   const handleLogin = async () => {
     setError("")
+    const effectiveUser = (
+      username ||
+      desktopEmailRef.current?.value ||
+      mobileEmailRef.current?.value ||
+      ""
+    ).trim()
+    const effectivePass =
+      password ||
+      desktopPassRef.current?.value ||
+      mobilePassRef.current?.value ||
+      ""
+
+    if (!effectiveUser || !effectivePass) {
+      setError("Por favor ingresa tu correo electrónico y contraseña.")
+      return
+    }
+    if (effectiveUser !== username) setUsername(effectiveUser)
+    if (effectivePass !== password) setPassword(effectivePass)
+
     setIsLoading(true)
 
-    const success = await login(username, password)
+    const success = await login(effectiveUser, effectivePass)
     setIsLoading(false)
 
     if (success) {
@@ -182,8 +206,11 @@ export function LoginScreen({ onLoginSuccess, onShowRegister }: LoginScreenProps
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <Input
+                  ref={mobileEmailRef}
                   id="username"
+                  name="email"
                   type="email"
+                  autoComplete="email"
                   placeholder="ejemplo@correo.com"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
@@ -199,8 +226,11 @@ export function LoginScreen({ onLoginSuccess, onShowRegister }: LoginScreenProps
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <Input
+                  ref={mobilePassRef}
                   id="password"
+                  name="password"
                   type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
                   placeholder="••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -236,7 +266,7 @@ export function LoginScreen({ onLoginSuccess, onShowRegister }: LoginScreenProps
 
             <Button
               onClick={handleLogin}
-              disabled={isLoading || !username || !password}
+              disabled={isLoading}
               className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-base mt-2"
             >
               {isLoading ? (
@@ -431,7 +461,11 @@ export function LoginScreen({ onLoginSuccess, onShowRegister }: LoginScreenProps
                   <div className="relative">
                     <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#105238]" />
                     <input
+                      ref={desktopEmailRef}
+                      id="desktop-email"
+                      name="email"
                       type="email"
+                      autoComplete="email"
                       placeholder="Correo electrónico"
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
@@ -444,7 +478,11 @@ export function LoginScreen({ onLoginSuccess, onShowRegister }: LoginScreenProps
                   <div className="relative">
                     <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#105238]" />
                     <input
+                      ref={desktopPassRef}
+                      id="desktop-password"
+                      name="password"
                       type={showPassword ? "text" : "password"}
+                      autoComplete="current-password"
                       placeholder="Contraseña"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -499,7 +537,7 @@ export function LoginScreen({ onLoginSuccess, onShowRegister }: LoginScreenProps
                   {/* Botón Principal Iniciar sesión */}
                   <Button
                     onClick={handleLogin}
-                    disabled={isLoading || !username || !password}
+                    disabled={isLoading}
                     className="w-full h-12 rounded-full bg-[#105238] hover:bg-[#0c3e2b] text-white font-bold text-base shadow-md transition-all cursor-pointer"
                   >
                     {isLoading ? (

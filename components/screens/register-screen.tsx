@@ -14,7 +14,7 @@ interface RegisterScreenProps {
 }
 
 export function RegisterScreen({ onRegisterSuccess, onBackToLogin }: RegisterScreenProps) {
-  const [formData, setFormData] = useState({ password: "", email: "", first_name: "", telefono: "" })
+  const [formData, setFormData] = useState({ password: "", email: "", first_name: "", telefono: "", website_url: "" })
   const [showPassword, setShowPassword] = useState(false)
   const [step, setStep] = useState<"form" | "verify">("form")
   const [otpCode, setOtpCode] = useState("")
@@ -110,10 +110,36 @@ export function RegisterScreen({ onRegisterSuccess, onBackToLogin }: RegisterScr
             </button>
             <h2 className="text-xl font-bold text-[#105238] text-center mb-5">Crea tu cuenta</h2>
 
-            <div className="space-y-3.5">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                handleRegister()
+              }}
+              className="space-y-3.5"
+            >
+              {/* Campo trampa anti-bots (invisible para humanos) */}
+              <div
+                aria-hidden="true"
+                style={{ position: "absolute", left: "-9999px", width: "1px", height: "1px", overflow: "hidden" }}
+              >
+                <label htmlFor="register-website-url">Website</label>
+                <input
+                  id="register-website-url"
+                  name="website_url"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={formData.website_url}
+                  onChange={(e) => setFormData({ ...formData, website_url: e.target.value })}
+                />
+              </div>
+
               <div className="space-y-1.5">
-                <Label className="text-slate-600 text-xs font-semibold">Nombre Completo</Label>
+                <Label htmlFor="register-name" className="text-slate-600 text-xs font-semibold">Nombre Completo</Label>
                 <Input
+                  id="register-name"
+                  name="name"
+                  autoComplete="name"
                   placeholder="Ej: Enrique Pérez"
                   value={formData.first_name}
                   onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
@@ -122,11 +148,14 @@ export function RegisterScreen({ onRegisterSuccess, onBackToLogin }: RegisterScr
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-slate-600 text-xs font-semibold">Correo Electrónico</Label>
+                <Label htmlFor="register-email" className="text-slate-600 text-xs font-semibold">Correo Electrónico</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#105238]" />
                   <Input
+                    id="register-email"
+                    name="email"
                     type="email"
+                    autoComplete="email"
                     placeholder="ejemplo@correo.com"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -136,11 +165,14 @@ export function RegisterScreen({ onRegisterSuccess, onBackToLogin }: RegisterScr
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-slate-600 text-xs font-semibold">WhatsApp / Celular</Label>
+                <Label htmlFor="register-phone" className="text-slate-600 text-xs font-semibold">WhatsApp / Celular</Label>
                 <div className="relative">
                   <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#105238]" />
                   <Input
+                    id="register-phone"
+                    name="tel"
                     type="tel"
+                    autoComplete="tel"
                     placeholder="Ej: +503 7000-0000"
                     value={formData.telefono}
                     onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
@@ -150,15 +182,17 @@ export function RegisterScreen({ onRegisterSuccess, onBackToLogin }: RegisterScr
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-slate-600 text-xs font-semibold">Contraseña (mín. 8 caracteres)</Label>
+                <Label htmlFor="register-password" className="text-slate-600 text-xs font-semibold">Contraseña (mín. 8 caracteres)</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#105238]" />
                   <Input
+                    id="register-password"
+                    name="new-password"
                     type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     placeholder="••••••••"
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    onKeyDown={(e) => e.key === "Enter" && handleRegister()}
                     className="pl-10 pr-10 h-12 rounded-xl border-slate-200 bg-[#f8faf7]"
                   />
                   <button
@@ -179,8 +213,8 @@ export function RegisterScreen({ onRegisterSuccess, onBackToLogin }: RegisterScr
               )}
 
               <Button
-                onClick={handleRegister}
-                disabled={isLoading || !formData.first_name || !formData.email || !formData.password}
+                type="submit"
+                disabled={isLoading}
                 className="w-full h-12 rounded-full bg-[#105238] hover:bg-[#0c3e2b] text-white font-bold text-base mt-1 cursor-pointer"
               >
                 {isLoading ? (
@@ -192,6 +226,9 @@ export function RegisterScreen({ onRegisterSuccess, onBackToLogin }: RegisterScr
                   "Registrarme"
                 )}
               </Button>
+            </form>
+
+            <div className="space-y-3.5 mt-3.5">
 
               <div className="relative my-3">
                 <div className="absolute inset-0 flex items-center">
