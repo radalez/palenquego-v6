@@ -1,7 +1,8 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { X, Crown, Zap, Star, Gem, LogOut, ChevronRight, CreditCard, Bell, Shield, HelpCircle, Truck, Store, Map, Users, QrCode, Download, Check } from "lucide-react"
+import Link from "next/link"
+import { X, Crown, Zap, Star, Gem, LogOut, ChevronRight, CreditCard, Bell, Shield, HelpCircle, Truck, Store, Map, Users, QrCode, Download, Check, Sprout } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useAppStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
@@ -211,6 +212,17 @@ export function SidebarMenu({ activeTab, onNavigate }: SidebarMenuProps) {
                 </button>
               )
             })}
+            <Link
+              href="/hucha-palenque"
+              onClick={() => setMobileMenuOpen(false)}
+              className="w-full flex items-center justify-between p-3 rounded-lg bg-[#eaf0e2]/70 dark:bg-[#105238]/25 hover:bg-[#eaf0e2] transition-colors group"
+            >
+              <div className="flex items-center gap-3">
+                <Sprout className="w-4 h-4 text-[#105238] dark:text-[#8ee01a]" />
+                <span className="text-sm font-bold text-[#105238] dark:text-[#eaf0e2]">Hucha Palenque</span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-[#105238]" />
+            </Link>
           </div>
 
           {/* Sección Modo App / Descargar en Móvil (Nativo 1 clic en Android, Safari en iOS) */}

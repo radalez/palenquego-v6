@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import Link from "next/link"
 import {
   Store,
   Users,
@@ -26,6 +27,7 @@ import {
   Check,
   Heart,
   MoreHorizontal,
+  Sprout,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useAppStore } from "@/lib/store"
@@ -141,6 +143,17 @@ export function DesktopFloatingIconRail({
           </button>
         )
       })}
+
+      <Link
+        href="/hucha-palenque"
+        className="group relative w-11 h-11 rounded-2xl flex items-center justify-center text-[#105238] bg-[#eaf0e2]/80 hover:bg-[#105238] hover:text-[#8ee01a] transition-all cursor-pointer"
+        aria-label="Hucha Palenque"
+      >
+        <Sprout className="w-5 h-5 stroke-[2]" />
+        <span className="pointer-events-none opacity-0 group-hover:opacity-100 group-hover:translate-x-0 -translate-x-1 transition-all duration-150 absolute left-full ml-3 bg-neutral-900/95 text-white text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap shadow-lg border border-white/10 z-50">
+          Hucha Palenque
+        </span>
+      </Link>
 
       <div className="w-7 h-px bg-slate-200 my-0.5" />
 
@@ -418,6 +431,18 @@ export function DesktopSidebar({ activeTab, onNavigate, onToggleCollapse }: Desk
                 </button>
               )
             })}
+            <Link
+              href="/hucha-palenque"
+              className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl transition-colors text-sm text-[#105238] dark:text-[#8ee01a] bg-[#eaf0e2]/65 dark:bg-[#105238]/25 hover:bg-[#eaf0e2] font-bold"
+            >
+              <span className="flex items-center gap-3">
+                <Sprout className="w-5 h-5 text-[#105238] dark:text-[#8ee01a]" />
+                Hucha Palenque
+              </span>
+              <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white/80 dark:bg-black/25 border border-[#aeb6a1]/50">
+                Impacto
+              </span>
+            </Link>
           </div>
         </div>
 

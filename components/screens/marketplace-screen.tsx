@@ -55,6 +55,7 @@ import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar"
 import { cn } from "@/lib/utils"
 import { useAppStore, type Service, DEFAULT_STORE_COVER, API_BASE, fetchWithAuth, getProxyImage } from "@/lib/store"
+import { HuchaCounterCard } from "@/components/hucha-counter-card"
 import { BookingModal } from "@/components/booking-modal"
 import { HeaderWithMenu } from "@/components/header-with-menu"
 import { RatingModal } from "@/components/rating-modal"
@@ -4670,6 +4671,9 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
                       Ver todas las experiencias
                     </Button>
                   </div>
+                )}
+                {openCommentsId === null && !effectiveSearchQuery && (
+                  <HuchaCounterCard />
                 )}
                 {visibleBatchServices.map((service, serviceIdx) => {
                   const hasFlashOffer = Boolean(
