@@ -1064,86 +1064,85 @@ let driverLastSendTs = 0;
 
 
 
-// --- REFRESH TOKEN INTERCEPTOR ---
+// --- REFRESH TOKEN INTERCEPTOR (Single-Flight Mutex) ---
+
+let inFlightRefreshPromise: Promise<string | null> | null = null;
+
+const refreshAccessTokenSingleFlight = async (failedAccessToken: string): Promise<string | null> => {
+  const latest = useAppStore.getState();
+
+  // Si otra petición paralela ya renovó el accessToken mientras esta volaba, reutilizarlo sin refrescar de nuevo
+  if (latest.accessToken && latest.accessToken !== failedAccessToken) {
+    return latest.accessToken;
+  }
+
+  if (inFlightRefreshPromise) {
+    return inFlightRefreshPromise;
+  }
+
+  inFlightRefreshPromise = (async () => {
+    const { refreshToken: currentRefresh, logout } = useAppStore.getState();
+    if (!currentRefresh) {
+      return null;
+    }
+
+    try {
+      const refreshRes = await fetch(`${API_BASE}/auth/refresh/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh: currentRefresh }),
+      });
+
+      if (refreshRes.ok) {
+        const data = await refreshRes.json();
+        if (data?.access) {
+          useAppStore.setState({
+            accessToken: data.access,
+            refreshToken: data.refresh || currentRefresh,
+          });
+          return data.access as string;
+        }
+      } else if (refreshRes.status === 401 || refreshRes.status === 403) {
+        // Solo cerrar sesión si el refreshToken realmente expiró o fue revocado
+        logout();
+      }
+    } catch (e) {
+      // Error de red/señal temporal (ej. cambio Wi-Fi a 4G): no cerrar sesión
+      console.error("Error refreshing token:", e);
+    }
+    return null;
+  })().finally(() => {
+    inFlightRefreshPromise = null;
+  });
+
+  return inFlightRefreshPromise;
+};
 
 export const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
-
   const state = useAppStore.getState();
-
-  const { accessToken, refreshToken, logout } = state;
-
-  
+  const { accessToken } = state;
 
   if (!accessToken) {
-
     return fetch(url, options);
-
   }
-
-
 
   const headers = new Headers(options.headers || {});
-
   if (!headers.has('Authorization')) {
-
     headers.set('Authorization', `Bearer ${accessToken}`);
-
   }
-
-
 
   let response = await fetch(url, { ...options, headers });
 
-
-
-  if (response.status === 401 && refreshToken) {
-
-    try {
-
-      const refreshRes = await fetch(`${API_BASE}/auth/refresh/`, {
-
-        method: 'POST',
-
-        headers: { 'Content-Type': 'application/json' },
-
-        body: JSON.stringify({ refresh: refreshToken }),
-
-      });
-
-
-
-      if (refreshRes.ok) {
-
-        const data = await refreshRes.json();
-
-        useAppStore.setState({ 
-
-          accessToken: data.access,
-
-          refreshToken: data.refresh || refreshToken
-
-        });
-
-        headers.set('Authorization', `Bearer ${data.access}`);
-
-        response = await fetch(url, { ...options, headers });
-
-      } else {
-
-        logout();
-
-      }
-
-    } catch (e) {
-
-      console.error("Error refreshing token:", e);
-
+  if (response.status === 401) {
+    const newAccessToken = await refreshAccessTokenSingleFlight(accessToken);
+    if (newAccessToken) {
+      const retryHeaders = new Headers(options.headers || {});
+      retryHeaders.set('Authorization', `Bearer ${newAccessToken}`);
+      response = await fetch(url, { ...options, headers: retryHeaders });
     }
-
   }
 
   return response;
-
 };
 
 
@@ -1815,9 +1814,9 @@ export const useAppStore = create<AppState>()(
 
             }));
 
-          } else if (res.status === 401 || res.status === 403 || res.status === 404) {
+          } else if (res.status === 404 || ((res.status === 401 || res.status === 403) && !get().accessToken)) {
 
-            // Usuario borrado de la BD o token expirado: PURGA TOTAL INMEDIATA
+            // Usuario borrado de la BD o sesión definitivamente expirada: PURGA TOTAL INMEDIATA
 
             console.warn("Usuario no encontrado en el servidor. Purgando sesión fantasma.");
 
