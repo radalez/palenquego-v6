@@ -84,7 +84,7 @@ const RAW_VIDEO_URLS = [
   "https://res.cloudinary.com/de4vznty1/video/upload/v1797176963/Subir_-_caba%C3%B1a_6.mp4",
   "https://res.cloudinary.com/de4vznty1/video/upload/v1795962622/caba%C3%B1a-7.mp4",
   "https://res.cloudinary.com/de4vznty1/video/upload/v1797103576/caba%C3%B1a-8-2.mp4",
-  "https://res.cloudinary.com/de4vznty1/video/upload/v1797106679/caba%C3%B1a-9-2.mp4",
+  "https://res.cloudinary.com/de4vznty1/video/upload/v1797177421/caba%C3%B1a_9_letras_buenas.mp4",
 ] as const
 
 export const SYSTEM_VIDEO_ITEMS: SystemVideoItem[] = [
