@@ -282,6 +282,7 @@ export default function MomentoPublicPage({ params }: MomentoPublicPageProps) {
         onExecuteAction={handleExecuteAction}
         onOpenBusiness={(storeId) => router.push(`/b/${storeId}`)}
         onMarkViewed={handleMarkViewed}
+        onDeleted={() => router.push("/")}
       />
 
       {/* Aviso flotante de acción (por encima del visor z-[99999]) */}

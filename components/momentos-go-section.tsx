@@ -32,6 +32,8 @@ import {
   MessageCircle,
   Mail,
   Link2,
+  Pencil,
+  Trash2,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -80,6 +82,7 @@ export interface MomentoGoItem {
   visto?: boolean
   download_watermarked_url?: string | null
   share_url?: string | null
+  can_manage?: boolean
   creado_el: string
 }
 
@@ -571,6 +574,8 @@ interface MomentosGoViewerModalProps {
   onExecuteAction: (item: MomentoGoItem) => void
   onOpenBusiness: (storeId: number) => void
   onMarkViewed: (id: number) => void
+  onEdit?: (item: MomentoGoItem) => void
+  onDeleted?: (deletedId: number) => void
 }
 
 export function MomentosGoViewerModal({
@@ -581,7 +586,10 @@ export function MomentosGoViewerModal({
   onExecuteAction,
   onOpenBusiness,
   onMarkViewed,
+  onEdit,
+  onDeleted,
 }: MomentosGoViewerModalProps) {
+  const { currentUser, accessToken } = useAppStore()
   const [muted, setMuted] = useState(false)
   const [photoIdx, setPhotoIdx] = useState(0)
   const [isDesktop, setIsDesktop] = useState(() =>
@@ -590,6 +598,9 @@ export function MomentosGoViewerModal({
   const [showShareMenu, setShowShareMenu] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
   const [downloadingWm, setDownloadingWm] = useState(false)
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const touchStartY = useRef<number | null>(null)
   const wheelLock = useRef<number>(0)
 
@@ -609,6 +620,8 @@ export function MomentosGoViewerModal({
     setPhotoIdx(0)
     setShowShareMenu(false)
     setCopiedLink(false)
+    setConfirmDeleteId(null)
+    setDeleteError(null)
     onMarkViewed(item.id)
   }, [item?.id])
 
@@ -628,6 +641,40 @@ export function MomentosGoViewerModal({
   }, [activeIndex, momentos.length, onChangeIndex, onClose])
 
   if (activeIndex === null || !item || typeof document === "undefined") return null
+
+  const canManage = Boolean(
+    item.can_manage ||
+      (currentUser?.id && item.autor && Number(currentUser.id) === Number(item.autor))
+  )
+
+  const handleConfirmDelete = async () => {
+    const token =
+      accessToken || (typeof window !== "undefined" ? localStorage.getItem("access_token") : null)
+    if (!token) {
+      setDeleteError("Inicia sesión para eliminar este Momento Go.")
+      return
+    }
+    setDeleting(true)
+    setDeleteError(null)
+    try {
+      const res = await fetch(`${API_BASE}/stores/list/momentos/${item.id}/`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}))
+        setDeleteError(d.error || "No se pudo eliminar este Momento Go.")
+        return
+      }
+      const deletedId = item.id
+      setConfirmDeleteId(null)
+      onDeleted?.(deletedId)
+    } catch {
+      setDeleteError("Error de conexión al eliminar.")
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   const meta = getMomentoMeta(item.modalidad)
   const MetaIcon = meta.icon
@@ -790,6 +837,31 @@ export function MomentosGoViewerModal({
             </span>
           </div>
           <div className="flex items-center gap-2">
+            {canManage && onEdit && (
+              <button
+                type="button"
+                onClick={() => onEdit(item)}
+                className="w-9 h-9 rounded-full bg-black/60 backdrop-blur-md hover:bg-black/80 text-white border border-white/20 flex items-center justify-center shadow-lg cursor-pointer"
+                aria-label="Editar Momento Go"
+                title="Editar"
+              >
+                <Pencil className="w-4 h-4" />
+              </button>
+            )}
+            {canManage && onDeleted && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDeleteError(null)
+                  setConfirmDeleteId(item.id)
+                }}
+                className="w-9 h-9 rounded-full bg-black/60 backdrop-blur-md hover:bg-red-600/80 text-white border border-white/20 flex items-center justify-center shadow-lg cursor-pointer"
+                aria-label="Eliminar Momento Go"
+                title="Eliminar"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            )}
             {item.es_video && !getYouTubeEmbedUrl(item.media_cloudinary_url) && (
               <button
                 type="button"
@@ -1022,13 +1094,40 @@ export function MomentosGoViewerModal({
                   )}
                   <h3 className="text-xl font-black text-white mt-1 leading-snug">{item.titulo}</h3>
                 </div>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white shrink-0 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {canManage && onEdit && (
+                    <button
+                      type="button"
+                      onClick={() => onEdit(item)}
+                      className="w-8 h-8 rounded-full bg-white/10 hover:bg-[#105238] flex items-center justify-center text-white transition-colors cursor-pointer"
+                      aria-label="Editar Momento Go"
+                      title="Editar Momento Go"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  {canManage && onDeleted && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleteError(null)
+                        setConfirmDeleteId(item.id)
+                      }}
+                      className="w-8 h-8 rounded-full bg-white/10 hover:bg-red-600 flex items-center justify-center text-white transition-colors cursor-pointer"
+                      aria-label="Eliminar Momento Go"
+                      title="Eliminar Momento Go"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white shrink-0 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
 
               <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
@@ -1156,6 +1255,54 @@ export function MomentosGoViewerModal({
         </div>
       </div>
       )}
+
+      {confirmDeleteId === item.id && (
+        <div
+          onClick={(e) => {
+            e.stopPropagation()
+            if (!deleting) setConfirmDeleteId(null)
+          }}
+          className="fixed inset-0 z-[140] bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl bg-[#181c1a] border border-white/15 p-5 text-white shadow-2xl space-y-3.5"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-red-500/20 border border-red-500/30 text-red-400 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="text-sm font-black text-white">¿Eliminar este Momento Go?</h4>
+                <p className="text-xs text-white/70 mt-0.5">Se quitará del feed de forma permanente.</p>
+              </div>
+            </div>
+            {deleteError && (
+              <p className="text-xs font-semibold text-red-300 bg-red-950/50 border border-red-500/30 rounded-xl p-2.5">
+                {deleteError}
+              </p>
+            )}
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setConfirmDeleteId(null)}
+                className="px-4 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={handleConfirmDelete}
+                className="px-4 h-9 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {deleting ? "Eliminando..." : "Eliminar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>,
     document.body
   )
@@ -1168,6 +1315,8 @@ interface MomentosGoCreateModalProps {
   services: Array<{ id: number; name: string; price: number; businessId?: number }>
   onCreated: (item: MomentoGoItem) => void
   onOpenPlans?: () => void
+  editingItem?: MomentoGoItem | null
+  onUpdated?: (item: MomentoGoItem) => void
 }
 
 export function MomentosGoCreateModal({
@@ -1177,6 +1326,8 @@ export function MomentosGoCreateModal({
   services,
   onCreated,
   onOpenPlans,
+  editingItem,
+  onUpdated,
 }: MomentosGoCreateModalProps) {
   const { currentUser, userPlan } = useAppStore()
   const [modalidad, setModalidad] = useState<"HISTORIA" | "DESAFIO" | "POOL" | "PROMO" | null>(null)
@@ -1226,6 +1377,27 @@ export function MomentosGoCreateModal({
       }
     }
   }, [mediaPreview])
+
+  useEffect(() => {
+    if (!open) return
+    if (editingItem) {
+      setModalidad(editingItem.modalidad)
+      setTitulo(editingItem.titulo || "")
+      setDescripcion(editingItem.descripcion || "")
+      setMediaFile(null)
+      setMediaPreview("")
+      setMediaUrl(editingItem.media_cloudinary_url || "")
+      setShowUrlInput(false)
+      setEsVideo(Boolean(editingItem.es_video))
+      setTiendaId(editingItem.tienda ? String(editingItem.tienda) : "")
+      setServicioId(editingItem.servicio ? String(editingItem.servicio) : "")
+      setMetaPersonas(
+        editingItem.pool_detalle?.meta_personas ? String(editingItem.pool_detalle.meta_personas) : "6"
+      )
+      setErrorMsg(null)
+      setLimitReached(false)
+    }
+  }, [open, editingItem])
 
   if (!open) return null
 
@@ -1343,6 +1515,11 @@ export function MomentosGoCreateModal({
       }
 
       let res: Response
+      const endpoint = editingItem
+        ? `${API_BASE}/stores/list/momentos/${editingItem.id}/`
+        : `${API_BASE}/stores/list/momentos/`
+      const method = editingItem ? "PATCH" : "POST"
+
       if (mediaFile && !finalUrl) {
         const fd = new FormData()
         fd.append("media_file", mediaFile)
@@ -1355,14 +1532,14 @@ export function MomentosGoCreateModal({
         if (modalidad === "POOL" || modalidad === "DESAFIO") {
           fd.append("meta_personas", metaPersonas || "6")
         }
-        res = await fetch(`${API_BASE}/stores/list/momentos/`, {
-          method: "POST",
+        res = await fetch(endpoint, {
+          method,
           headers: { Authorization: `Bearer ${accessToken}` },
           body: fd,
         })
       } else {
-        res = await fetch(`${API_BASE}/stores/list/momentos/`, {
-          method: "POST",
+        res = await fetch(endpoint, {
+          method,
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${accessToken}`,
@@ -1382,11 +1559,15 @@ export function MomentosGoCreateModal({
 
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setErrorMsg(data.error || "No se pudo publicar tu Momento.")
+        setErrorMsg(data.error || (editingItem ? "No se pudo actualizar tu Momento." : "No se pudo publicar tu Momento."))
         setLimitReached(Boolean(data.limit_reached))
         return
       }
-      onCreated(data)
+      if (editingItem && onUpdated) {
+        onUpdated(data)
+      } else {
+        onCreated(data)
+      }
       resetAll()
       onClose()
     } catch {
@@ -1428,10 +1609,10 @@ export function MomentosGoCreateModal({
             </button>
             <div>
               <h2 className="text-xl md:text-base font-black text-slate-900 dark:text-foreground leading-tight">
-                {modalidad ? "Tu Momento" : "Momentos Go"}
+                {editingItem ? "Editar Momento" : modalidad ? "Tu Momento" : "Momentos Go"}
               </h2>
               <p className="text-sm md:text-[11px] text-slate-600 dark:text-muted-foreground font-medium">
-                {modalidad ? "Personaliza y comparte" : "Elige qué quieres compartir"}
+                {editingItem ? "Actualiza los datos de tu publicación" : modalidad ? "Personaliza y comparte" : "Elige qué quieres compartir"}
               </p>
             </div>
           </div>
@@ -1624,7 +1805,9 @@ export function MomentosGoCreateModal({
               disabled={submitting}
               className="flex-[1.6] h-10 rounded-xl bg-[#105238] hover:bg-[#0c3e2b] text-white font-bold text-xs cursor-pointer"
             >
-              {submitting ? "Compartiendo..." : "Compartir Momento"}
+              {submitting
+                ? (editingItem ? "Guardando..." : "Compartiendo...")
+                : (editingItem ? "Guardar Cambios" : "Compartir Momento")}
             </Button>
           </div>
         )}

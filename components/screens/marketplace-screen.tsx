@@ -3794,6 +3794,7 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
     }, 5500)
   }
   const [showCreateMomentoModal, setShowCreateMomentoModal] = useState<boolean>(false)
+  const [editingMomento, setEditingMomento] = useState<MomentoGoItem | null>(null)
   const [viewedMomentosLocal, setViewedMomentosLocal] = useState<number[]>([])
 
   useEffect(() => {
@@ -7392,17 +7393,41 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
         onExecuteAction={handleMomentoAction}
         onOpenBusiness={(storeId) => router.push(`/b/${storeId}?from=marketplace`)}
         onMarkViewed={handleMarkMomentoViewed}
+        onEdit={(item) => {
+          setActiveMomentoViewerIdx(null)
+          setEditingMomento(item)
+          setShowCreateMomentoModal(true)
+        }}
+        onDeleted={(deletedId) => {
+          setMomentosGo((prev) => prev.filter((m) => m.id !== deletedId))
+          setActiveMomentoViewerIdx((prevIdx) => {
+            if (prevIdx === null) return null
+            const remaining = orderedMomentosGo.filter((m) => m.id !== deletedId)
+            if (remaining.length === 0) return null
+            return Math.min(prevIdx, remaining.length - 1)
+          })
+          showMomentoToast("Momento Go eliminado", "Tu publicación se quitó del feed.")
+        }}
       />
 
       <MomentosGoCreateModal
         open={showCreateMomentoModal}
-        onClose={() => setShowCreateMomentoModal(false)}
+        onClose={() => {
+          setShowCreateMomentoModal(false)
+          setEditingMomento(null)
+        }}
         accessToken={accessToken || (typeof window !== "undefined" ? localStorage.getItem("access_token") : null)}
         services={services}
+        editingItem={editingMomento}
         onOpenPlans={() => onNavigate?.("planes")}
         onCreated={(newItem) => {
           setMomentosGo((prev) => [newItem, ...prev])
           setActiveMomentoViewerIdx(0)
+        }}
+        onUpdated={(updatedItem) => {
+          setMomentosGo((prev) => prev.map((m) => (m.id === updatedItem.id ? updatedItem : m)))
+          setEditingMomento(null)
+          showMomentoToast("Momento Go actualizado", "Los cambios ya están visibles.")
         }}
       />
 
