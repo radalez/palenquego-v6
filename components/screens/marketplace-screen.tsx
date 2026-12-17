@@ -3809,9 +3809,12 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
   const fetchMomentosGo = async () => {
     try {
       const token = accessToken || (typeof window !== "undefined" ? localStorage.getItem("access_token") : null)
-      const res = await fetch(`${API_BASE}/stores/list/momentos/`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      })
+      let res = token
+        ? await fetchWithAuth(`${API_BASE}/stores/list/momentos/`, { cache: "no-store" })
+        : await fetch(`${API_BASE}/stores/list/momentos/`, { cache: "no-store" })
+      if (!res.ok && token) {
+        res = await fetch(`${API_BASE}/stores/list/momentos/`, { cache: "no-store" })
+      }
       if (res.ok) {
         const data = await res.json()
         if (Array.isArray(data?.momentos)) {
@@ -3831,6 +3834,14 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
 
   useEffect(() => {
     fetchMomentosGo()
+    if (typeof window === "undefined") return
+    const onFocus = () => fetchMomentosGo()
+    window.addEventListener("focus", onFocus)
+    const interval = setInterval(fetchMomentosGo, 60000)
+    return () => {
+      window.removeEventListener("focus", onFocus)
+      clearInterval(interval)
+    }
   }, [accessToken])
 
   const handleMarkMomentoViewed = (id: number) => {
