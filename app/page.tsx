@@ -35,7 +35,7 @@ import { PoolPaymentModal } from "@/components/pool-payment-modal"
 import { InstallPWABanner } from "@/components/install-pwa-banner"
 import { DesktopSidebar, DesktopFloatingIconRail } from "@/components/desktop-sidebar"
 import { useAppStore } from "@/lib/store"
-import { Truck, X, ChevronRight } from "lucide-react"
+import { Truck, X, ChevronRight, Store, Monitor, Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 type ActiveTab =
@@ -82,6 +82,7 @@ export default function Home() {
   const hasChosenIntentions = useAppStore((state) => state.hasChosenIntentions)
   const completeOnboarding = useAppStore((state) => state.completeOnboarding)
   const currentUser = useAppStore((state) => state.currentUser)
+  const userIntentions = useAppStore((state) => state.userIntentions)
   const fetchCurrentUser = useAppStore((state) => state.fetchCurrentUser)
 
   // Hidratación segura para evitar parpadeos de la pantalla de inicio de sesión
@@ -159,7 +160,44 @@ export default function Home() {
   const [showShareModal, setShowShareModal] = useState(false)
   const [showPaymentModal, setShowPaymentModal] = useState(false)
   const [showChoferModal, setShowChoferModal] = useState(false)
+  const [showBusinessBronceModal, setShowBusinessBronceModal] = useState(false)
   const [isDesktopSidebarCollapsed, setIsDesktopSidebarCollapsed] = useState(true)
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    const needsBronceActivation = Boolean(
+      isHydrated &&
+        isAuthenticated &&
+        hasCompletedOnboarding &&
+        hasChosenIntentions &&
+        !showOnboarding &&
+        userIntentions?.isBusinessOwner &&
+        currentUser?.tipo !== "CHOFER" &&
+        currentUser?.tipo !== "ALIADO" &&
+        !currentUser?.es_aliado &&
+        !currentUser?.plan &&
+        activeTab !== "planes"
+    )
+    if (!needsBronceActivation) {
+      setShowBusinessBronceModal(false)
+      return
+    }
+    const dismissed = sessionStorage.getItem("palenque_business_bronce_prompt_dismissed") === "true"
+    if (!dismissed) {
+      setShowBusinessBronceModal(true)
+    }
+  }, [
+    isHydrated,
+    isAuthenticated,
+    hasCompletedOnboarding,
+    hasChosenIntentions,
+    showOnboarding,
+    userIntentions?.isBusinessOwner,
+    currentUser?.tipo,
+    currentUser?.es_aliado,
+    currentUser?.plan,
+    activeTab,
+  ])
 
   // Purga automática de pestañas y GPS fantasma al cerrar sesión, cambiar de cuenta o cambiar de rol
   useEffect(() => {
@@ -523,6 +561,107 @@ export default function Home() {
                   </button>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de activación de Plan Bronce para cuentas nuevas con intención de Negocio */}
+      {showBusinessBronceModal && (
+        <div
+          onClick={() => {
+            if (typeof window !== "undefined") {
+              sessionStorage.setItem("palenque_business_bronce_prompt_dismissed", "true")
+            }
+            setShowBusinessBronceModal(false)
+          }}
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-card border border-slate-200 dark:border-border rounded-3xl p-6 max-w-md w-full shadow-2xl relative animate-in zoom-in-95 duration-200 space-y-4"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof window !== "undefined") {
+                  sessionStorage.setItem("palenque_business_bronce_prompt_dismissed", "true")
+                }
+                setShowBusinessBronceModal(false)
+              }}
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-muted flex items-center justify-center text-slate-500 cursor-pointer transition-colors"
+              aria-label="Cerrar"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-center gap-3 pr-8">
+              <div className="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-muted text-[#105238] dark:text-[#8ee01a] flex items-center justify-center shrink-0">
+                <Store className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-black text-slate-900 dark:text-foreground leading-tight">
+                  Activa tu Negocio con Plan Bronce
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-muted-foreground mt-0.5">
+                  Gratis ($0/mes) • Habilita tu vitrina en 1 paso
+                </p>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Elegiste modo <strong>Negocio</strong>. Para activar tu tienda oficial en PalenqueGo y desbloquear tus herramientas, solo habilita el <strong>Plan Bronce</strong>:
+            </p>
+
+            <ul className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
+              <li className="flex items-start gap-2">
+                <Check className="w-4 h-4 text-[#105238] dark:text-[#8ee01a] shrink-0 mt-0.5" />
+                <span>Crear y publicar tus servicios, tours o experiencias.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Check className="w-4 h-4 text-[#105238] dark:text-[#8ee01a] shrink-0 mt-0.5" />
+                <span>Crear rutas de transporte, paradas y gestionar reservas.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Check className="w-4 h-4 text-[#105238] dark:text-[#8ee01a] shrink-0 mt-0.5" />
+                <span>Asociarte con otros aliados (B2B), promocionar otros negocios y que otros te promocionen.</span>
+              </li>
+            </ul>
+
+            <div className="rounded-2xl bg-slate-50 dark:bg-muted/50 border border-slate-200/80 dark:border-border p-3 flex items-start gap-2.5">
+              <Monitor className="w-4 h-4 text-[#105238] dark:text-[#8ee01a] shrink-0 mt-0.5" />
+              <p className="text-[11.5px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                <strong className="text-slate-900 dark:text-foreground">Tip de uso:</strong> Para administrar tu negocio y aprovechar mejor todos los recursos, te recomendamos usar el <strong>Panel de Negocios en modo escritorio (PC)</strong>.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof window !== "undefined") {
+                    sessionStorage.setItem("palenque_business_bronce_prompt_dismissed", "true")
+                  }
+                  setShowBusinessBronceModal(false)
+                }}
+                className="flex-1 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-muted dark:hover:bg-muted/80 text-slate-700 dark:text-foreground font-bold text-xs cursor-pointer transition-colors"
+              >
+                Lo hago luego
+              </button>
+              <Button
+                type="button"
+                onClick={() => {
+                  if (typeof window !== "undefined") {
+                    sessionStorage.setItem("palenque_business_bronce_prompt_dismissed", "true")
+                    sessionStorage.setItem("palenque_highlight_bronce", "true")
+                  }
+                  setShowBusinessBronceModal(false)
+                  setActiveTab("planes")
+                }}
+                className="flex-[1.5] h-10 rounded-xl bg-[#105238] hover:bg-[#0c3e2b] text-white font-bold text-xs cursor-pointer shadow-sm"
+              >
+                ¡Vamos a ello!
+              </Button>
             </div>
           </div>
         </div>

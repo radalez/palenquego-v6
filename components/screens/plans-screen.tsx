@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Crown, Star, Zap, Gem, Check, Building2 } from "lucide-react"
+import { Crown, Star, Zap, Gem, Check, Building2, Monitor, Mail } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useAppStore } from "@/lib/store"
 
@@ -13,6 +13,7 @@ export function PlansScreen({ onBack }: PlansScreenProps) {
   const { userPlan, upgradePlan, plans, fetchPlans, currentUser, fetchCurrentUser } = useAppStore()
   const [loadingPlanId, setLoadingPlanId] = useState<number | null>(null)
   const [highlightBronce, setHighlightBronce] = useState(false)
+  const [mobileActivatedInfo, setMobileActivatedInfo] = useState<{ planName: string; panelUrl?: string } | null>(null)
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -26,8 +27,17 @@ export function PlansScreen({ onBack }: PlansScreenProps) {
   const handleUpgrade = async (planId: number) => {
     setLoadingPlanId(planId)
     try {
-      await upgradePlan(planId)
+      const res = await upgradePlan(planId)
       await fetchCurrentUser()
+      if (typeof window !== "undefined") {
+        sessionStorage.removeItem("palenque_highlight_bronce")
+      }
+      if (res && res.activated && res.isFreePlan && res.isMobile) {
+        setMobileActivatedInfo({
+          planName: res.planName || "Bronce",
+          panelUrl: res.panelUrl,
+        })
+      }
     } finally {
       setLoadingPlanId(null)
     }
@@ -217,6 +227,74 @@ export function PlansScreen({ onBack }: PlansScreenProps) {
           </p>
         </div>
       </div>
+
+      {/* Modal limpio en móvil tras activar Plan Bronce (sin redirigir fuera de la app) */}
+      {mobileActivatedInfo && (
+        <div
+          onClick={() => setMobileActivatedInfo(null)}
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-3xl bg-white dark:bg-card border border-slate-200 dark:border-border shadow-2xl p-5 space-y-4 text-left"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-muted text-[#105238] dark:text-[#8ee01a] flex items-center justify-center shrink-0">
+                <Check className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-foreground">
+                  ¡Plan {mobileActivatedInfo.planName} activado!
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-muted-foreground">
+                  Tu negocio ya está habilitado en PalenqueGo
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-slate-50 dark:bg-muted/50 border border-slate-200/80 dark:border-border p-3.5 space-y-2.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+              <div className="flex items-start gap-2.5">
+                <Mail className="w-4 h-4 text-[#105238] dark:text-[#8ee01a] shrink-0 mt-0.5" />
+                <p>
+                  Te enviamos un correo con los detalles y el enlace directo a tu <strong>Panel de Negocios</strong>.
+                </p>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <Monitor className="w-4 h-4 text-[#105238] dark:text-[#8ee01a] shrink-0 mt-0.5" />
+                <p>
+                  Para crear tus servicios, rutas de transporte o alianzas cómodamente, ábrelo preferiblemente en <strong>modo escritorio (PC)</strong> usando el botón <strong>Panel de Negocios</strong> del menú.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2 pt-1">
+              <Button
+                type="button"
+                onClick={() => {
+                  setMobileActivatedInfo(null)
+                  onBack()
+                }}
+                className="w-full h-10 rounded-xl bg-[#105238] hover:bg-[#0c3e2b] text-white font-bold text-xs cursor-pointer"
+              >
+                Entendido, volver al inicio
+              </Button>
+              {mobileActivatedInfo.panelUrl && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const url = mobileActivatedInfo.panelUrl!
+                    setMobileActivatedInfo(null)
+                    window.open(url, "_blank")
+                  }}
+                  className="w-full py-2 text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:text-muted-foreground dark:hover:text-foreground cursor-pointer"
+                >
+                  Abrir panel aquí en el celular de todas formas
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

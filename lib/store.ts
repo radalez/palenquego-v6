@@ -902,7 +902,7 @@ interface AppState {
 
   setTokens: (access: string, refresh: string) => void
 
-  upgradePlan: (planId: number) => Promise<void>
+  upgradePlan: (planId: number) => Promise<{ activated: boolean; isFreePlan?: boolean; isMobile?: boolean; panelUrl?: string; planName?: string } | void>
 
   payService: (serviceId: number, amount: number) => Promise<void>
 
@@ -3415,7 +3415,18 @@ export const useAppStore = create<AppState>()(
 
             }));
 
-            window.open(data.url, "_blank");
+            const isFreePlan = Boolean((planObj && Number(planObj.precio_mensual) <= 0) || String(data.url).includes('/panel-aliados/'));
+            const isDesktop = typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches;
+            if (!isFreePlan || isDesktop) {
+              window.open(data.url, "_blank");
+            }
+            return {
+              activated: true,
+              isFreePlan,
+              isMobile: !isDesktop,
+              panelUrl: data.url,
+              planName,
+            };
 
           } else {
 
