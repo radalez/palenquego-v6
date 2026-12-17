@@ -34,7 +34,7 @@ import { ShareInviteModal } from "@/components/share-invite-modal"
 import { PoolPaymentModal } from "@/components/pool-payment-modal"
 import { InstallPWABanner } from "@/components/install-pwa-banner"
 import { DesktopSidebar, DesktopFloatingIconRail } from "@/components/desktop-sidebar"
-import { useAppStore } from "@/lib/store"
+import { useAppStore, API_BASE } from "@/lib/store"
 import { Truck, X, ChevronRight, Store, Monitor, Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
@@ -97,6 +97,15 @@ export default function Home() {
       useAppStore.getState().fetchUserLikes();
     })
   }, [fetchCurrentUser])
+
+  // Refresco periódico de notificaciones para recibir recordatorios o alertas push en vivo
+  useEffect(() => {
+    if (!isAuthenticated) return
+    const timer = setInterval(() => {
+      useAppStore.getState().fetchNotifications()
+    }, 60000)
+    return () => clearInterval(timer)
+  }, [isAuthenticated])
 
   // Intercepción y cambio infalible de sesión cuando se llega con tokens en la URL (?auth_token=...&refresh_token=...)
   useEffect(() => {
@@ -162,6 +171,64 @@ export default function Home() {
   const [showChoferModal, setShowChoferModal] = useState(false)
   const [showBusinessBronceModal, setShowBusinessBronceModal] = useState(false)
   const [isDesktopSidebarCollapsed, setIsDesktopSidebarCollapsed] = useState(true)
+  const bronceReminderTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (bronceReminderTimerRef.current) {
+        clearTimeout(bronceReminderTimerRef.current)
+      }
+    }
+  }, [])
+
+  const dismissAndScheduleBronceReminder = () => {
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("palenque_business_bronce_prompt_dismissed", "true")
+    }
+    setShowBusinessBronceModal(false)
+
+    const state = useAppStore.getState()
+    const token =
+      state.accessToken || (typeof window !== "undefined" ? localStorage.getItem("access_token") : null)
+    if (!token) return
+    if (typeof window !== "undefined" && sessionStorage.getItem("palenque_bronce_reminder_scheduled") === "true") {
+      return
+    }
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("palenque_bronce_reminder_scheduled", "true")
+    }
+
+    fetch(`${API_BASE}/accounts/business-bronce-reminder/`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({}),
+    }).catch(() => {})
+
+    if (bronceReminderTimerRef.current) {
+      clearTimeout(bronceReminderTimerRef.current)
+    }
+    bronceReminderTimerRef.current = setTimeout(() => {
+      const latest = useAppStore.getState()
+      const userNow = latest.currentUser
+      if (
+        latest.isAuthenticated &&
+        userNow &&
+        userNow.tipo !== "ALIADO" &&
+        userNow.tipo !== "CHOFER" &&
+        !userNow.es_aliado &&
+        !userNow.plan
+      ) {
+        latest.fetchNotifications()
+        latest.sendNotification(
+          "Activa tu Negocio gratis con Plan Bronce",
+          "Aún tienes pendiente habilitar tu tienda. Toca la campana para ir a Planes y activar Bronce ($0/mes)."
+        )
+      }
+    }, 182000)
+  }
 
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -569,12 +636,7 @@ export default function Home() {
       {/* Modal de activación de Plan Bronce para cuentas nuevas con intención de Negocio */}
       {showBusinessBronceModal && (
         <div
-          onClick={() => {
-            if (typeof window !== "undefined") {
-              sessionStorage.setItem("palenque_business_bronce_prompt_dismissed", "true")
-            }
-            setShowBusinessBronceModal(false)
-          }}
+          onClick={dismissAndScheduleBronceReminder}
           className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200"
         >
           <div
@@ -583,12 +645,7 @@ export default function Home() {
           >
             <button
               type="button"
-              onClick={() => {
-                if (typeof window !== "undefined") {
-                  sessionStorage.setItem("palenque_business_bronce_prompt_dismissed", "true")
-                }
-                setShowBusinessBronceModal(false)
-              }}
+              onClick={dismissAndScheduleBronceReminder}
               className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-muted flex items-center justify-center text-slate-500 cursor-pointer transition-colors"
               aria-label="Cerrar"
             >
@@ -638,12 +695,7 @@ export default function Home() {
             <div className="flex items-center gap-2.5 pt-1">
               <button
                 type="button"
-                onClick={() => {
-                  if (typeof window !== "undefined") {
-                    sessionStorage.setItem("palenque_business_bronce_prompt_dismissed", "true")
-                  }
-                  setShowBusinessBronceModal(false)
-                }}
+                onClick={dismissAndScheduleBronceReminder}
                 className="flex-1 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-muted dark:hover:bg-muted/80 text-slate-700 dark:text-foreground font-bold text-xs cursor-pointer transition-colors"
               >
                 Lo hago luego

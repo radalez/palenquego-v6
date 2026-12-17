@@ -633,6 +633,9 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
                                 if (notif.enlace_accion === "servicios") {
                                   onNavigate("marketplace")
                                 } else {
+                                  if (notif.enlace_accion === "planes" && typeof window !== "undefined") {
+                                    sessionStorage.setItem("palenque_highlight_bronce", "true")
+                                  }
                                   onNavigate(notif.enlace_accion)
                                 }
                               }
@@ -641,6 +644,8 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
                           >
                             {isPromoterOrAlly
                               ? "Ver en Mis Enlaces"
+                              : notif.enlace_accion === "planes"
+                              ? "Activar Plan Bronce"
                               : notif.enlace_accion === "admin" || notif.enlace_accion?.includes("admin")
                               ? "Revisar y Aprobar"
                               : (notif.tipo === "RESERVA" || (notif.titulo && notif.titulo.toLowerCase().includes("reserva")))
