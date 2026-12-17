@@ -576,7 +576,10 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
               type="button"
               onClick={() => {
                 if (isAliadoUser) {
-                  toast({ title: "Cuenta Comercial Activa", description: "Un dueño de tienda no puede activar modo Chofer en la misma cuenta." })
+                  toast({
+                    title: "Cuenta Comercial Activa",
+                    description: "Un dueño de tienda no puede activar el modo Chofer en la misma cuenta. Para hacerlo, crea una cuenta nueva con otro correo y activa allí el modo Chofer.",
+                  })
                   return
                 }
                 setUserIntentions({ wantsToDrive: !isDriverActive })
@@ -602,7 +605,10 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
               type="button"
               onClick={() => {
                 if (isChoferUser) {
-                  toast({ title: "Modo Conductor Activo", description: "Un chofer solo es chofer y no administra tiendas en la misma cuenta." })
+                  toast({
+                    title: "Modo Conductor Activo",
+                    description: "Una cuenta de Chofer es exclusiva para conducción. Para abrir o administrar una tienda, crea una cuenta nueva con otro correo y activa tu plan comercial.",
+                  })
                   return
                 }
                 setUserIntentions({ isBusinessOwner: !isBusinessActive })
