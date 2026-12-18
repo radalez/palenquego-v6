@@ -315,6 +315,7 @@ export default function Home() {
     }
   }, [
     isAuthenticated,
+    activeTab,
     currentUser?.id,
     currentUser?.tipo,
     currentUser?.es_recepcion,

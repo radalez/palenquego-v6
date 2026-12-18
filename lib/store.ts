@@ -3779,6 +3779,12 @@ export const useAppStore = create<AppState>()(
           if (res.ok) {
             const data = await res.json();
             const list = Array.isArray(data) ? data : (data.results || []);
+            const prevIds = new Set((get().inboxNotifications || []).map((n: InAppNotification) => n.id));
+            const hasNewRoleNotif = list.some((n: InAppNotification) => {
+              if (prevIds.has(n.id) || n.leido) return false;
+              const t = (n.titulo || "").toLowerCase();
+              return t.includes("chofer") || t.includes("conductor") || t.includes("desvinculaci") || t.includes("kyc");
+            });
             const unread = list.filter((n: InAppNotification) => !n.leido).length;
             const paidCodes = new Set<string>();
             list.forEach((n: InAppNotification) => {
@@ -3798,6 +3804,9 @@ export const useAppStore = create<AppState>()(
               set({ inboxNotifications: list, unreadNotificationsCount: unread, bookings: updatedBookings });
             } else {
               set({ inboxNotifications: list, unreadNotificationsCount: unread });
+            }
+            if (hasNewRoleNotif) {
+              get().fetchCurrentUser().catch(() => {});
             }
           }
         } catch (e) {

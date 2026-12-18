@@ -638,13 +638,20 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
 
                               // CASO 5: Navegación interna segura
                               if (notif.enlace_accion && onNavigate) {
-                                if (notif.enlace_accion === "servicios") {
+                                let targetTab = notif.enlace_accion.trim()
+                                if (targetTab.startsWith("/?tab=")) {
+                                  targetTab = targetTab.replace("/?tab=", "").split("&")[0]
+                                } else if (targetTab.startsWith("/")) {
+                                  targetTab = targetTab.slice(1)
+                                }
+                                if (targetTab === "servicios") {
                                   onNavigate("marketplace")
                                 } else {
-                                  if (notif.enlace_accion === "planes" && typeof window !== "undefined") {
+                                  if (targetTab === "planes" && typeof window !== "undefined") {
                                     sessionStorage.setItem("palenque_highlight_bronce", "true")
                                   }
-                                  onNavigate(notif.enlace_accion)
+                                  useAppStore.getState().fetchCurrentUser().catch(() => {})
+                                  onNavigate(targetTab)
                                 }
                               }
                             }}
