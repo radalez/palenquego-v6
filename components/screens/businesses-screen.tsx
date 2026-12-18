@@ -353,7 +353,10 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
         icon: Car,
         active: isDriverApplyMode,
         badge: hiringDriversCount > 0 ? hiringDriversCount : undefined,
-        onClick: () => activateMode(isDriverApplyMode ? "ALL" : "DRIVER"),
+        onClick: () => {
+          fetchBusinesses?.()
+          activateMode(isDriverApplyMode ? "ALL" : "DRIVER")
+        },
       })
     }
 

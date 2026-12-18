@@ -2192,7 +2192,7 @@ export const useAppStore = create<AppState>()(
             headers["Authorization"] = `Bearer ${token}`;
           }
 
-          const response = await fetch(`${API_BASE}/stores/list/`, { headers })
+          const response = await fetch(`${API_BASE}/stores/list/`, { headers, cache: 'no-store' })
 
           if (!response.ok) {
 
