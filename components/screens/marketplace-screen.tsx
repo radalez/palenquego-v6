@@ -48,6 +48,7 @@ import {
   Globe,
   Video,
   Play,
+  Car,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -129,6 +130,7 @@ const categories = [
   { id: "spa", label: "Spa", icon: Heart },
   { id: "aventura", label: "Aventura", icon: Ticket },
   { id: "tours", label: "Tours", icon: Compass },
+  { id: "transporte", label: "Transporte", icon: Car },
 ]
 
 export type ReactionKey = "trato" | "divertido" | "fascino" | "quiero_ir" | "recomiendo"
@@ -1587,6 +1589,8 @@ function matchesCategory(service: Service, selectedCategory: string): boolean {
       return catName.includes("aventura") || catId === 9
     case "tours":
       return catName.includes("tour") || catId === 3
+    case "transporte":
+      return catName.includes("transporte") || catId === 11
     default:
       return catName.includes(selectedCategory.toLowerCase())
   }
