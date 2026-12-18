@@ -4,7 +4,7 @@
 
 import { useState, useEffect } from "react"
 
-import { Bell, Mail, MessageSquare, Check, Sparkles, ShieldAlert, ShieldCheck, Users, Car, Store, ExternalLink, CheckCheck, Moon, Clock, Tag, Building2, QrCode } from "lucide-react"
+import { Bell, Mail, MessageSquare, Check, Sparkles, ShieldAlert, ShieldCheck, Users, Car, Store, ExternalLink, CheckCheck, Moon, Clock, Tag, Building2, QrCode, Monitor } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 
@@ -74,6 +74,7 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
   const [inboxFilter, setInboxFilter] = useState<"ALL" | "PROMOCION" | "COMISION" | "RESERVA" | "SAFEFLOW" | "POOL">("ALL")
 
   const [qrModalData, setQrModalData] = useState<PromoQRShareCardProps | null>(null)
+  const [panelDesktopPromptUrl, setPanelDesktopPromptUrl] = useState<string | null>(null)
 
   const { 
 
@@ -608,7 +609,14 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
                                 const ssoUrl = token
                                   ? `https://palenquego.com/panel-aliados/sso/?token=${token}&next=${encodeURIComponent(targetPath)}`
                                   : `https://palenquego.com${targetPath}`
-                                window.open(ssoUrl, "_blank")
+                                const isDesktop =
+                                  typeof window !== "undefined" &&
+                                  window.matchMedia("(min-width: 1024px)").matches
+                                if (isDesktop) {
+                                  window.open(ssoUrl, "_blank")
+                                } else {
+                                  setPanelDesktopPromptUrl(ssoUrl)
+                                }
                                 return
                               }
 
@@ -644,6 +652,10 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
                           >
                             {isPromoterOrAlly
                               ? "Ver en Mis Enlaces"
+                              : notif.enlace_accion?.includes("kycdocument")
+                              ? "Revisar KYC en Panel"
+                              : notif.enlace_accion?.includes("driverinvitation")
+                              ? "Ver Postulación en Panel"
                               : notif.enlace_accion === "planes"
                               ? "Activar Plan Bronce"
                               : notif.enlace_accion === "admin" || notif.enlace_accion?.includes("admin")
@@ -972,6 +984,55 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
           {...qrModalData}
           onClose={() => setQrModalData(null)}
         />
+      )}
+
+      {panelDesktopPromptUrl && (
+        <div
+          onClick={() => setPanelDesktopPromptUrl(null)}
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-3xl bg-white dark:bg-card border border-slate-200 dark:border-border shadow-2xl p-5 space-y-4 text-left"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-muted text-[#105238] dark:text-[#8ee01a] flex items-center justify-center shrink-0">
+                <Monitor className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-foreground">
+                  Abre tu Panel desde PC
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-muted-foreground">
+                  Recomendado en modo escritorio
+                </p>
+              </div>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Para revisar documentos KYC, aprobar choferes y gestionar tu empresa con una mejor experiencia de usuario, te recomendamos abrir tu <strong>Panel de Negocios desde tu computadora</strong>.
+            </p>
+            <div className="flex flex-col gap-2 pt-1">
+              <Button
+                type="button"
+                onClick={() => setPanelDesktopPromptUrl(null)}
+                className="w-full h-10 rounded-xl bg-[#105238] hover:bg-[#0c3e2b] text-white font-bold text-xs cursor-pointer"
+              >
+                Entendido
+              </Button>
+              <button
+                type="button"
+                onClick={() => {
+                  const url = panelDesktopPromptUrl
+                  setPanelDesktopPromptUrl(null)
+                  window.open(url, "_blank")
+                }}
+                className="w-full py-2 text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:text-muted-foreground dark:hover:text-foreground cursor-pointer"
+              >
+                Abrir aquí en el celular de todas formas
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
     </div>

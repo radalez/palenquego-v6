@@ -197,6 +197,7 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
           if (typeof window !== "undefined") {
             sessionStorage.removeItem("palenque_driver_apply_mode")
           }
+          useAppStore.getState().fetchCurrentUser()
         } else {
           setProposalError(data.error || data.detail || "No fue posible enviar tu postulación.")
         }
@@ -887,15 +888,34 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
                     {proposalSuccess}
                   </p>
                 </div>
+                {invitationCategory === "CHOFER" && (
+                  <Button
+                    onClick={() => {
+                      setShowApplyModal(false)
+                      setProposalSuccess(null)
+                      activateMode("ALL")
+                      onNavigate?.("kyc")
+                    }}
+                    className="w-full bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-bold h-10 rounded-xl cursor-pointer"
+                  >
+                    Subir mis Documentos KYC Ahora &rarr;
+                  </Button>
+                )}
                 <Button
+                  variant={invitationCategory === "CHOFER" ? "outline" : "default"}
                   onClick={() => {
                     setShowApplyModal(false)
                     setProposalSuccess(null)
                     activateMode("ALL")
                   }}
-                  className="w-full bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a] font-bold h-10 rounded-xl cursor-pointer"
+                  className={cn(
+                    "w-full font-bold h-10 rounded-xl cursor-pointer",
+                    invitationCategory === "CHOFER"
+                      ? "border-border text-foreground"
+                      : "bg-[#105238] hover:bg-[#0c3e2b] text-[#8ee01a]"
+                  )}
                 >
-                  Entendido
+                  {invitationCategory === "CHOFER" ? "Subir documentos después" : "Entendido"}
                 </Button>
               </div>
             ) : (

@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react"
 import { AlertCircle, Camera, CheckCircle2, ChevronRight, UploadCloud, RefreshCw, ChevronLeft, FileCheck, ShieldCheck, ArrowRight, RotateCcw } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { useAppStore } from "@/lib/store"
+import { useAppStore, fetchWithAuth, API_BASE } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
 const DEFAULT_REQUIREMENTS = [
@@ -254,6 +254,11 @@ export function DriverKycScreen({ user, onNavigate }: { user: any; onNavigate?: 
     }
 
     const fileToUpload = selectedFiles[currentStep]
+    if (!fileToUpload && !uploadedPhotos[currentStep]?.startsWith("http")) {
+      setUploadError("Selecciona nuevamente la foto del documento para subirla al servidor.")
+      return
+    }
+
     if (fileToUpload) {
       setIsUploading(true)
       setUploadError(null)
@@ -262,14 +267,9 @@ export function DriverKycScreen({ user, onNavigate }: { user: any; onNavigate?: 
         formData.append("requirement_id", String(currentReq.id))
         formData.append("image", fileToUpload)
 
-        const token = accessToken || (typeof window !== "undefined" && localStorage.getItem("app-storage") ? JSON.parse(localStorage.getItem("app-storage") as string)?.state?.accessToken : "")
-
-        const res = await fetch("/api-proxy/accounts/kyc-documents/upload/", {
+        const res = await fetchWithAuth(`${API_BASE}/accounts/kyc-documents/upload/`, {
           method: "POST",
-          headers: {
-            "Authorization": `Bearer ${token}`
-          },
-          body: formData
+          body: formData,
         })
 
         if (!res.ok) {
@@ -294,12 +294,8 @@ export function DriverKycScreen({ user, onNavigate }: { user: any; onNavigate?: 
       setCurrentStep(prev => prev + 1)
       setUploadError(null)
     } else {
-      useAppStore.setState(state => ({
-        currentUser: {
-          ...state.currentUser,
-          kyc_status: "PENDING"
-        }
-      }))
+      await fetchCurrentUser()
+      setIsEditing(false)
       setCurrentStep(requirementsList.length)
       setUploadError(null)
     }
