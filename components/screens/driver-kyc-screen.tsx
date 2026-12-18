@@ -27,9 +27,69 @@ const DEFAULT_REQUIREMENTS = [
 export const formatImageUrl = (url: string | null | undefined): string => {
   if (!url) return ""
   if (url.startsWith("http://") || url.startsWith("https://")) return url
-  if (url.startsWith("blob:")) return url
+  if (url.startsWith("blob:") || url.startsWith("data:")) return url
   const cleanPath = url.startsWith("/") ? url : `/${url}`
   return `https://palenquego.com${cleanPath}`
+}
+
+function KycDocumentThumb({ reqId, rawUrl, alt }: { reqId?: number; rawUrl?: string | null; alt: string }) {
+  const isLocalPreview = Boolean(rawUrl && (rawUrl.startsWith("blob:") || rawUrl.startsWith("data:")))
+  const [src, setSrc] = useState<string | null>(isLocalPreview ? (rawUrl || null) : null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    if (isLocalPreview) {
+      setSrc(rawUrl || null)
+      setFailed(false)
+      return
+    }
+    if (!reqId || !rawUrl) {
+      setSrc(null)
+      return
+    }
+    let active = true
+    let objectUrl: string | null = null
+    fetchWithAuth(`${API_BASE}/accounts/kyc-documents/${reqId}/preview/`)
+      .then(async (res) => {
+        if (!res.ok) throw new Error("preview_error")
+        const blob = await res.blob()
+        objectUrl = URL.createObjectURL(blob)
+        if (active) {
+          setSrc(objectUrl)
+          setFailed(false)
+        }
+      })
+      .catch(() => {
+        if (active) setFailed(true)
+      })
+    return () => {
+      active = false
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [reqId, rawUrl, isLocalPreview])
+
+  if (failed || !rawUrl) {
+    return (
+      <span className="text-[10px] font-bold px-2 py-1 rounded-md bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 shrink-0 ml-2">
+        Recibido ✓
+      </span>
+    )
+  }
+
+  if (!src) {
+    return <div className="w-12 h-12 rounded-lg border border-border bg-muted/60 animate-pulse shrink-0 ml-2" />
+  }
+
+  return (
+    <div className="w-12 h-12 rounded-lg border border-border overflow-hidden bg-black/5 shrink-0 ml-2 shadow-inner">
+      <img
+        src={src}
+        alt={alt}
+        className="w-full h-full object-cover"
+        onError={() => setFailed(true)}
+      />
+    </div>
+  )
 }
 
 export function DriverKycScreen({ user, onNavigate }: { user: any; onNavigate?: (tab: string) => void }) {
@@ -154,7 +214,6 @@ export function DriverKycScreen({ user, onNavigate }: { user: any; onNavigate?: 
             <div className="space-y-3">
               {requirementsList.map((req, idx) => {
                 const photoUrl = uploadedPhotos[idx] || req.uploaded_image_url
-                const formattedUrl = photoUrl ? formatImageUrl(photoUrl) : null
 
                 return (
                   <div 
@@ -170,19 +229,7 @@ export function DriverKycScreen({ user, onNavigate }: { user: any; onNavigate?: 
                         <p className="text-[11px] text-muted-foreground">Documento adjuntado</p>
                       </div>
                     </div>
-                    {formattedUrl ? (
-                      <div className="w-12 h-12 rounded-lg border border-border overflow-hidden bg-black/5 shrink-0 ml-2 shadow-inner">
-                        <img 
-                          src={formattedUrl} 
-                          alt={req.title} 
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    ) : (
-                      <span className="text-[10px] font-bold px-2 py-1 rounded-md bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                        Recibido ✓
-                      </span>
-                    )}
+                    <KycDocumentThumb reqId={req.id} rawUrl={photoUrl} alt={req.title} />
                   </div>
                 )
               })}

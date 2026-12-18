@@ -487,9 +487,9 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
                   <div className="w-16 h-16 bg-muted/60 rounded-full flex items-center justify-center mx-auto text-muted-foreground">
                     <Bell className="w-8 h-8 opacity-40" />
                   </div>
-                  <p className="font-bold text-foreground">Buz?n al d?a</p>
+                  <p className="font-bold text-foreground">Buzón al día</p>
                   <p className="text-xs text-muted-foreground max-w-xs mx-auto">
-                    No tienes notificaciones pendientes en esta categor?a.
+                    No tienes notificaciones pendientes en esta categoría.
                   </p>
                 </div>
               )
