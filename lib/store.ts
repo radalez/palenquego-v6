@@ -667,6 +667,8 @@ export interface Business {
 
   buscandoChofer?: boolean
 
+  aceptaEmbajadores?: boolean
+
   esEmpresaTransporte?: boolean
 
   socialLinks: {
@@ -2279,6 +2281,8 @@ export const useAppStore = create<AppState>()(
               aliado_id: b.aliado_id || null,
 
               buscandoChofer: Boolean(b.buscando_chofer ?? b.buscandoChofer),
+
+              aceptaEmbajadores: Boolean(b.acepta_embajadores ?? b.aceptaEmbajadores),
 
               esEmpresaTransporte: Boolean(b.es_empresa_transporte ?? b.esEmpresaTransporte),
 

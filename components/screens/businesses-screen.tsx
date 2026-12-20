@@ -248,9 +248,13 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
     return Array.from(locs).sort((a, b) => a.localeCompare(b))
   }, [businesses])
 
-  // Conteo de vacantes de chofer activas
+  // Conteo de vacantes de chofer y embajadores activas
   const hiringDriversCount = useMemo(
     () => businesses.filter((b) => Boolean(b.buscandoChofer)).length,
+    [businesses],
+  )
+  const hiringAmbassadorsCount = useMemo(
+    () => businesses.filter((b) => Boolean(b.aceptaEmbajadores)).length,
     [businesses],
   )
 
@@ -258,6 +262,8 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
   const categoriesWithCounts = useMemo<MarketplaceCategoryOption[]>(() => {
     const modePool = isDriverApplyMode
       ? businesses.filter((b) => Boolean(b.buscandoChofer))
+      : isPromoterMode
+      ? businesses.filter((b) => Boolean(b.aceptaEmbajadores))
       : businesses
     return baseCategories.map((cat) => ({
       ...cat,
@@ -266,7 +272,7 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
           ? modePool.length
           : modePool.filter((b) => matchesBusinessCategory(b, cat.id)).length,
     }))
-  }, [businesses, isDriverApplyMode])
+  }, [businesses, isDriverApplyMode, isPromoterMode])
 
   // Filtrado y ordenamiento final
   const filteredBusinesses = useMemo(() => {
@@ -274,6 +280,9 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
 
     const list = businesses.filter((business) => {
       if (isDriverApplyMode && !business.buscandoChofer) {
+        return false
+      }
+      if (isPromoterMode && !business.aceptaEmbajadores) {
         return false
       }
       if (selectedCategory !== "all" && !matchesBusinessCategory(business, selectedCategory)) {
@@ -342,7 +351,11 @@ export function BusinessesScreen({ onNavigate }: BusinessesScreenProps) {
       sublabel: "Promociona y gana comisiones",
       icon: Sparkles,
       active: isPromoterMode,
-      onClick: () => activateMode(isPromoterMode ? "ALL" : "PROMOTER"),
+      badge: hiringAmbassadorsCount > 0 ? hiringAmbassadorsCount : undefined,
+      onClick: () => {
+        fetchBusinesses?.()
+        activateMode(isPromoterMode ? "ALL" : "PROMOTER")
+      },
     })
 
     if (isDriverCandidate || isDriverApplyMode || hiringDriversCount > 0) {
