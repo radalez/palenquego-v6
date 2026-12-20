@@ -285,6 +285,38 @@ export default function Home() {
       sessionStorage.setItem("palenque_driver_prompt_dismissed", "true")
     }
     setShowDriverPromptModal(false)
+
+    const state = useAppStore.getState()
+    const token =
+      state.accessToken || (typeof window !== "undefined" ? localStorage.getItem("access_token") : null)
+    if (!token) return
+    if (typeof window !== "undefined" && sessionStorage.getItem("palenque_driver_reminder_scheduled") === "true") {
+      return
+    }
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("palenque_driver_reminder_scheduled", "true")
+    }
+
+    fetch(`${API_BASE}/accounts/business-bronce-reminder/`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ kind: "driver" }),
+    }).catch(() => {})
+
+    setTimeout(() => {
+      const latest = useAppStore.getState()
+      const userNow = latest.currentUser
+      if (latest.isAuthenticated && userNow && userNow.tipo !== "ALIADO" && userNow.tipo !== "CHOFER") {
+        latest.fetchNotifications()
+        latest.sendNotification(
+          "Postúlate como Chofer en PalenqueGo",
+          "Aún tienes pendiente postularte a una flota. Toca la campana para ver empresas buscando choferes."
+        )
+      }
+    }, 182000)
   }
 
   useEffect(() => {
@@ -336,6 +368,38 @@ export default function Home() {
       sessionStorage.setItem("palenque_ambassador_prompt_dismissed", "true")
     }
     setShowAmbassadorPromptModal(false)
+
+    const state = useAppStore.getState()
+    const token =
+      state.accessToken || (typeof window !== "undefined" ? localStorage.getItem("access_token") : null)
+    if (!token) return
+    if (typeof window !== "undefined" && sessionStorage.getItem("palenque_ambassador_reminder_scheduled") === "true") {
+      return
+    }
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("palenque_ambassador_reminder_scheduled", "true")
+    }
+
+    fetch(`${API_BASE}/accounts/business-bronce-reminder/`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ kind: "ambassador" }),
+    }).catch(() => {})
+
+    setTimeout(() => {
+      const latest = useAppStore.getState()
+      const userNow = latest.currentUser
+      if (latest.isAuthenticated && userNow && userNow.tipo !== "ALIADO") {
+        latest.fetchNotifications()
+        latest.sendNotification(
+          "Gana comisiones como Embajador",
+          "Aún tienes pendiente postularte como Embajador. Toca la campana para elegir comercios y ganar comisiones."
+        )
+      }
+    }, 182000)
   }
 
   useEffect(() => {

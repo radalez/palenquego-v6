@@ -30,6 +30,8 @@ export function isPromoterOrAllyNotification(notif: any): boolean {
   const m = (notif.mensaje || "").toLowerCase()
   const link = (notif.enlace_accion || "").toLowerCase()
 
+  if (link.startsWith("businesses:")) return false
+
   return (
     notif.tipo === "COMISION" ||
     link === "recomendaciones" ||
@@ -644,7 +646,19 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
                                 } else if (targetTab.startsWith("/")) {
                                   targetTab = targetTab.slice(1)
                                 }
-                                if (targetTab === "servicios") {
+                                if (targetTab === "businesses:driver") {
+                                  if (typeof window !== "undefined") {
+                                    sessionStorage.setItem("palenque_driver_apply_mode", "true")
+                                    sessionStorage.removeItem("palenque_promoter_mode")
+                                  }
+                                  onNavigate("businesses")
+                                } else if (targetTab === "businesses:ambassador") {
+                                  if (typeof window !== "undefined") {
+                                    sessionStorage.setItem("palenque_promoter_mode", "true")
+                                    sessionStorage.removeItem("palenque_driver_apply_mode")
+                                  }
+                                  onNavigate("businesses")
+                                } else if (targetTab === "servicios") {
                                   onNavigate("marketplace")
                                 } else {
                                   if (targetTab === "planes" && typeof window !== "undefined") {
@@ -663,6 +677,10 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
                               ? "Revisar KYC en Panel"
                               : notif.enlace_accion?.includes("driverinvitation")
                               ? "Ver Postulación en Panel"
+                              : notif.enlace_accion === "businesses:driver"
+                              ? "Postularme como Chofer"
+                              : notif.enlace_accion === "businesses:ambassador"
+                              ? "Ser Embajador"
                               : notif.enlace_accion === "planes"
                               ? "Activar Plan Bronce"
                               : notif.enlace_accion === "admin" || notif.enlace_accion?.includes("admin")
