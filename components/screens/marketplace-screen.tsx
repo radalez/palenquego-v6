@@ -2515,6 +2515,7 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
     setPreferredCategories(prefs)
     if (typeof window !== "undefined") {
       localStorage.setItem("palenque_experiencias_prefs", JSON.stringify(prefs))
+      window.dispatchEvent(new CustomEvent("palenque:prefs_closed"))
     }
     setShowPreferencesModal(false)
     setSelectedCategory("all")
@@ -6675,7 +6676,15 @@ export function MarketplaceScreen({ onNavigate }: MarketplaceScreenProps) {
               </div>
               <button
                 type="button"
-                onClick={() => setShowPreferencesModal(false)}
+                onClick={() => {
+                  if (typeof window !== "undefined") {
+                    if (!localStorage.getItem("palenque_experiencias_prefs")) {
+                      localStorage.setItem("palenque_experiencias_prefs", JSON.stringify(preferredCategories))
+                    }
+                    window.dispatchEvent(new CustomEvent("palenque:prefs_closed"))
+                  }
+                  setShowPreferencesModal(false)
+                }}
                 className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 <X className="w-4 h-4" />

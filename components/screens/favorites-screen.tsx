@@ -12,12 +12,30 @@ interface FavoritesScreenProps {
 }
 
 export function FavoritesScreen({ onBack }: FavoritesScreenProps) {
-  const { services, userFavorites, toggleFavoritePreference, setFavoritePreference, selectTripFavorite, fetchServices } =
+  const { services, userFavorites, toggleFavoritePreference, setFavoritePreference, selectTripFavorite, fetchServices, fetchUserLikes, fetchServiceById } =
     useAppStore()
 
   useEffect(() => {
     fetchServices()
-  }, [fetchServices])
+    fetchUserLikes()
+  }, [fetchServices, fetchUserLikes])
+
+  useEffect(() => {
+    const missingIds = userFavorites
+      .map((f) => f.serviceId)
+      .filter((id) => !services.some((s) => s.id === id))
+    if (missingIds.length === 0) return
+    missingIds.forEach((id) => {
+      fetchServiceById(id).then((svc) => {
+        if (!svc) {
+          useAppStore.setState((state) => ({
+            userFavorites: state.userFavorites.filter((f) => f.serviceId !== id),
+            favorites: state.favorites.filter((fid) => fid !== id),
+          }))
+        }
+      })
+    })
+  }, [userFavorites, services, fetchServiceById])
 
   const [clickCount, setClickCount] = useState<{ [key: number]: number }>({})
   const [clickTimeouts, setClickTimeouts] = useState<{ [key: number]: NodeJS.Timeout }>({})

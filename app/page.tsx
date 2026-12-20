@@ -173,8 +173,14 @@ export default function Home() {
   const [isDesktopSidebarCollapsed, setIsDesktopSidebarCollapsed] = useState(true)
   const bronceReminderTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  const [prefsClosedTick, setPrefsClosedTick] = useState(0)
+
   useEffect(() => {
+    if (typeof window === "undefined") return
+    const onPrefsClosed = () => setPrefsClosedTick((t) => t + 1)
+    window.addEventListener("palenque:prefs_closed", onPrefsClosed)
     return () => {
+      window.removeEventListener("palenque:prefs_closed", onPrefsClosed)
       if (bronceReminderTimerRef.current) {
         clearTimeout(bronceReminderTimerRef.current)
       }
@@ -249,6 +255,11 @@ export default function Home() {
       setShowBusinessBronceModal(false)
       return
     }
+    const hasPrefsConfigured = Boolean(localStorage.getItem("palenque_experiencias_prefs"))
+    if (activeTab === "marketplace" && !hasPrefsConfigured) {
+      setShowBusinessBronceModal(false)
+      return
+    }
     const dismissed = sessionStorage.getItem("palenque_business_bronce_prompt_dismissed") === "true"
     if (!dismissed) {
       setShowBusinessBronceModal(true)
@@ -264,6 +275,7 @@ export default function Home() {
     currentUser?.es_aliado,
     currentUser?.plan,
     activeTab,
+    prefsClosedTick,
   ])
 
   // Purga automática de pestañas y GPS fantasma al cerrar sesión, cambiar de cuenta o cambiar de rol
@@ -659,16 +671,16 @@ export default function Home() {
               </div>
               <div>
                 <h3 className="text-lg font-black text-slate-900 dark:text-foreground leading-tight">
-                  Activa tu Negocio con Plan Bronce
+                  ¡Genial! Activa tu Negocio en PalenqueGo
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-muted-foreground mt-0.5">
-                  Gratis ($0/mes) • Habilita tu vitrina en 1 paso
+                  Plan Bronce gratuito ($0/mes) • Solo actualiza a Bronce
                 </p>
               </div>
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              Elegiste modo <strong>Negocio</strong>. Para activar tu tienda oficial en PalenqueGo y desbloquear tus herramientas, solo habilita el <strong>Plan Bronce</strong>:
+              ¿Te gustaría tener tu negocio en PalenqueGo? Primero debes hacerte con un <strong>Plan Bronce</strong>: es gratuito y solo debes actualizar a Bronce para poder montar un servicio y otro montón de cosas para tu negocio:
             </p>
 
             <ul className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
@@ -699,7 +711,7 @@ export default function Home() {
                 onClick={dismissAndScheduleBronceReminder}
                 className="flex-1 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-muted dark:hover:bg-muted/80 text-slate-700 dark:text-foreground font-bold text-xs cursor-pointer transition-colors"
               >
-                Lo hago luego
+                Mejor luego
               </button>
               <Button
                 type="button"
@@ -713,7 +725,7 @@ export default function Home() {
                 }}
                 className="flex-[1.5] h-10 rounded-xl bg-[#105238] hover:bg-[#0c3e2b] text-white font-bold text-xs cursor-pointer shadow-sm"
               >
-                ¡Vamos a ello!
+                ¡Sí, quiero!
               </Button>
             </div>
           </div>
