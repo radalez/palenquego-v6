@@ -35,7 +35,7 @@ import { PoolPaymentModal } from "@/components/pool-payment-modal"
 import { InstallPWABanner } from "@/components/install-pwa-banner"
 import { DesktopSidebar, DesktopFloatingIconRail } from "@/components/desktop-sidebar"
 import { useAppStore, API_BASE } from "@/lib/store"
-import { Truck, X, ChevronRight, Store, Monitor, Check } from "lucide-react"
+import { Truck, X, ChevronRight, Store, Monitor, Check, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 type ActiveTab =
@@ -170,6 +170,7 @@ export default function Home() {
   const [showPaymentModal, setShowPaymentModal] = useState(false)
   const [showChoferModal, setShowChoferModal] = useState(false)
   const [showBusinessBronceModal, setShowBusinessBronceModal] = useState(false)
+  const [showDriverPromptModal, setShowDriverPromptModal] = useState(false)
   const [isDesktopSidebarCollapsed, setIsDesktopSidebarCollapsed] = useState(true)
   const bronceReminderTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -274,6 +275,57 @@ export default function Home() {
     currentUser?.tipo,
     currentUser?.es_aliado,
     currentUser?.plan,
+    activeTab,
+    prefsClosedTick,
+  ])
+
+  const dismissDriverPrompt = () => {
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("palenque_driver_prompt_dismissed", "true")
+    }
+    setShowDriverPromptModal(false)
+  }
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    const needsDriverPrompt = Boolean(
+      isHydrated &&
+        isAuthenticated &&
+        hasCompletedOnboarding &&
+        hasChosenIntentions &&
+        !showOnboarding &&
+        userIntentions?.wantsToDrive &&
+        !userIntentions?.isBusinessOwner &&
+        currentUser?.tipo !== "CHOFER" &&
+        currentUser?.tipo !== "ALIADO" &&
+        !currentUser?.es_aliado &&
+        !currentUser?.es_chofer &&
+        activeTab !== "businesses"
+    )
+    if (!needsDriverPrompt) {
+      setShowDriverPromptModal(false)
+      return
+    }
+    const hasPrefsConfigured = Boolean(localStorage.getItem("palenque_experiencias_prefs"))
+    if (activeTab === "marketplace" && !hasPrefsConfigured) {
+      setShowDriverPromptModal(false)
+      return
+    }
+    const dismissed = sessionStorage.getItem("palenque_driver_prompt_dismissed") === "true"
+    if (!dismissed) {
+      setShowDriverPromptModal(true)
+    }
+  }, [
+    isHydrated,
+    isAuthenticated,
+    hasCompletedOnboarding,
+    hasChosenIntentions,
+    showOnboarding,
+    userIntentions?.wantsToDrive,
+    userIntentions?.isBusinessOwner,
+    currentUser?.tipo,
+    currentUser?.es_aliado,
+    currentUser?.es_chofer,
     activeTab,
     prefsClosedTick,
   ])
@@ -722,6 +774,88 @@ export default function Home() {
                 className="flex-[1.5] h-11 rounded-2xl bg-[#105238] hover:bg-[#0c3e2b] text-white font-bold text-xs cursor-pointer shadow-sm"
               >
                 Activar gratis
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de postulación para cuentas nuevas con intención de Chofer */}
+      {showDriverPromptModal && (
+        <div
+          onClick={dismissDriverPrompt}
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-card border border-slate-200 dark:border-border rounded-3xl p-6 max-w-md w-full shadow-2xl relative animate-in zoom-in-95 duration-200 space-y-4"
+          >
+            <button
+              type="button"
+              onClick={dismissDriverPrompt}
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-muted flex items-center justify-center text-slate-500 cursor-pointer transition-colors"
+              aria-label="Cerrar"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="flex flex-col items-center text-center pt-1">
+              <img
+                src="/images/palenquego-chofer.webp"
+                alt="Postúlate como chofer en PalenqueGo"
+                className="w-64 h-40 object-contain mb-2 select-none"
+              />
+              <h3 className="text-xl font-black text-slate-900 dark:text-foreground leading-tight">
+                Conduce y genera ingresos en PalenqueGo
+              </h3>
+              <p className="text-sm font-extrabold text-[#105238] dark:text-[#8ee01a] mt-1">
+                Postúlate con empresas oficiales de la red
+              </p>
+            </div>
+
+            <ul className="space-y-2 text-xs text-slate-700 dark:text-slate-300 px-1">
+              <li className="flex items-center gap-2.5">
+                <Check className="w-4 h-4 text-[#105238] dark:text-[#8ee01a] shrink-0" />
+                <span>Postúlate a flotas activas o recibe invitación directa</span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <Check className="w-4 h-4 text-[#105238] dark:text-[#8ee01a] shrink-0" />
+                <span>Rutas vigiladas en vivo con GPS Safe-Flow</span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <Check className="w-4 h-4 text-[#105238] dark:text-[#8ee01a] shrink-0" />
+                <span>Control de pasajeros que suben, bajan y boletos</span>
+              </li>
+            </ul>
+
+            <div className="rounded-2xl bg-slate-50 dark:bg-muted/50 border border-slate-200/80 dark:border-border p-3 flex items-start gap-2.5">
+              <ShieldCheck className="w-4 h-4 text-[#105238] dark:text-[#8ee01a] shrink-0 mt-0.5" />
+              <p className="text-[11.5px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                <strong className="text-slate-900 dark:text-foreground">Tip de uso:</strong> Ten a mano tu licencia e identidad (KYC) para que la empresa apruebe tu perfil rápido.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={dismissDriverPrompt}
+                className="flex-1 h-11 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-muted dark:hover:bg-muted/80 text-slate-700 dark:text-foreground font-bold text-xs cursor-pointer transition-colors"
+              >
+                Mejor luego
+              </button>
+              <Button
+                type="button"
+                onClick={() => {
+                  if (typeof window !== "undefined") {
+                    sessionStorage.setItem("palenque_driver_prompt_dismissed", "true")
+                    sessionStorage.setItem("palenque_driver_apply_mode", "true")
+                  }
+                  setShowDriverPromptModal(false)
+                  setActiveTab("businesses")
+                }}
+                className="flex-[1.5] h-11 rounded-2xl bg-[#105238] hover:bg-[#0c3e2b] text-white font-bold text-xs cursor-pointer shadow-sm"
+              >
+                Postularme
               </Button>
             </div>
           </div>
