@@ -673,6 +673,8 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
                           >
                             {isPromoterOrAlly
                               ? "Ver en Mis Enlaces"
+                              : notif.enlace_accion?.includes("driverproxy")
+                              ? "Gestionar baja en Panel"
                               : notif.enlace_accion?.includes("kycdocument")
                               ? "Revisar KYC en Panel"
                               : notif.enlace_accion?.includes("driverinvitation")

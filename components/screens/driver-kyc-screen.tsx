@@ -152,7 +152,7 @@ export function DriverKycScreen({ user, onNavigate }: { user: any; onNavigate?: 
   // 2. Pantalla de Comprobante cuando los documentos están EN REVISIÓN (PENDING) y no está en modo edición
   if (user?.kyc_status === "PENDING" && !isEditing) {
     return (
-      <div className="flex flex-col min-h-screen bg-background pb-20">
+      <div className="flex flex-col min-h-screen bg-background pb-32 overflow-y-auto">
         {/* Encabezado Corporativo */}
         <div className="bg-gradient-to-br from-[#105238] to-[#0c3e2b] px-4 pt-12 pb-8 rounded-b-[2rem] text-white shadow-lg relative">
           <div className="max-w-md mx-auto">
@@ -211,7 +211,7 @@ export function DriverKycScreen({ user, onNavigate }: { user: any; onNavigate?: 
             <h4 className="font-black text-xs text-foreground uppercase tracking-wider mb-3">
               Documentos Registrados ({requirementsList.length})
             </h4>
-            <div className="space-y-3">
+            <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
               {requirementsList.map((req, idx) => {
                 const photoUrl = uploadedPhotos[idx] || req.uploaded_image_url
 

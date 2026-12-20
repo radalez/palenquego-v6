@@ -110,6 +110,52 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
     }
   }, [accessToken, currentUser?.tipo])
 
+  const [showDriverLeaveModal, setShowDriverLeaveModal] = useState(false)
+  const [driverLeaveReason, setDriverLeaveReason] = useState("Ya no cuento con vehículo")
+  const [driverLeaveDetail, setDriverLeaveDetail] = useState("")
+  const [submittingDriverLeave, setSubmittingDriverLeave] = useState(false)
+  const [driverLeaveSuccess, setDriverLeaveSuccess] = useState<string | null>(null)
+  const [driverLeaveError, setDriverLeaveError] = useState<string | null>(null)
+
+  const handleSubmitDriverLeave = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!driverLeaveReason.trim()) {
+      setDriverLeaveError("Selecciona un motivo para continuar.")
+      return
+    }
+    setSubmittingDriverLeave(true)
+    setDriverLeaveError(null)
+    try {
+      const token = accessToken || (typeof window !== "undefined" ? localStorage.getItem("access_token") : null)
+      const res = await fetch(`${API_BASE}/transport/solicitar-baja-chofer/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          motivo: driverLeaveReason.trim(),
+          detalle: driverLeaveDetail.trim(),
+        }),
+      })
+      const data = await res.json()
+      if (res.ok) {
+        setDriverLeaveSuccess(
+          data.message || "Tu solicitud de baja fue enviada a la empresa. Te notificaremos apenas la procesen."
+        )
+        if (data.unlinked_immediately) {
+          useAppStore.getState().fetchCurrentUser()
+        }
+      } else {
+        setDriverLeaveError(data.error || data.detail || "No se pudo enviar la solicitud.")
+      }
+    } catch {
+      setDriverLeaveError("Error de conexión al enviar la solicitud.")
+    } finally {
+      setSubmittingDriverLeave(false)
+    }
+  }
+
   const isChoferUser = Boolean(
     currentUser?.tipo === "CHOFER" || 
     currentUser?.es_chofer || 
@@ -397,17 +443,31 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
                     </p>
                   </div>
                 </div>
-                <Button
-                  onClick={() => onNavigateToSettings?.("conductor")}
-                  className={cn(
-                    "w-full sm:w-auto font-bold px-5 py-2.5 rounded-xl text-white shadow-sm shrink-0 text-xs md:text-sm",
-                    currentUser.kyc_status === 'APPROVED' ? "bg-[#105238] hover:bg-[#0c3e2b]" :
-                    currentUser.kyc_status === 'PENDING' ? "bg-blue-600 hover:bg-blue-700" : "bg-amber-600 hover:bg-amber-700"
-                  )}
-                >
-                  {currentUser.kyc_status === 'APPROVED' ? "Abrir Panel de Chofer →" :
-                   currentUser.kyc_status === 'PENDING' ? "Ver Estado de Documentos →" : "Subir Documentos Ahora →"}
-                </Button>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto shrink-0">
+                  <Button
+                    onClick={() => onNavigateToSettings?.("conductor")}
+                    className={cn(
+                      "w-full sm:w-auto font-bold px-5 py-2.5 rounded-xl text-white shadow-sm shrink-0 text-xs md:text-sm",
+                      currentUser.kyc_status === 'APPROVED' ? "bg-[#105238] hover:bg-[#0c3e2b]" :
+                      currentUser.kyc_status === 'PENDING' ? "bg-blue-600 hover:bg-blue-700" : "bg-amber-600 hover:bg-amber-700"
+                    )}
+                  >
+                    {currentUser.kyc_status === 'APPROVED' ? "Abrir Panel de Chofer →" :
+                     currentUser.kyc_status === 'PENDING' ? "Ver Estado de Documentos →" : "Subir Documentos Ahora →"}
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDriverLeaveSuccess(null)
+                      setDriverLeaveError(null)
+                      setDriverLeaveDetail("")
+                      setShowDriverLeaveModal(true)
+                    }}
+                    className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-border bg-slate-50 hover:bg-slate-100 dark:bg-muted/50 dark:hover:bg-muted text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    Darme de baja como Chofer
+                  </button>
+                </div>
               </div>
             </div>
           )}
@@ -1280,6 +1340,112 @@ export function ProfileScreen({ onNavigateToBilling, onNavigateToSettings }: Pro
                         <span>{promoterCategory === "ALIADO_B2B" ? "Enviar Propuesta B2B" : "Enviar Solicitud"}</span>
                       </>
                     )}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+      {/* Modal: Solicitar baja / desvinculación como Chofer */}
+      {showDriverLeaveModal && (
+        <div
+          onClick={() => setShowDriverLeaveModal(false)}
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-card border border-slate-200 dark:border-border rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-black text-foreground">Darme de baja como Chofer</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Enviaremos una notificación a tu empresa para que procese tu desvinculación de la flota.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowDriverLeaveModal(false)}
+                className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {driverLeaveSuccess ? (
+              <div className="space-y-4 py-2 text-center">
+                <div className="w-12 h-12 rounded-2xl bg-[#eaf0e2] text-[#105238] flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-6 h-6" />
+                </div>
+                <p className="text-sm font-bold text-foreground">{driverLeaveSuccess}</p>
+                <Button
+                  type="button"
+                  onClick={() => setShowDriverLeaveModal(false)}
+                  className="w-full h-11 rounded-xl bg-[#105238] hover:bg-[#0c3e2b] text-white font-bold text-xs"
+                >
+                  Entendido
+                </Button>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitDriverLeave} className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-foreground block">Asunto / Motivo *</label>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      "Ya no cuento con vehículo",
+                      "Cambio de horario / disponibilidad",
+                      "Motivos personales",
+                      "Otro motivo",
+                    ].map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => setDriverLeaveReason(opt)}
+                        className={cn(
+                          "px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer",
+                          driverLeaveReason === opt
+                            ? "bg-[#105238] text-[#8ee01a] border-[#105238]"
+                            : "bg-background text-foreground border-border hover:bg-muted"
+                        )}
+                      >
+                        {opt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-foreground block">Detalles adicionales (opcional)</label>
+                  <textarea
+                    rows={3}
+                    value={driverLeaveDetail}
+                    onChange={(e) => setDriverLeaveDetail(e.target.value)}
+                    placeholder="Indica brevemente desde cuándo dejas de operar o cualquier comentario para la empresa..."
+                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-[#105238]/30"
+                  />
+                </div>
+
+                {driverLeaveError && (
+                  <p className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                    {driverLeaveError}
+                  </p>
+                )}
+
+                <div className="flex items-center gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowDriverLeaveModal(false)}
+                    className="flex-1 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-muted text-slate-700 dark:text-foreground font-bold text-xs cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                  <Button
+                    type="submit"
+                    disabled={submittingDriverLeave}
+                    className="flex-[1.5] h-10 rounded-xl bg-[#105238] hover:bg-[#0c3e2b] text-white font-bold text-xs cursor-pointer"
+                  >
+                    {submittingDriverLeave ? "Enviando..." : "Enviar solicitud de baja"}
                   </Button>
                 </div>
               </form>
