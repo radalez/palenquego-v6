@@ -53,20 +53,34 @@ export function PlansScreen({ onBack }: PlansScreenProps) {
   // Recuperamos la lógica de estilos que tenías originalmente
   const getVisualConfig = (nombre: string) => {
     const name = nombre.toUpperCase()
-    if (name.includes("ORO")) {
+    if (name.includes("ORO") || name.includes("GOLD")) {
       return {
         icon: Star,
-        description: "Para gestores de activos",
+        description: "Para negocios en crecimiento y flotas",
         color: "from-amber-50 to-amber-100 border-amber-200",
-        features: ["Todo del Plan Gratis", "Gestión multi-activo", "Crear y activar Remates Flow", "Crear paquetes de experiencias", "Dashboard de ventas", "Soporte prioritario"]
+        features: [
+          "Todo lo del Plan Bronce con mayor capacidad",
+          "Hasta 5 Servicios y 5 Rutas activas",
+          "Hasta 10 Choferes vinculados",
+          "Múltiples Pools y Alianzas B2B",
+          "Crear y activar Ofertas Flash",
+          "Soporte prioritario",
+        ]
       }
     }
-    if (name.includes("PLATINO")) {
+    if (name.includes("PLATINO") || name.includes("PLATINUM")) {
       return {
         icon: Crown,
-        description: "Para socios VIP y logística",
+        description: "Para socios VIP y operación sin límites",
         color: "from-purple-50 to-purple-100 border-purple-200",
-        features: ["Todo de Partner ORO", "Crear y gestionar Rutas Abiertas", "Comisión de red en rutas", "Análisis avanzado de mercado", "API integración", "Gestor de cuenta dedicado"]
+        features: [
+          "Todo lo del Plan Gold sin restricciones",
+          "Servicios, Rutas y Choferes ilimitados",
+          "Pools y Alianzas B2B ilimitadas",
+          "Comisión preferencial más baja (5%)",
+          "Análisis avanzado y prioridad en el feed",
+          "Gestor de cuenta dedicado",
+        ]
       }
     }
     if (name.includes("PRO")) {
@@ -80,13 +94,13 @@ export function PlansScreen({ onBack }: PlansScreenProps) {
     // Default: Plan Bronce / Gratis
     return {
       icon: Zap,
-      description: "Ideal para iniciar, registrar tu negocio y alianzas B2B",
+      description: "Ideal para iniciar (1 de cada recurso)",
       color: "from-emerald-50 via-teal-50 to-emerald-100 border-[#91c44a]/50",
       features: [
-        "Activa tu Tienda Oficial y publica tus servicios",
-        "Habilita tu comercio para Alianzas B2B y Socio Comercial",
-        "Acceso a Marketplace de Comercios",
-        "Crear y unirse a Pools",
+        "1 Tienda Oficial activa",
+        "1 Servicio / experiencia publicada",
+        "1 Ruta de transporte y 1 Chofer",
+        "1 Pool activo y 1 Alianza B2B con otro negocio",
         "Safe-Flow básico",
         "Soporte por email"
       ]
@@ -142,7 +156,7 @@ export function PlansScreen({ onBack }: PlansScreenProps) {
                       Plan para Activar tu Negocio y Proponer Alianzas B2B
                     </p>
                     <p className="text-[11px] text-[#105238]/80 dark:text-[#eaf0e2]/80 leading-snug mt-0.5">
-                      Este plan te permite activar tu tienda oficial, publicar tus servicios y poder postular como socio comercial con otros negocios de la red PalenqueGo.
+                      Incluye <strong>1 de cada recurso</strong> para empezar gratis: 1 Tienda, 1 Servicio, 1 Ruta, 1 Chofer, 1 Pool y alianza con 1 negocio. ¿Necesitas más? Mejora a Gold o Platinum.
                     </p>
                   </div>
                 </div>
@@ -162,12 +176,43 @@ export function PlansScreen({ onBack }: PlansScreenProps) {
               </div>
 
               {/* Price - Ahora viene de tu Admin de Django */}
-              <div className="mb-4">
+              <div className="mb-3">
                 <p className="text-3xl font-bold text-foreground">
                   ${plan.precio_mensual}
                   <span className="text-sm text-muted-foreground ml-1">/ mes</span>
                 </p>
               </div>
+
+              {/* Capacidad / Límites del Plan */}
+              {(() => {
+                const isBronce = planNameLower.includes("bronce")
+                const isPlat = planNameLower.includes("plat")
+                const fmt = (n?: number) => (n && n >= 999 ? "Ilimitado" : `${n ?? 1}`)
+                const badges = isBronce
+                  ? ["1 Tienda", "1 Servicio", "1 Ruta", "1 Chofer", "1 Pool", "1 Alianza B2B"]
+                  : isPlat
+                  ? ["Tiendas Ilimitadas", "Servicios Ilimitados", "Rutas Ilimitadas", "Choferes Ilimitados", "Pools Ilimitados", "Alianzas Ilimitadas"]
+                  : [
+                      "1 Tienda",
+                      `${fmt((plan as any).limite_productos)} Servicios`,
+                      `${fmt((plan as any).limite_rutas)} Rutas`,
+                      `${fmt((plan as any).limite_choferes)} Choferes`,
+                      "Múltiples Pools",
+                      "Múltiples Alianzas B2B",
+                    ]
+                return (
+                  <div className="flex flex-wrap gap-1.5 mb-4">
+                    {badges.map((b) => (
+                      <span
+                        key={b}
+                        className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/85 dark:bg-card/80 text-[#105238] dark:text-[#eaf0e2] border border-[#aeb6a1]/60"
+                      >
+                        {b}
+                      </span>
+                    ))}
+                  </div>
+                )
+              })()}
 
               {/* Features - Mezcla de DB y maquetación original */}
               <div className="space-y-2 mb-6">
