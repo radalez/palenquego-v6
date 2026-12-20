@@ -667,9 +667,9 @@ export default function Home() {
 
             <div className="flex flex-col items-center text-center pt-1">
               <img
-                src="/images/activate-business-bronce.webp"
+                src="/images/palenquego-negocio.webp"
                 alt="Activa tu negocio en PalenqueGo"
-                className="w-40 h-28 object-contain mb-2 select-none"
+                className="w-64 h-40 object-contain mb-2 select-none"
               />
               <h3 className="text-xl font-black text-slate-900 dark:text-foreground leading-tight">
                 Activa tu negocio en PalenqueGo
