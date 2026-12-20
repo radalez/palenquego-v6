@@ -665,36 +665,32 @@ export default function Home() {
               <X className="w-4 h-4" />
             </button>
 
-            <div className="flex items-center gap-3 pr-8">
-              <div className="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-muted text-[#105238] dark:text-[#8ee01a] flex items-center justify-center shrink-0">
-                <Store className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-lg font-black text-slate-900 dark:text-foreground leading-tight">
-                  ¡Genial! Activa tu Negocio en PalenqueGo
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-muted-foreground mt-0.5">
-                  Plan Bronce gratuito ($0/mes) • Solo actualiza a Bronce
-                </p>
-              </div>
+            <div className="flex flex-col items-center text-center pt-1">
+              <img
+                src="/images/activate-business-bronce.webp"
+                alt="Activa tu negocio en PalenqueGo"
+                className="w-40 h-28 object-contain mb-2 select-none"
+              />
+              <h3 className="text-xl font-black text-slate-900 dark:text-foreground leading-tight">
+                Activa tu negocio en PalenqueGo
+              </h3>
+              <p className="text-sm font-extrabold text-[#105238] dark:text-[#8ee01a] mt-1">
+                Plan Bronce gratuito ($0/mes)
+              </p>
             </div>
 
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              ¿Te gustaría tener tu negocio en PalenqueGo? Primero debes hacerte con un <strong>Plan Bronce</strong>: es gratuito y solo debes actualizar a Bronce para poder montar un servicio y otro montón de cosas para tu negocio:
-            </p>
-
-            <ul className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
-              <li className="flex items-start gap-2">
-                <Check className="w-4 h-4 text-[#105238] dark:text-[#8ee01a] shrink-0 mt-0.5" />
-                <span>Crear y publicar tus servicios, tours o experiencias.</span>
+            <ul className="space-y-2 text-xs text-slate-700 dark:text-slate-300 px-1">
+              <li className="flex items-center gap-2.5">
+                <Check className="w-4 h-4 text-[#105238] dark:text-[#8ee01a] shrink-0" />
+                <span>Publica tus servicios, tours y experiencias</span>
               </li>
-              <li className="flex items-start gap-2">
-                <Check className="w-4 h-4 text-[#105238] dark:text-[#8ee01a] shrink-0 mt-0.5" />
-                <span>Crear rutas de transporte, paradas y gestionar reservas.</span>
+              <li className="flex items-center gap-2.5">
+                <Check className="w-4 h-4 text-[#105238] dark:text-[#8ee01a] shrink-0" />
+                <span>Crea rutas de transporte y gestiona reservas</span>
               </li>
-              <li className="flex items-start gap-2">
-                <Check className="w-4 h-4 text-[#105238] dark:text-[#8ee01a] shrink-0 mt-0.5" />
-                <span>Asociarte con otros aliados (B2B), promocionar otros negocios y que otros te promocionen.</span>
+              <li className="flex items-center gap-2.5">
+                <Check className="w-4 h-4 text-[#105238] dark:text-[#8ee01a] shrink-0" />
+                <span>Promociona tu negocio con otros aliados</span>
               </li>
             </ul>
 
@@ -709,7 +705,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={dismissAndScheduleBronceReminder}
-                className="flex-1 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-muted dark:hover:bg-muted/80 text-slate-700 dark:text-foreground font-bold text-xs cursor-pointer transition-colors"
+                className="flex-1 h-11 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-muted dark:hover:bg-muted/80 text-slate-700 dark:text-foreground font-bold text-xs cursor-pointer transition-colors"
               >
                 Mejor luego
               </button>
@@ -723,9 +719,9 @@ export default function Home() {
                   setShowBusinessBronceModal(false)
                   setActiveTab("planes")
                 }}
-                className="flex-[1.5] h-10 rounded-xl bg-[#105238] hover:bg-[#0c3e2b] text-white font-bold text-xs cursor-pointer shadow-sm"
+                className="flex-[1.5] h-11 rounded-2xl bg-[#105238] hover:bg-[#0c3e2b] text-white font-bold text-xs cursor-pointer shadow-sm"
               >
-                ¡Sí, quiero!
+                Activar gratis
               </Button>
             </div>
           </div>
