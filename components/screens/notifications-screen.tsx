@@ -30,7 +30,15 @@ export function isPromoterOrAllyNotification(notif: any): boolean {
   const m = (notif.mensaje || "").toLowerCase()
   const link = (notif.enlace_accion || "").toLowerCase()
 
-  if (link.startsWith("businesses:")) return false
+  if (
+    link.startsWith("businesses:") ||
+    link.startsWith("/panel-aliados/") ||
+    link.startsWith("/admin/") ||
+    link === "admin" ||
+    link.includes("promoterinvitation")
+  ) {
+    return false
+  }
 
   return (
     notif.tipo === "COMISION" ||
@@ -685,7 +693,10 @@ export function NotificationsScreen({ onBack, onNavigate }: NotificationsScreenP
                               ? "Ser Embajador"
                               : notif.enlace_accion === "planes"
                               ? "Activar Plan Bronce"
-                              : notif.enlace_accion === "admin" || notif.enlace_accion?.includes("admin")
+                              : notif.enlace_accion === "admin" ||
+                                notif.enlace_accion?.includes("admin") ||
+                                notif.enlace_accion?.includes("promoterinvitation") ||
+                                notif.enlace_accion?.startsWith("/panel-aliados/")
                               ? "Revisar y Aprobar"
                               : (notif.tipo === "RESERVA" || (notif.titulo && notif.titulo.toLowerCase().includes("reserva")))
                               ? "Ver mi Reserva"
