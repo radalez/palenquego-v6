@@ -1800,6 +1800,10 @@ export const useAppStore = create<AppState>()(
 
                 plan: resolvedPlan,
 
+                has_service_or_route: Boolean(data.has_service_or_route),
+
+                has_b2b_partner: Boolean(data.has_b2b_partner),
+
               },
 
               userPlan: (resolvedPlan || "Plan Gratis") as any,

@@ -172,6 +172,7 @@ export default function Home() {
   const [showBusinessBronceModal, setShowBusinessBronceModal] = useState(false)
   const [showDriverPromptModal, setShowDriverPromptModal] = useState(false)
   const [showAmbassadorPromptModal, setShowAmbassadorPromptModal] = useState(false)
+  const [showB2BPromptModal, setShowB2BPromptModal] = useState(false)
   const [isDesktopSidebarCollapsed, setIsDesktopSidebarCollapsed] = useState(true)
   const bronceReminderTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -437,6 +438,60 @@ export default function Home() {
     userIntentions?.wantsToLeadPools,
     userIntentions?.isBusinessOwner,
     userIntentions?.wantsToDrive,
+    activeTab,
+    prefsClosedTick,
+  ])
+
+  const dismissB2BPrompt = () => {
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("palenque_b2b_prompt_dismissed", "true")
+    }
+    setShowB2BPromptModal(false)
+  }
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    const isAliado = Boolean(currentUser?.es_aliado || currentUser?.tipo === "ALIADO")
+    const isBroncePlan = Boolean(currentUser?.plan && currentUser.plan.toLowerCase().includes("bronce"))
+    const hasServiceOrRoute = Boolean((currentUser as any)?.has_service_or_route)
+    const hasB2BPartner = Boolean((currentUser as any)?.has_b2b_partner)
+
+    const needsB2BPrompt = Boolean(
+      isHydrated &&
+        isAuthenticated &&
+        hasCompletedOnboarding &&
+        hasChosenIntentions &&
+        !showOnboarding &&
+        isAliado &&
+        isBroncePlan &&
+        hasServiceOrRoute &&
+        !hasB2BPartner &&
+        activeTab !== "businesses"
+    )
+    if (!needsB2BPrompt) {
+      setShowB2BPromptModal(false)
+      return
+    }
+    const hasPrefsConfigured = Boolean(localStorage.getItem("palenque_experiencias_prefs"))
+    if (activeTab === "marketplace" && !hasPrefsConfigured) {
+      setShowB2BPromptModal(false)
+      return
+    }
+    const dismissed = sessionStorage.getItem("palenque_b2b_prompt_dismissed") === "true"
+    if (!dismissed) {
+      setShowB2BPromptModal(true)
+    }
+  }, [
+    isHydrated,
+    isAuthenticated,
+    hasCompletedOnboarding,
+    hasChosenIntentions,
+    showOnboarding,
+    currentUser?.es_aliado,
+    currentUser?.tipo,
+    currentUser?.plan,
+    (currentUser as any)?.has_service_or_route,
+    (currentUser as any)?.has_b2b_partner,
     activeTab,
     prefsClosedTick,
   ])
@@ -1049,6 +1104,83 @@ export default function Home() {
                 className="flex-[1.5] h-11 rounded-2xl bg-[#105238] hover:bg-[#0c3e2b] text-white font-bold text-xs cursor-pointer shadow-sm"
               >
                 Postularme
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Alianza Comercial B2B para empresas Bronce con servicio/transporte activo y sin socio comercial */}
+      {showB2BPromptModal && (
+        <div
+          onClick={dismissB2BPrompt}
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-card border border-slate-200 dark:border-border rounded-3xl p-6 max-w-md w-full shadow-2xl relative animate-in zoom-in-95 duration-200 space-y-4"
+          >
+            <button
+              type="button"
+              onClick={dismissB2BPrompt}
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-muted flex items-center justify-center text-slate-500 cursor-pointer transition-colors"
+              aria-label="Cerrar"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="flex flex-col items-center text-center pt-1">
+              <img
+                src="/images/palenquego-socio-b2b.webp"
+                alt="Alianza Comercial B2B PalenqueGo"
+                className="w-64 h-40 object-contain mb-2 select-none"
+              />
+              <h3 className="text-xl font-black text-slate-900 dark:text-foreground leading-tight">
+                ¡Forma una Alianza Comercial B2B!
+              </h3>
+              <p className="text-sm font-extrabold text-[#105238] dark:text-[#8ee01a] mt-1">
+                Conecta con otro negocio y ganen juntos
+              </p>
+            </div>
+
+            <ul className="space-y-2 text-xs text-slate-700 dark:text-slate-300 px-1">
+              <li className="flex items-center gap-2.5">
+                <Check className="w-4 h-4 text-[#105238] dark:text-[#8ee01a] shrink-0" />
+                <span>Alíate con hoteles, tours, restaurantes o transporte</span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <Check className="w-4 h-4 text-[#105238] dark:text-[#8ee01a] shrink-0" />
+                <span>Comparte enlaces oficiales y gana comisión por referido</span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <Check className="w-4 h-4 text-[#105238] dark:text-[#8ee01a] shrink-0" />
+                <span>Otros comercios también promocionan tu negocio</span>
+              </li>
+            </ul>
+
+            <div className="flex items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={dismissB2BPrompt}
+                className="flex-1 h-11 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-muted dark:hover:bg-muted/80 text-slate-700 dark:text-foreground font-bold text-xs cursor-pointer transition-colors"
+              >
+                Mejor luego
+              </button>
+              <Button
+                type="button"
+                onClick={() => {
+                  if (typeof window !== "undefined") {
+                    sessionStorage.setItem("palenque_b2b_prompt_dismissed", "true")
+                    sessionStorage.setItem("palenque_b2b_mode", "true")
+                    sessionStorage.removeItem("palenque_promoter_mode")
+                    sessionStorage.removeItem("palenque_driver_apply_mode")
+                  }
+                  setShowB2BPromptModal(false)
+                  setActiveTab("businesses")
+                }}
+                className="flex-[1.5] h-11 rounded-2xl bg-[#105238] hover:bg-[#0c3e2b] text-white font-bold text-xs cursor-pointer shadow-sm"
+              >
+                Elegir Socio Comercial
               </Button>
             </div>
           </div>
