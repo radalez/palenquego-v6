@@ -91,24 +91,23 @@ export function RecommendationsScreen({ onBack }: RecommendationsScreenProps) {
 
 
   // 1. SINCRONIZACIÓN INICIAL
+  useEffect(() => {
+    useAppStore.getState().fetchCurrentUser().catch(() => {});
+  }, []);
+
+  const hasPartnerOrAmbassadorAccess = Boolean(
+    currentUser?.is_ambassador || (currentUser as any)?.is_b2b_partner
+  );
 
   useEffect(() => {
-
-    if (currentUser?.is_ambassador) {
-
+    if (hasPartnerOrAmbassadorAccess) {
       fetchRecommendations();
-
     }
-
-  }, [currentUser, fetchRecommendations]);
-
-
+  }, [hasPartnerOrAmbassadorAccess, fetchRecommendations]);
 
   // --- TRABA DE SEGURIDAD (EL RECTIFICADOR) ---
-
-  // Si el usuario no tiene rango de Embajador, mostramos la pantalla de bloqueo
-
-  if (!currentUser?.is_ambassador) {
+  // Si el usuario no es Embajador ni Socio Comercial B2B, mostramos la pantalla de bloqueo
+  if (!hasPartnerOrAmbassadorAccess) {
 
     return (
 
@@ -134,9 +133,9 @@ export function RecommendationsScreen({ onBack }: RecommendationsScreenProps) {
 
         <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
 
-          <div className="w-20 h-20 bg-orange-100 rounded-full flex items-center justify-center mb-6">
+          <div className="w-20 h-20 bg-[#eaf0e2] rounded-full flex items-center justify-center mb-6">
 
-            <ShieldAlert className="w-10 h-10 text-orange-600" />
+            <ShieldAlert className="w-10 h-10 text-[#105238]" />
 
           </div>
 
@@ -144,7 +143,7 @@ export function RecommendationsScreen({ onBack }: RecommendationsScreenProps) {
 
           <p className="text-slate-500 mb-8 max-w-xs">
 
-            Esta sección es exclusiva para Embajadores autorizados. Para empezar a ganar comisiones, contacta con un agente de Palenque Go.
+            Esta sección está habilitada para <strong>Embajadores de Marca</strong> y <strong>Socios Comerciales B2B</strong> aprobados. Postúlate desde Comercios para empezar a ganar comisiones.
 
           </p>
 
@@ -278,13 +277,15 @@ export function RecommendationsScreen({ onBack }: RecommendationsScreenProps) {
 
       <div className="flex-1 p-4 space-y-4 pb-24 w-full max-w-3xl mx-auto">
 
-        <h3 className="font-bold text-slate-800 flex items-center gap-2 mb-2">
-
-          <LinkIcon className="w-4 h-4 text-[#105238]" />
-
-          Tus Campañas Activas
-
-        </h3>
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <h3 className="font-bold text-slate-800 flex items-center gap-2">
+            <LinkIcon className="w-4 h-4 text-[#105238]" />
+            Tus Campañas Activas
+          </h3>
+          <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#eaf0e2] text-[#105238] border border-[#aeb6a1]">
+            {(currentUser as any)?.is_b2b_partner ? "Socio Comercial B2B" : "Embajador de Marca"}
+          </span>
+        </div>
 
 
 

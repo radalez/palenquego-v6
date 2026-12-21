@@ -1786,6 +1786,8 @@ export const useAppStore = create<AppState>()(
 
                 is_ambassador: Boolean(data.is_ambassador),
 
+                is_b2b_partner: Boolean(data.is_b2b_partner),
+
                 tipo: data.tipo || 'VIAJERO',
 
                 es_aliado: isAliado,
