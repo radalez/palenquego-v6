@@ -139,6 +139,18 @@ export default function Home() {
     if (typeof window === "undefined") return;
     const urlParams = new URLSearchParams(window.location.search);
     const tabParam = urlParams.get("tab") as ActiveTab;
+    const modeParam = urlParams.get("mode");
+    if (modeParam === "b2b") {
+      sessionStorage.setItem("palenque_b2b_mode", "true");
+      sessionStorage.removeItem("palenque_promoter_mode");
+      sessionStorage.removeItem("palenque_driver_apply_mode");
+    } else if (modeParam === "promoter") {
+      sessionStorage.setItem("palenque_promoter_mode", "true");
+      sessionStorage.removeItem("palenque_b2b_mode");
+    } else if (modeParam === "driver") {
+      sessionStorage.setItem("palenque_driver_apply_mode", "true");
+      sessionStorage.removeItem("palenque_b2b_mode");
+    }
     const authParam = urlParams.get("auth");
     if (authParam === "register" || authParam === "login") {
       setAuthView(authParam);
