@@ -19,6 +19,10 @@ interface MyUnit {
   current_lat: number | null
   current_lng: number | null
   capacity?: number
+  capacidad_equipaje_kg?: number
+  maletas_grandes?: number
+  maletas_mano?: number
+  politica_equipaje?: string
 }
 
 import { DriverKycScreen } from "./driver-kyc-screen"
@@ -162,6 +166,11 @@ export function DriverScreen({ onNavigate }: DriverScreenProps) {
                   {(myUnit.capacity || myRoute?.unit_capacity) && (
                     <span className="text-[11px] font-semibold bg-primary/10 text-primary px-2 py-0.5 rounded-md">
                       Capacidad: {myUnit.capacity || myRoute?.unit_capacity} pasajeros
+                    </span>
+                  )}
+                  {(myUnit.capacidad_equipaje_kg || (myRoute as any)?.unit_capacidad_equipaje_kg) && (
+                    <span className="text-[11px] font-semibold bg-[#eaf0e2] text-[#105238] px-2 py-0.5 rounded-md">
+                      {myUnit.maletas_grandes ?? (myRoute as any)?.unit_maletas_grandes ?? 2} maletas · {myUnit.capacidad_equipaje_kg ?? (myRoute as any)?.unit_capacidad_equipaje_kg} kg
                     </span>
                   )}
                 </div>

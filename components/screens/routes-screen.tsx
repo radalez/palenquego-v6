@@ -2213,6 +2213,19 @@ function RouteFeedCard({
                     {hasGPS ? "En vivo ●" : "Sin señal"}
                   </span>
                 </div>
+                {((route as any).unit_capacidad_equipaje_kg || (route as any).unit_maletas_grandes) && (
+                  <div className="bg-white dark:bg-card p-2.5 rounded-xl border border-border/50 col-span-2 sm:col-span-3">
+                    <span className="text-[10px] font-bold uppercase text-muted-foreground block">Equipaje y Carga Permitida</span>
+                    <span className="font-bold text-[#105238] dark:text-[#8ee01a] block">
+                      {(route as any).unit_maletas_grandes ?? 2} maletas grandes · {(route as any).unit_maletas_mano ?? 4} de mano · Máx. {(route as any).unit_capacidad_equipaje_kg ?? 100} kg
+                    </span>
+                    {(route as any).unit_politica_equipaje && (
+                      <span className="text-[11px] text-muted-foreground block mt-0.5">
+                        {(route as any).unit_politica_equipaje}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
               {stops.length > 0 && (
